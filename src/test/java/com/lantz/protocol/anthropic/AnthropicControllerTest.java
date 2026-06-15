@@ -41,4 +41,17 @@ class AnthropicControllerTest {
     assertAll(
         () -> assertSame(entity, result), () -> verify(service).handleMessages(body, request));
   }
+
+  @Test
+  @DisplayName("POST /v1/messages/count_tokens delegates to AnthropicService")
+  void countTokensDelegate() {
+    ObjectNode body = mapper.createObjectNode();
+    ResponseEntity<ObjectNode> entity =
+        ResponseEntity.ok(mapper.createObjectNode().put("input_tokens", 7));
+    when(service.countTokens(body)).thenReturn(entity);
+
+    Object result = controller.countTokens(body);
+
+    assertAll(() -> assertSame(entity, result), () -> verify(service).countTokens(body));
+  }
 }

@@ -1077,4 +1077,40 @@ class AnthropicServiceTest {
       assertAll(() -> assertNotNull(result), () -> assertFalse(result.isBlank()));
     }
   }
+
+  @Nested
+  @DisplayName("countTokens")
+  class CountTokens {
+
+    @Test
+    @DisplayName("string system + string content: ~chars/4 input_tokens")
+    void stringContentAndSystem() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("system", "abcd"); // 4 chars
+      body.putArray("messages").addObject().put("role", "user").put("content", "abcdefgh"); // 8
+      ResponseEntity<ObjectNode> result = service.countTokens(body);
+      assertAll(
+          () -> assertEquals(HttpStatus.OK, result.getStatusCode()),
+          () -> assertEquals(3, result.getBody().path("input_tokens").asInt())); // (4+8)/4
+    }
+
+    @Test
+    @DisplayName("content-block array: sums text blocks and textual elements (no system)")
+    void contentBlockArray() {
+      ObjectNode body = mapper.createObjectNode();
+      ArrayNode content =
+          body.putArray("messages").addObject().put("role", "user").putArray("content");
+      content.addObject().put("type", "text").put("text", "12345678"); // text block → 8
+      content.add("xyz"); // textual array element → 3
+      ResponseEntity<ObjectNode> result = service.countTokens(body);
+      assertEquals(2, result.getBody().path("input_tokens").asInt()); // (8+3)/4
+    }
+
+    @Test
+    @DisplayName("empty request floors at 1 input_token")
+    void emptyFloorsAtOne() {
+      ResponseEntity<ObjectNode> result = service.countTokens(mapper.createObjectNode());
+      assertEquals(1, result.getBody().path("input_tokens").asInt());
+    }
+  }
 }

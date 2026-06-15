@@ -40,4 +40,16 @@ public class AnthropicController {
   public Object messages(@RequestBody final JsonNode body, final HttpServletRequest req) {
     return service.handleMessages(body, req);
   }
+
+  /**
+   * Handles {@code POST /v1/messages/count_tokens} — returns an approximate input-token count.
+   * Claude Code calls this for context-window management.
+   *
+   * @param body the parsed Anthropic request body (same shape as {@code /v1/messages})
+   * @return a {@code 200 OK} response of the form {@code {"input_tokens": N}}
+   */
+  @PostMapping(value = "/v1/messages/count_tokens", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public Object countTokens(@RequestBody final JsonNode body) {
+    return service.countTokens(body);
+  }
 }

@@ -290,6 +290,51 @@ public class AnthropicService {
   }
 
   /**
+   * Handles {@code POST /v1/messages/count_tokens} — returns an approximate input-token count for
+   * the given Anthropic request, which Claude Code uses for context-window bookkeeping.
+   *
+   * <p>Anthropic's real endpoint uses their tokenizer; this router approximates at ~4 characters
+   * per token over the {@code system} prompt plus all {@code messages} content (whether a plain
+   * string or an array of content blocks). The estimate is adequate for client-side context
+   * tracking.
+   *
+   * @param body the parsed Anthropic request body (same shape as {@code POST /v1/messages})
+   * @return a {@code 200 OK} response of the form {@code {"input_tokens": N}}
+   */
+  public ResponseEntity<ObjectNode> countTokens(final JsonNode body) {
+    int chars = textLength(body.path("system"));
+    for (final JsonNode message : body.path("messages")) {
+      chars += textLength(message.path("content"));
+    }
+    final ObjectNode response = mapper.createObjectNode();
+    response.put("input_tokens", Math.max(1, chars / 4));
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * Returns the character length of an Anthropic text field: a plain string, or the concatenated
+   * {@code text} of each block in a content-block array.
+   *
+   * @param node a {@code system} value or a message {@code content} value
+   * @return the total text length, or {@code 0} when there is no text
+   */
+  private static int textLength(final JsonNode node) {
+    int length = 0;
+    if (node.isTextual()) {
+      length = node.asText().length();
+    } else if (node.isArray()) {
+      for (final JsonNode block : node) {
+        if (block.isTextual()) {
+          length += block.asText().length();
+        } else if (block.path("text").isTextual()) {
+          length += block.path("text").asText().length();
+        }
+      }
+    }
+    return length;
+  }
+
+  /**
    * Strips the {@code "claude-"} prefix that {@link #handleListModels()} adds for Claude Code
    * picker compatibility, unless the remaining stem identifies a real Anthropic model family
    * (sonnet / opus / haiku).
