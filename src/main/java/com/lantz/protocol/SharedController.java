@@ -51,27 +51,33 @@ public class SharedController {
    * <p>Response format is chosen by header:
    *
    * <ul>
-   *   <li>{@code x-api-key} present → Anthropic wire format with {@code claude-} prefixed model IDs
-   *       (required by Claude Code's model picker).
+   *   <li>{@code anthropic-version} or {@code x-api-key} header present → Anthropic wire format
+   *       with {@code claude-} prefixed model IDs (required by Claude Code's model picker, which
+   *       silently drops IDs that don't start with {@code claude}/{@code anthropic}).
    *   <li>All other requests → OpenAI wire format.
    * </ul>
    *
    * <p>Falls back to whichever service is available when the other is disabled.
    *
-   * @param req the incoming HTTP request (inspected for {@code x-api-key} header)
+   * @param req the incoming HTTP request (inspected for {@code anthropic-version} / {@code
+   *     x-api-key} headers)
    * @return a {@code 200 OK} response containing the model catalogue in the appropriate format
    */
   @GetMapping(value = "/v1/models", produces = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<?> listModels(final HttpServletRequest req) {
-    final boolean hasApiKey = req.getHeader("x-api-key") != null;
+    // Claude Code and the Anthropic SDK authenticate with `Authorization: Bearer` (not
+    // `x-api-key`) but always send the mandatory `anthropic-version` header — that, or an explicit
+    // `x-api-key`, marks an Anthropic client that needs the `claude-`-prefixed Anthropic catalogue.
+    final boolean isAnthropicClient =
+        req.getHeader("anthropic-version") != null || req.getHeader("x-api-key") != null;
 
-    if (hasApiKey && anthropicService != null) {
+    if (isAnthropicClient && anthropicService != null) {
       return anthropicService.handleListModels();
     }
     if (openAiService != null) {
       return openAiService.handleListModels();
     }
-    // Fallback: only Anthropic is enabled but client didn't send x-api-key
+    // Fallback: only the Anthropic controller is enabled.
     if (anthropicService != null) {
       return anthropicService.handleListModels();
     }

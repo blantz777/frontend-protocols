@@ -24,7 +24,11 @@ class SharedControllerTest {
 
   @Mock private AnthropicService anthropicService;
   @Mock private OpenAiService openAiService;
-  @Mock private HttpServletRequest request;
+
+  // Lenient: listModels() reads two headers (anthropic-version then x-api-key); tests that stub
+  // only one would otherwise trip Mockito's strict argument-mismatch check on the other.
+  @Mock(strictness = Mock.Strictness.LENIENT)
+  private HttpServletRequest request;
 
   private final ObjectMapper mapper = new ObjectMapper();
   private SharedController controller;
@@ -67,6 +71,23 @@ class SharedControllerTest {
 
     assertAll(
         () -> assertEquals(HttpStatus.OK, result.getStatusCode()),
+        () -> verify(anthropicService).handleListModels(),
+        () -> verify(openAiService, never()).handleListModels());
+  }
+
+  @Test
+  @DisplayName("anthropic-version header (Claude Code, no x-api-key): returns Anthropic catalogue")
+  void anthropicVersionRoutesToAnthropic() throws Exception {
+    inject(anthropicService, openAiService);
+    // Claude Code sends anthropic-version + Authorization: Bearer, but NOT x-api-key.
+    when(request.getHeader("anthropic-version")).thenReturn("2023-06-01");
+    when(anthropicService.handleListModels()).thenReturn(anthropicModels());
+
+    ResponseEntity<?> result = controller.listModels(request);
+
+    assertAll(
+        () -> assertEquals(HttpStatus.OK, result.getStatusCode()),
+        () -> assertEquals("anthropic", ((ObjectNode) result.getBody()).path("format").asText()),
         () -> verify(anthropicService).handleListModels(),
         () -> verify(openAiService, never()).handleListModels());
   }
