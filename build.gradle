@@ -1,0 +1,161 @@
+plugins {
+    id 'java-library'
+    id 'jacoco'
+    id 'maven-publish'
+    id 'pmd'
+    id 'com.diffplug.spotless'     version '8.6.0'
+    id 'org.owasp.dependencycheck' version '12.1.3'
+}
+
+// Run with: ./gradlew dependencyCheckAnalyze
+// Not wired into 'check' or 'build' — opt-in only.
+dependencyCheck {
+    autoUpdate      = true
+    nvd.apiKey = project.findProperty('nvd.api.key') ?: ''
+    failBuildOnCVSS = 7
+    outputDirectory = 'build/reports/dependency-check'
+    formats         = ['HTML', 'JSON']
+}
+
+// ── Spotless code formatting ──────────────────────────────────────────────────
+spotless {
+    java {
+        removeUnusedImports()
+        googleJavaFormat()
+    }
+}
+tasks.named('compileJava') { dependsOn 'spotlessApply' }
+
+// ── PMD static analysis ───────────────────────────────────────────────────────
+pmd {
+    toolVersion   = '7.3.0'
+    consoleOutput = true
+    ruleSets      = []                             // must be cleared when using ruleSetFiles
+    ruleSetFiles  = files('pmd-ruleset.xml')
+}
+tasks.named('pmdTest') { enabled = false }
+tasks.named('pmdMain') { mustRunAfter test }
+
+group = 'com.lantz'
+version = '1.0.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+    withJavadocJar()
+}
+
+repositories {
+    mavenLocal()    // picks up com.lantz:mcpserver published via ./gradlew publishToMavenLocal
+    mavenCentral()
+}
+
+// Spring (and the servlet API) are provided by the consuming Spring Boot app at runtime, so they
+// are compileOnly. Make them available to the test classpath too, since tests instantiate the
+// protocol controllers/services directly (SseEmitter, ResponseEntity, etc.).
+configurations {
+    testImplementation.extendsFrom compileOnly
+}
+
+ext {
+    springVersion      = '6.2.8'
+    springBootVersion  = '3.5.3'
+    jacksonVersion     = '2.18.3'
+    slf4jVersion       = '2.0.16'
+    servletVersion     = '6.1.0'
+    jakartaVersion     = '2.1.1'
+    mockitoVersion     = '5.14.2'
+    wiremockVersion    = '3.0.1'
+}
+
+dependencies {
+    // Spring (provided by consuming Spring Boot app at runtime)
+    compileOnly "org.springframework:spring-context:${springVersion}"
+    compileOnly "org.springframework:spring-web:${springVersion}"
+    compileOnly "org.springframework:spring-webmvc:${springVersion}"
+    compileOnly "org.springframework.boot:spring-boot-autoconfigure:${springBootVersion}"
+    compileOnly "org.slf4j:slf4j-api:${slf4jVersion}"
+    compileOnly "jakarta.servlet:jakarta.servlet-api:${servletVersion}"
+    compileOnly "jakarta.annotation:jakarta.annotation-api:${jakartaVersion}"
+
+    // Jackson is part of the public API (JsonNode/ArrayNode/ObjectNode appear in signatures)
+    api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+
+    // MCP server library — DispatchService exposes McpToolProvider; services use ToolDefinition
+    api 'com.lantz:mcpserver:1.6.0'
+
+    // ── Test ──────────────────────────────────────────────────────────────────
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+    testImplementation "com.github.tomakehurst:wiremock-standalone:${wiremockVersion}"
+    testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.11.4"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    jvmArgs '-Dnet.bytebuddy.experimental=true'
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required  = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.95
+            }
+        }
+    }
+}
+
+check.dependsOn jacocoTestCoverageVerification
+
+// ── Javadoc expansion ─────────────────────────────────────────────────────────
+tasks.register('expandJavadoc', Copy) {
+    dependsOn tasks.named('javadocJar')
+    doFirst { delete layout.projectDirectory.dir('javadoc') }
+    from zipTree(tasks.named('javadocJar').get().archiveFile)
+    into layout.projectDirectory.dir('javadoc')
+}
+
+tasks.named('javadocJar') { finalizedBy expandJavadoc }
+
+clean.doLast { delete layout.projectDirectory.dir('javadoc') }
+
+// ── Publishing ────────────────────────────────────────────────────────────────
+publishing {
+    publications {
+        maven(MavenPublication) {
+            groupId    = 'com.lantz'
+            artifactId = 'frontend-protocols'
+            from components.java
+
+            pom {
+                name        = 'Frontend Protocols'
+                description = 'Generic wire-format protocol layer (Anthropic, OpenAI, Ollama, ' +
+                              'Gemini) for routing chat requests to a DispatchService implementation'
+            }
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}
