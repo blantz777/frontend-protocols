@@ -47,14 +47,19 @@ The consumer must include that package in component scanning:
 ```
 
 Controllers are gated by `wire.enable.{anthropic,openai,gemini}.controller` properties.
-`SharedController` (`GET /v1/models`) is registered with `@ConditionalOnMissingBean`, so a
-consumer can override it with its own bean.
+`SharedController` (`GET /v1/models`) registers whenever a wire protocol is enabled
+(`@ConditionalOnExpression` on `wire.enable.anthropic.controller || wire.enable.openai.controller`).
+It picks the Anthropic catalogue (ids prefixed `claude-`) when the request carries an
+`anthropic-version` **or** `x-api-key` header, otherwise the OpenAI catalogue. Do NOT add
+`@ConditionalOnMissingBean` here — on a component-scanned bean it evaluates against itself and
+permanently suppresses registration (which broke `GET /v1/models`). A consumer that wants to
+override it should exclude this class from its component scan and supply its own controller.
 
 ## Source layout
 
 ```
 src/main/java/com/lantz/protocol/
-├── SharedController.java        GET /v1/models (format chosen by header); overridable
+├── SharedController.java        GET /v1/models (format chosen by header)
 ├── interfaces/
 │   ├── DispatchService.java     routing + MCP seam → consumer implements
 │   ├── LocalConfig.java         deployment config seam → consumer implements
@@ -63,7 +68,7 @@ src/main/java/com/lantz/protocol/
 │   ├── FormatAdapter.java       Anthropic ↔ OpenAI ↔ Ollama ↔ Gemini translation
 │   ├── ProtocolUtils.java       Ollama streaming + MCP tool arg/result helpers
 │   └── SessionIdExtractor.java  per-client session ID strategy
-├── anthropic/  AnthropicController, AnthropicService, AnthropicUtils   POST /v1/messages
+├── anthropic/  AnthropicController, AnthropicService, AnthropicUtils   POST /v1/messages, /v1/messages/count_tokens
 ├── openai/     OpenAiController, OpenAiService                         POST /v1/chat/completions
 ├── ollama/     OllamaController, OllamaService                        POST /api/chat, /api/tags…
 └── gemini/     GeminiController, GeminiService, GeminiAdapter, Gemini{Request,Response}

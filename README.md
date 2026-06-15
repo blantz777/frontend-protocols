@@ -14,10 +14,11 @@ routes prompts through a `DispatchService` implementation supplied by the consum
 | Path | Format | Controller |
 |---|---|---|
 | `POST /v1/messages` | Anthropic | `AnthropicController` |
+| `POST /v1/messages/count_tokens` | Anthropic | `AnthropicController` |
 | `POST /v1/chat/completions` | OpenAI | `OpenAiController` |
 | `POST /api/chat`, `GET /api/tags`, … | Ollama | `OllamaController` |
 | `POST /v1beta/.../generateContent` | Gemini | `GeminiController` |
-| `GET /v1/models` | header-selected | `SharedController` (overridable) |
+| `GET /v1/models` | header-selected | `SharedController` |
 
 ## The two seams (implement in the consuming app)
 
@@ -45,8 +46,11 @@ Include the package in component scanning (the controllers are `@RestController`
 @SpringBootApplication(scanBasePackages = {"com.lantz.myapp", "com.lantz.protocol"})
 ```
 
-`SharedController` is registered with `@ConditionalOnMissingBean`, so a consumer can supply its own
-bean to override it.
+`SharedController` (`GET /v1/models`) registers whenever the Anthropic or OpenAI controller is
+enabled (`@ConditionalOnExpression`). It returns the Anthropic catalogue (ids prefixed `claude-`)
+when the request carries an `anthropic-version` or `x-api-key` header, otherwise the OpenAI
+catalogue. To override it, exclude this class from component scanning and supply your own
+controller — do **not** add `@ConditionalOnMissingBean`, which self-suppresses on a scanned bean.
 
 ## Build
 
@@ -55,7 +59,7 @@ bean to override it.
 ./gradlew publishToMavenLocal    # install to ~/.m2
 ```
 
-The build enforces **LINE ≥ 0.95 AND BRANCH ≥ 0.95** instruction coverage (`jacocoTestCoverageVerification`,
+The build enforces **LINE ≥ 0.95 AND BRANCH ≥ 0.95** covered ratio (`jacocoTestCoverageVerification`,
 wired into `check`), plus Spotless (google-java-format) and PMD.
 
 ## Dependencies

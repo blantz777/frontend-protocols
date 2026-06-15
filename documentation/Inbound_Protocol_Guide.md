@@ -30,13 +30,25 @@ wire.enable.gemini.controller=true
 
 **Official spec:** [Anthropic Messages API](https://docs.anthropic.com/en/api/messages)
 
-### 1.1 Endpoint
+### 1.1 Endpoints
 
 ```
-POST /v1/messages
+POST /v1/messages               ← chat inference (streaming + non-streaming)
+POST /v1/messages/count_tokens  ← approximate input-token count
+GET  /v1/models                 ← model list (Anthropic format for Anthropic clients)
+```
+
+```
 Authorization: Bearer {any-string}
+anthropic-version: 2023-06-01
 Content-Type: application/json
 ```
+
+Claude Code and the Anthropic SDK authenticate with `Authorization: Bearer` (**not** `x-api-key`)
+and always send the mandatory `anthropic-version` header. `GET /v1/models` keys its format
+selection off that header (see §1.5): a request carrying `anthropic-version` **or** `x-api-key`
+gets the Anthropic catalogue with `claude-`-prefixed model IDs; everything else gets the OpenAI
+catalogue.
 
 ### 1.2 Request shape
 
@@ -68,7 +80,48 @@ sends `stream: true`; the router handles both modes.
 }
 ```
 
-### 1.4 Clients
+### 1.4 Token counting
+
+```
+POST /v1/messages/count_tokens
+```
+
+Claude Code calls this for context-window bookkeeping. The request shape is the same as
+`POST /v1/messages` (a `system` prompt plus a `messages[]` array); the response is Anthropic's
+`count_tokens` shape:
+
+```json
+{ "input_tokens": 142 }
+```
+
+The router approximates at **~4 characters per token** over the `system` prompt plus all
+`messages` content (each `content` may be a plain string or an array of content blocks, whose
+`text` fields are summed). The count is `max(1, chars / 4)`. It is an estimate, not Anthropic's
+real tokenizer — adequate for client-side context tracking.
+
+```bash
+curl -s http://10.0.1.251:8080/v1/messages/count_tokens \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer local" \
+  -H "anthropic-version: 2023-06-01" \
+  -d '{
+    "model": "claude-sonnet-4-6",
+    "messages": [{"role": "user", "content": "What is 2 + 2?"}]
+  }' | jq '.input_tokens'
+```
+
+### 1.5 Model list (`GET /v1/models`)
+
+`SharedController` serves `GET /v1/models` for all wire formats and chooses the response format by
+header. A request carrying an `anthropic-version` **or** `x-api-key` header receives the **Anthropic**
+catalogue, where every model ID is prefixed `claude-` (Claude Code's model picker silently drops
+IDs that don't start with `claude`/`anthropic`). All other requests receive the OpenAI catalogue
+(§2.1). When only one of the two controllers is enabled, that format is used unconditionally.
+
+When a subsequent `POST /v1/messages` arrives with a `claude-`-prefixed ID, the router strips the
+prefix before routing (unless the stem names a real Anthropic family — sonnet/opus/haiku).
+
+### 1.6 Clients
 
 **Claude Code** (primary consumer):
 
@@ -123,7 +176,7 @@ curl -s http://10.0.1.251:8080/v1/messages \
   }'
 ```
 
-### 1.5 Special behaviours
+### 1.7 Special behaviours
 
 - **`<system-reminder>` stripping** — Claude Code injects metadata blocks into every
   message. `AnthropicUtils.stripSystemReminders()` removes them before the prompt reaches
