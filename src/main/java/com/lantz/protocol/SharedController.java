@@ -5,7 +5,6 @@ import com.lantz.protocol.openai.OpenAiService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,14 +22,16 @@ import org.springframework.web.bind.annotation.RestController;
  * dependencies are optional ({@code required = false}) so the controller boots cleanly in any
  * single-protocol configuration.
  *
- * <p>As a library component, this controller is registered with {@link ConditionalOnMissingBean} so
- * a consuming application can supply its own {@code SharedController} bean (e.g. to change the
- * {@code /v1/models} catalogue or format-selection logic) and the library default is skipped.
+ * <p>Registered whenever a wire protocol is enabled. Do NOT add
+ * {@code @ConditionalOnMissingBean(SharedController.class)} here: this is a component-scanned
+ * class, and {@code @ConditionalOnMissingBean} is only reliable on auto-configuration classes — on
+ * a scanned bean it evaluates against itself and permanently suppresses registration (which broke
+ * {@code GET /v1/models}). A consuming application that wants to override it should exclude this
+ * class from its component scan and supply its own controller instead.
  */
 @RestController
 @ConditionalOnExpression(
     "${wire.enable.anthropic.controller:false} || ${wire.enable.openai.controller:false}")
-@ConditionalOnMissingBean(SharedController.class)
 public class SharedController {
 
   /** Creates a {@code SharedController}; service dependencies are injected by Spring. */
