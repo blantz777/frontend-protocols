@@ -69,13 +69,18 @@ class AnthropicServiceTest {
    */
   private void stubWeatherMcpTools() {
     ToolDefinition weatherTool =
-        ToolDefinition.of(
+        new ToolDefinition(
             "get_weather_forecast",
             "weather",
             List.of(new ToolParameter("location", "city")),
             p -> true,
             (a, k) -> null,
-            true);
+            "mcpsample") {
+          @Override
+          public boolean needsNarration() {
+            return true;
+          }
+        };
     McpToolProvider provider = () -> List.of(weatherTool);
     when(dispatch.getMcpTools()).thenReturn(provider);
   }
@@ -147,11 +152,66 @@ class AnthropicServiceTest {
       when(utils.extractSlashCommandTool("write a sort")).thenReturn(null);
       when(utils.stripSystemReminders("write a sort")).thenReturn("write a sort");
       when(dispatch.resolveSpecialistCategory("coder")).thenReturn("code");
+      when(dispatch.findMcpTool("write a sort")).thenReturn(null);
       when(dispatch.routeByCategory(eq("code"), anyString(), eq("write a sort")))
           .thenReturn("code output");
 
       Object result = service.handleMessages(body, request);
       assertInstanceOf(SseEmitter.class, result);
+    }
+
+    @Test
+    @DisplayName("specialist alias matching a tool emits tool_use instead of routing to agent")
+    void specialistAliasToolDetectionBypassesSpecialist() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+
+      when(adapter.extractModel(body)).thenReturn("strong");
+      when(request.getHeader("x-api-key")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-alias-tool");
+      when(utils.extractToolResultText(body)).thenReturn(null);
+      when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC))
+          .thenReturn("what is the weather in Tampa");
+      when(utils.extractSlashCommandTool("what is the weather in Tampa")).thenReturn(null);
+      when(utils.stripSystemReminders("what is the weather in Tampa"))
+          .thenReturn("what is the weather in Tampa");
+      when(dispatch.resolveSpecialistCategory("strong")).thenReturn("strong");
+      when(dispatch.findMcpTool("what is the weather in Tampa")).thenReturn("get_weather_forecast");
+
+      Object result = service.handleMessages(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      // specialist agent must NOT be called — tool_use path short-circuits before routeByCategory
+      verify(dispatch, never()).routeByCategory(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("output_config meta-request skips tool detection even with matching prompt")
+    void outputConfigMetaRequestSkipsToolDetection() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      body.putObject("output_config"); // marks this as a structured-output meta-request
+
+      when(adapter.extractModel(body)).thenReturn("strong");
+      when(request.getHeader("x-api-key")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-meta");
+      when(utils.extractToolResultText(body)).thenReturn(null);
+      when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC))
+          .thenReturn("use get_weather_forecast to check the weather in Tampa");
+      when(utils.extractSlashCommandTool(anyString())).thenReturn(null);
+      when(utils.stripSystemReminders(anyString()))
+          .thenReturn("use get_weather_forecast to check the weather in Tampa");
+      when(dispatch.resolveSpecialistCategory("strong")).thenReturn("strong");
+      when(dispatch.routeByCategory(eq("strong"), anyString(), anyString()))
+          .thenReturn("{\"title\":\"Check Tampa weather\"}");
+
+      Object result = service.handleMessages(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      // findMcpTool must NOT be called — output_config guard skips tool detection
+      verify(dispatch, never()).findMcpTool(anyString());
+      // specialist route IS called because tool detection was skipped
+      verify(dispatch).routeByCategory(eq("strong"), anyString(), anyString());
     }
 
     @Test

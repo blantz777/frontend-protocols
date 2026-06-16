@@ -191,6 +191,20 @@ public class AnthropicService {
     String category = dispatch.resolveSpecialistCategory(model);
 
     if (stream) {
+      // MCP tool detection runs before specialist routing so that alias models (strong, coder,
+      // planner, etc.) can still trigger tool_use just like the fast path does. Structured-output
+      // meta-requests (title generation, etc.) carry an "output_config" field — skip those.
+      if (!body.has("output_config")) {
+        String toolForAlias = (slashTool != null) ? slashTool : dispatch.findMcpTool(prompt);
+        if (toolForAlias != null && category != null) {
+          // Specialist model matched a tool — emit tool_use instead of routing to the agent.
+          final String resolvedTool = toolForAlias;
+          String sid = sid(sessionId);
+          return sseEmitter(
+              out -> streamOllamaToAnthropicSse(prompt, resolvedTool, model, sid, out));
+        }
+      }
+
       if (category != null) {
         String sid = sid(sessionId);
         // Key on session+category only — prompt hash is unreliable because Claude Code's two
