@@ -193,8 +193,11 @@ public class AnthropicService {
     if (stream) {
       // MCP tool detection runs before specialist routing so that alias models (strong, coder,
       // planner, etc.) can still trigger tool_use just like the fast path does. Structured-output
-      // meta-requests (title generation, etc.) carry an "output_config" field — skip those.
-      if (!body.has("output_config")) {
+      // meta-requests (title generation, etc.) carry an "output_config" field — for the fast path
+      // those are skipped here (streamOllamaToAnthropicSse has a secondary findMcpTool check
+      // as a fallback). For specialist models there is no such fallback, so tool detection always
+      // runs regardless of output_config.
+      if (!body.has("output_config") || category != null) {
         String toolForAlias = (slashTool != null) ? slashTool : dispatch.findMcpTool(prompt);
         if (toolForAlias != null && category != null) {
           // Specialist model matched a tool — emit tool_use instead of routing to the agent.
