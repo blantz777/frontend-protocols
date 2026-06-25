@@ -186,31 +186,34 @@ class AnthropicServiceTest {
     }
 
     @Test
-    @DisplayName("output_config meta-request skips tool detection even with matching prompt")
-    void outputConfigMetaRequestSkipsToolDetection() {
+    @DisplayName(
+        "output_config with specialist model still runs tool detection (falls through if no match)")
+    void outputConfigSpecialistModelRunsToolDetection() {
       ObjectNode body = mapper.createObjectNode();
       body.put("stream", true);
-      body.putObject("output_config"); // marks this as a structured-output meta-request
+      body.putObject("output_config"); // Claude Code sends this on regular chat too
 
       when(adapter.extractModel(body)).thenReturn("strong");
       when(request.getHeader("x-api-key")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-meta");
       when(utils.extractToolResultText(body)).thenReturn(null);
       when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC))
-          .thenReturn("use get_weather_forecast to check the weather in Tampa");
+          .thenReturn("generate a title for this conversation");
       when(utils.extractSlashCommandTool(anyString())).thenReturn(null);
       when(utils.stripSystemReminders(anyString()))
-          .thenReturn("use get_weather_forecast to check the weather in Tampa");
+          .thenReturn("generate a title for this conversation");
       when(dispatch.resolveSpecialistCategory("strong")).thenReturn("strong");
+      // Tool detection runs but prompt doesn't match any tool
+      when(dispatch.findMcpTool(anyString())).thenReturn(null);
       when(dispatch.routeByCategory(eq("strong"), anyString(), anyString()))
           .thenReturn("{\"title\":\"Check Tampa weather\"}");
 
       Object result = service.handleMessages(body, request);
 
       assertInstanceOf(SseEmitter.class, result);
-      // findMcpTool must NOT be called — output_config guard skips tool detection
-      verify(dispatch, never()).findMcpTool(anyString());
-      // specialist route IS called because tool detection was skipped
+      // specialist models always run tool detection even with output_config
+      verify(dispatch).findMcpTool(anyString());
+      // no tool match → falls through to specialist route
       verify(dispatch).routeByCategory(eq("strong"), anyString(), anyString());
     }
 

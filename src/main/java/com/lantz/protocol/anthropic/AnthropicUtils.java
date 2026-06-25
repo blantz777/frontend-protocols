@@ -34,7 +34,8 @@ public class AnthropicUtils {
    *   <li>{@code <command-message>} — removed entirely (tool description)
    *   <li>{@code <command-args>} — tags stripped, <strong>content kept</strong> (this IS the user's
    *       slash-command argument)
-   *   <li>{@code <local-command-stdout>} / {@code <local-command-stderr>} — removed entirely
+   *   <li>{@code <local-command-stdout>} / {@code <local-command-stderr>} / {@code
+   *       <local-command-caveat>} — removed entirely
    *   <li>{@code <session>} — tags stripped, content kept (same as command-args)
    * </ul>
    *
@@ -50,7 +51,8 @@ public class AnthropicUtils {
             .replaceAll("(?s)<command-name>.*?</command-name>", "")
             .replaceAll("(?s)<command-message>.*?</command-message>", "")
             .replaceAll("(?s)<local-command-stdout>.*?</local-command-stdout>", "")
-            .replaceAll("(?s)<local-command-stderr>.*?</local-command-stderr>", "");
+            .replaceAll("(?s)<local-command-stderr>.*?</local-command-stderr>", "")
+            .replaceAll("(?s)<local-command-caveat>.*?</local-command-caveat>", "");
 
     // <command-args> and <session> wrap real user text — strip tags, keep content
     Matcher cmdArgs = Pattern.compile("(?s)<command-args>(.*?)</command-args>").matcher(cleaned);
