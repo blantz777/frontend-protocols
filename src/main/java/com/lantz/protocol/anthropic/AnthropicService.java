@@ -244,7 +244,15 @@ public class AnthropicService {
           try {
             response = winner.future().get(120, java.util.concurrent.TimeUnit.SECONDS);
           } catch (Exception e) {
-            throw new RuntimeException("Dedup wait failed for specialist " + category, e);
+            // First request is still running (or failed). Return empty SSE rather than
+            // propagating — the first request will deliver the real response to the client.
+            log.warn(
+                "AnthropicService: dedup wait timed out for specialist '{}' session={} — returning empty",
+                category,
+                sid);
+            String display = display(model);
+            String mid = msgId();
+            return sseEmitter(out -> emitEmptyMessage(mid, display, out));
           }
         }
         return sseEmitter(out -> writeAnthropicSse(response, model, out));
