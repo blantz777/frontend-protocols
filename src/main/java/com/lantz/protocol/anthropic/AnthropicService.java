@@ -242,7 +242,7 @@ public class AnthropicService {
               category,
               sid);
           try {
-            response = winner.future().get(120, java.util.concurrent.TimeUnit.SECONDS);
+            response = winner.future().get(300, java.util.concurrent.TimeUnit.SECONDS);
           } catch (Exception e) {
             // First request is still running (or failed). Return empty SSE rather than
             // propagating — the first request will deliver the real response to the client.
