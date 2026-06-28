@@ -238,32 +238,29 @@ public class AnthropicService {
             recentSpecialistResponses.remove(dedupKey, newEntry);
           }
         } else {
-          // Duplicate in-flight request for the same session+category.
-          // If the winner already finished (rapid retry), replay its response immediately.
-          // Otherwise return empty now — blocking this thread for minutes is wasteful, and
-          // the winner's connection will deliver the real response to the client.
-          if (winner.future().isDone()) {
-            String replayed = winner.future().getNow(null);
-            if (replayed != null) {
-              log.info(
-                  "AnthropicService: dedup — replaying completed response for specialist '{}' session={}",
-                  category,
-                  sid);
-              response = replayed;
-            } else {
-              String display = display(model);
-              String mid = msgId();
-              return sseEmitter(out -> emitEmptyMessage(mid, display, out));
-            }
-          } else {
-            log.info(
-                "AnthropicService: dedup — returning empty for in-flight specialist '{}' session={}",
-                category,
-                sid);
-            String display = display(model);
-            String mid = msgId();
-            return sseEmitter(out -> emitEmptyMessage(mid, display, out));
-          }
+          // Duplicate in-flight request — return the SseEmitter immediately so the Tomcat
+          // thread is freed, but wait for the winner inside the async SSE task so this
+          // connection still receives the real response when exec-8 finishes.
+          log.info(
+              "AnthropicService: dedup — waiting on in-flight specialist '{}' for session={}",
+              category,
+              sid);
+          final String finalModel = model;
+          final PendingSpecialistResponse finalWinner = winner;
+          return sseEmitter(
+              out -> {
+                try {
+                  String resp =
+                      finalWinner.future().get(300, java.util.concurrent.TimeUnit.SECONDS);
+                  writeAnthropicSse(resp, finalModel, out);
+                } catch (Exception e) {
+                  log.warn(
+                      "AnthropicService: dedup wait timed out for specialist '{}' session={} — returning empty",
+                      category,
+                      sid);
+                  emitEmptyMessage(msgId(), display(finalModel), out);
+                }
+              });
         }
         return sseEmitter(out -> writeAnthropicSse(response, model, out));
       }

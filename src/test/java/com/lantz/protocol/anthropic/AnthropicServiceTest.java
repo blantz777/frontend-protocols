@@ -218,8 +218,9 @@ class AnthropicServiceTest {
     }
 
     @Test
-    @DisplayName("specialist dedup: second in-flight request returns empty immediately")
-    void specialistDedupInFlightReturnsEmptyImmediately() throws Exception {
+    @DisplayName(
+        "specialist dedup: second in-flight request returns SseEmitter immediately without blocking Tomcat thread")
+    void specialistDedupInFlightReturnsSseImmediately() throws Exception {
       // Simulate a long-running first request by blocking routeByCategory on a latch.
       java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
       java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
@@ -239,7 +240,7 @@ class AnthropicServiceTest {
           .thenAnswer(
               inv -> {
                 started.countDown();
-                release.await(); // block until the second request is done
+                release.await();
                 return "real response";
               });
 
@@ -249,26 +250,30 @@ class AnthropicServiceTest {
               .submit(() -> service.handleMessages(body, request));
       started.await(); // wait until first is inside routeByCategory
 
-      // Second request (same session + category) — should return empty immediately
+      // Second request (same session + category) — must return SseEmitter without blocking
+      long t0 = System.currentTimeMillis();
       Object second = service.handleMessages(body, request);
-      assertInstanceOf(SseEmitter.class, second);
+      long elapsed = System.currentTimeMillis() - t0;
 
-      // Let the first request finish
+      assertInstanceOf(SseEmitter.class, second);
+      // Should return in well under 1s — the wait happens inside the SSE async task, not here
+      assertTrue(elapsed < 1000, "handleMessages blocked Tomcat thread for " + elapsed + "ms");
+
       release.countDown();
       first.get(5, java.util.concurrent.TimeUnit.SECONDS);
 
-      // routeByCategory invoked only once (dedup suppressed the second)
+      // routeByCategory invoked only once (dedup suppressed the second call)
       verify(dispatch, times(1)).routeByCategory(eq("strong"), anyString(), eq("big query"));
     }
 
     @Test
-    @DisplayName("specialist dedup: second request after completion replays response")
-    void specialistDedupCompletedReplaysResponse() {
+    @DisplayName("specialist dedup: entry evicted after completion so next request runs fresh")
+    void specialistDedupEvictsEntryAfterCompletion() {
       ObjectNode body = mapper.createObjectNode();
       body.put("stream", true);
       when(adapter.extractModel(body)).thenReturn("strong");
       when(request.getHeader("x-api-key")).thenReturn(null);
-      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-dedup-replay");
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-dedup-evict");
       when(utils.extractToolResultText(body)).thenReturn(null);
       when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC)).thenReturn("small query");
       when(utils.extractSlashCommandTool("small query")).thenReturn(null);
@@ -278,12 +283,11 @@ class AnthropicServiceTest {
       when(dispatch.routeByCategory(eq("strong"), anyString(), eq("small query")))
           .thenReturn("fast response");
 
-      // First request completes synchronously
+      // First request completes synchronously — finally block evicts the map entry.
       Object first = service.handleMessages(body, request);
       assertInstanceOf(SseEmitter.class, first);
 
-      // After first completes, the map entry is evicted (remove in finally).
-      // A subsequent request should create a new future and call routeByCategory again.
+      // Second request: entry is gone, so a fresh future is created and routeByCategory runs again.
       Object second = service.handleMessages(body, request);
       assertInstanceOf(SseEmitter.class, second);
 
