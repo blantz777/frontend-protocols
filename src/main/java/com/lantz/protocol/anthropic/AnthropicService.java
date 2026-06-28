@@ -260,7 +260,8 @@ public class AnthropicService {
                       sid);
                   emitEmptyMessage(msgId(), display(finalModel), out);
                 }
-              });
+              },
+              310_000L);
         }
         return sseEmitter(out -> writeAnthropicSse(response, model, out));
       }
@@ -563,7 +564,11 @@ public class AnthropicService {
   }
 
   private SseEmitter sseEmitter(SseTask task) {
-    SseEmitter emitter = new SseEmitter(localConfig.getDefaultModelTimeoutMs());
+    return sseEmitter(task, localConfig.getDefaultModelTimeoutMs());
+  }
+
+  private SseEmitter sseEmitter(SseTask task, long timeoutMs) {
+    SseEmitter emitter = new SseEmitter(timeoutMs);
     CompletableFuture.runAsync(
         () -> {
           try {
