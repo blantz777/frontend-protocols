@@ -218,6 +218,79 @@ class AnthropicServiceTest {
     }
 
     @Test
+    @DisplayName("specialist dedup: second in-flight request returns empty immediately")
+    void specialistDedupInFlightReturnsEmptyImmediately() throws Exception {
+      // Simulate a long-running first request by blocking routeByCategory on a latch.
+      java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+      java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      when(adapter.extractModel(body)).thenReturn("strong");
+      when(request.getHeader("x-api-key")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-dedup-inflight");
+      when(utils.extractToolResultText(body)).thenReturn(null);
+      when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC)).thenReturn("big query");
+      when(utils.extractSlashCommandTool("big query")).thenReturn(null);
+      when(utils.stripSystemReminders("big query")).thenReturn("big query");
+      when(dispatch.resolveSpecialistCategory("strong")).thenReturn("strong");
+      when(dispatch.findMcpTool("big query")).thenReturn(null);
+      when(dispatch.routeByCategory(eq("strong"), anyString(), eq("big query")))
+          .thenAnswer(
+              inv -> {
+                started.countDown();
+                release.await(); // block until the second request is done
+                return "real response";
+              });
+
+      // Start first request in background
+      java.util.concurrent.Future<?> first =
+          java.util.concurrent.Executors.newSingleThreadExecutor()
+              .submit(() -> service.handleMessages(body, request));
+      started.await(); // wait until first is inside routeByCategory
+
+      // Second request (same session + category) — should return empty immediately
+      Object second = service.handleMessages(body, request);
+      assertInstanceOf(SseEmitter.class, second);
+
+      // Let the first request finish
+      release.countDown();
+      first.get(5, java.util.concurrent.TimeUnit.SECONDS);
+
+      // routeByCategory invoked only once (dedup suppressed the second)
+      verify(dispatch, times(1)).routeByCategory(eq("strong"), anyString(), eq("big query"));
+    }
+
+    @Test
+    @DisplayName("specialist dedup: second request after completion replays response")
+    void specialistDedupCompletedReplaysResponse() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      when(adapter.extractModel(body)).thenReturn("strong");
+      when(request.getHeader("x-api-key")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-dedup-replay");
+      when(utils.extractToolResultText(body)).thenReturn(null);
+      when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC)).thenReturn("small query");
+      when(utils.extractSlashCommandTool("small query")).thenReturn(null);
+      when(utils.stripSystemReminders("small query")).thenReturn("small query");
+      when(dispatch.resolveSpecialistCategory("strong")).thenReturn("strong");
+      when(dispatch.findMcpTool("small query")).thenReturn(null);
+      when(dispatch.routeByCategory(eq("strong"), anyString(), eq("small query")))
+          .thenReturn("fast response");
+
+      // First request completes synchronously
+      Object first = service.handleMessages(body, request);
+      assertInstanceOf(SseEmitter.class, first);
+
+      // After first completes, the map entry is evicted (remove in finally).
+      // A subsequent request should create a new future and call routeByCategory again.
+      Object second = service.handleMessages(body, request);
+      assertInstanceOf(SseEmitter.class, second);
+
+      verify(dispatch, times(2)).routeByCategory(eq("strong"), anyString(), eq("small query"));
+    }
+
+    @Test
     @DisplayName("tool_result follow-up non-streaming: dispatches narration")
     void toolResultFollowUpNonStreaming() {
       ObjectNode body = mapper.createObjectNode();

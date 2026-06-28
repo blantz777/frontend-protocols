@@ -232,22 +232,32 @@ public class AnthropicService {
             newFuture.complete(response);
           } catch (Exception e) {
             newFuture.completeExceptionally(e);
-            recentSpecialistResponses.remove(dedupKey, newEntry);
             throw e;
+          } finally {
+            // Always evict on completion so the next real request gets a fresh future.
+            recentSpecialistResponses.remove(dedupKey, newEntry);
           }
         } else {
-          // Another thread is already running — wait for its result.
-          log.info(
-              "AnthropicService: dedup — waiting on in-flight specialist '{}' for session={}",
-              category,
-              sid);
-          try {
-            response = winner.future().get(300, java.util.concurrent.TimeUnit.SECONDS);
-          } catch (Exception e) {
-            // First request is still running (or failed). Return empty SSE rather than
-            // propagating — the first request will deliver the real response to the client.
-            log.warn(
-                "AnthropicService: dedup wait timed out for specialist '{}' session={} — returning empty",
+          // Duplicate in-flight request for the same session+category.
+          // If the winner already finished (rapid retry), replay its response immediately.
+          // Otherwise return empty now — blocking this thread for minutes is wasteful, and
+          // the winner's connection will deliver the real response to the client.
+          if (winner.future().isDone()) {
+            String replayed = winner.future().getNow(null);
+            if (replayed != null) {
+              log.info(
+                  "AnthropicService: dedup — replaying completed response for specialist '{}' session={}",
+                  category,
+                  sid);
+              response = replayed;
+            } else {
+              String display = display(model);
+              String mid = msgId();
+              return sseEmitter(out -> emitEmptyMessage(mid, display, out));
+            }
+          } else {
+            log.info(
+                "AnthropicService: dedup — returning empty for in-flight specialist '{}' session={}",
                 category,
                 sid);
             String display = display(model);
