@@ -203,10 +203,12 @@ public class OllamaService {
                     "The following information was retrieved:\n\n"
                         + toolText
                         + "\n\nPlease provide a concise, conversational response based on this data.";
+                StringBuilder narrationAccumulator = new StringBuilder();
                 protocolUtils.ollamaStream(
                     narration,
                     (text, done) -> {
                       if (!done && !text.isEmpty()) {
+                        narrationAccumulator.append(text);
                         ObjectNode msg =
                             mapper.createObjectNode().put("role", "assistant").put("content", text);
                         ObjectNode chunk =
@@ -222,6 +224,7 @@ public class OllamaService {
                         out.flush();
                       }
                     });
+                dispatch.recordToMemory(prompt, narrationAccumulator.toString(), sessionId);
               }
             } catch (Exception e) {
               // best-effort; fall through to done marker

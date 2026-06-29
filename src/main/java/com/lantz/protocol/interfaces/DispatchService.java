@@ -64,4 +64,15 @@ public interface DispatchService {
    * @return the MCP tool provider
    */
   McpToolProvider getMcpTools();
+
+  /**
+   * Records a user/assistant exchange to conversation memory for the given session. Called after
+   * tool-handled responses so that follow-up prompts can be resolved in context. Default
+   * implementation is a no-op; override in the consuming application to write to the session store.
+   *
+   * @param userMessage the user's original prompt
+   * @param assistantMessage the assistant's response (narrated tool output or direct answer)
+   * @param sessionId the session identifier
+   */
+  default void recordToMemory(String userMessage, String assistantMessage, String sessionId) {}
 }
