@@ -64,6 +64,11 @@ public class SessionIdExtractor {
       return "claude:" + sha256(keyPart + ":" + hourBucket).substring(0, 16);
     }
 
+    // Ollama /api/chat with no conversation id — stable session per client IP
+    if (requestUri != null && requestUri.startsWith("/api/chat")) {
+      return "ollama:" + req.getRemoteAddr();
+    }
+
     // Continue.dev sends the full message history in each request body — no server-side memory
     // needed
     return null;
