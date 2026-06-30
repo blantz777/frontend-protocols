@@ -15,6 +15,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ public class OllamaService {
   private final ProtocolUtils protocolUtils;
   private final McpToolProvider mcpTools;
   private final ObjectMapper mapper = new ObjectMapper();
+  private static final Logger log = LoggerFactory.getLogger(OllamaService.class);
 
   /**
    * Creates an {@code OllamaService} with all required collaborators.
@@ -121,10 +124,12 @@ public class OllamaService {
     res.setContentType("application/x-ndjson");
 
     // ── MCP tool detection ────────────────────────────────────────────────
+    log.info("OllamaService.handleChat: prompt='{}' messages.size={}", prompt, messages.size());
     String detectedTool = mcpTools.findMcpTool(prompt);
     if (detectedTool == null) {
       detectedTool = findMcpToolInMessageHistory(prompt, messages);
     }
+    log.info("OllamaService.handleChat: detectedTool={}", detectedTool);
     final String toolName = detectedTool;
     if (toolName != null) {
       return (StreamingResponseBody)
@@ -555,10 +560,14 @@ public class OllamaService {
     // Walk backwards to find the most recent prior user turn
     for (int i = messages.size() - 2; i >= 0; i--) {
       JsonNode msg = messages.get(i);
-      if ("user".equals(msg.path("role").asText(""))) {
+      String role = msg.path("role").asText("");
+      if ("user".equals(role)) {
         String priorText = msg.path("content").asText("");
+        log.info("findMcpToolInMessageHistory: i={} role={} priorText='{}'", i, role, priorText);
         if (!priorText.isBlank()) {
-          String toolName = mcpTools.findMcpTool(priorText + "\n" + prompt);
+          String combined = priorText + "\n" + prompt;
+          String toolName = mcpTools.findMcpTool(combined);
+          log.info("findMcpToolInMessageHistory: combined='{}' → tool={}", combined, toolName);
           if (toolName != null) {
             return toolName;
           }

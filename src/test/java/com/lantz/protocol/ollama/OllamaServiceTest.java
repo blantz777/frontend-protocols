@@ -379,6 +379,95 @@ class OllamaServiceTest {
     }
   }
 
+  /**
+   * End-to-end test using the real keyword predicate for get_weather_forecast.
+   *
+   * <p>Replicates McpClientSupport.predicateFromName("get_weather_forecast") which derives keywords
+   * ["weather", "forecast"] from the tool name. Verifies that a follow-up prompt with no weather
+   * keywords triggers the tool when the prior user message in the history has weather keywords.
+   */
+  @Nested
+  @DisplayName("weather follow-up — real predicate end-to-end")
+  class WeatherFollowUpRealPredicate {
+
+    @Test
+    @DisplayName(
+        "'what about in Tampa?' triggers weather tool when prior message contains 'weather'")
+    void followUpPromptTriggersWeatherToolViaHistory() throws Exception {
+      // Real predicate — replicates McpClientSupport.predicateFromName("get_weather_forecast")
+      java.util.function.Predicate<String> weatherPredicate =
+          p ->
+              p != null
+                  && (p.toLowerCase().contains("weather") || p.toLowerCase().contains("forecast"));
+
+      com.lantz.mcpserver.config.McpToolProvider realTools =
+          () ->
+              java.util.List.of(
+                  com.lantz.mcpserver.pojo.ToolDefinition.of(
+                      "get_weather_forecast",
+                      "Get current weather and forecast for a location.",
+                      java.util.List.of(
+                          new com.lantz.mcpserver.pojo.ToolParameter(
+                              "location", "The city or location name.")),
+                      weatherPredicate,
+                      (args, sid) -> {
+                        com.fasterxml.jackson.databind.node.JsonNodeFactory f =
+                            com.fasterxml.jackson.databind.node.JsonNodeFactory.instance;
+                        return f.arrayNode()
+                            .add(
+                                f.objectNode()
+                                    .put("type", "text")
+                                    .put("text", "Tampa: 80°F sunny"));
+                      }));
+
+      OllamaService svc =
+          new OllamaService(
+              dispatch,
+              dispatch,
+              adapter,
+              sessionIdExtractor,
+              localConfig,
+              protocolUtils,
+              realTools);
+
+      // Simulate OpenWebUI sending the full conversation on the second turn
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "brainiac");
+      body.put("stream", false);
+      ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "what is the weather in Tampa?");
+      messages.addObject().put("role", "assistant").put("content", "Tampa is 75°F and sunny.");
+      // Follow-up: no weather keywords in this prompt
+      messages.addObject().put("role", "user").put("content", "what about in Tampa?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA))
+          .thenReturn("what about in Tampa?");
+      when(adapter.extractModel(body)).thenReturn("brainiac");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-weather-followup");
+      when(protocolUtils.buildToolArguments(any(), any(), eq("get_weather_forecast"), any()))
+          .thenReturn(mapper.createObjectNode().put("location", "Tampa"));
+      when(protocolUtils.extractTextFromToolResult(any())).thenReturn("Tampa: 80°F sunny");
+      lenient()
+          .when(protocolUtils.ollamaStream(any(String.class), any()))
+          .thenAnswer(
+              inv -> {
+                com.lantz.protocol.utils.ProtocolUtils.ChunkHandler h = inv.getArgument(1);
+                h.handle("It's 80°F and sunny in Tampa!", false);
+                return 5;
+              });
+
+      Object result = svc.handleChat(body, request, response);
+      assertInstanceOf(StreamingResponseBody.class, result);
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ((StreamingResponseBody) result).writeTo(out);
+      String ndjson = out.toString(StandardCharsets.UTF_8);
+      assertTrue(
+          ndjson.contains("\"done\":true"),
+          "Expected weather tool to fire for follow-up prompt; got NDJSON: " + ndjson);
+    }
+  }
+
   @Nested
   @DisplayName("handleChat specialist and fallback routing")
   class HandleChatRouting {
