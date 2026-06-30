@@ -84,8 +84,16 @@ public class OpenAiService {
    * @return a {@link ResponseEntity} for non-streaming, or an {@link SseEmitter} for streaming
    */
   public Object handleChatCompletions(JsonNode body, HttpServletRequest req) {
-    String prompt = adapter.extractPrompt(body, FormatAdapter.Format.OPENAI);
     String model = adapter.extractModel(body);
+
+    // Multimodal requests (e.g. vision models with image_url content) cannot survive plain-text
+    // prompt extraction below — give the router a chance to handle the raw body directly first.
+    var rawPassthrough = dispatch.tryRawMultimodalPassthrough(body, model);
+    if (rawPassthrough.isPresent()) {
+      return ResponseEntity.ok(rawPassthrough.get());
+    }
+
+    String prompt = adapter.extractPrompt(body, FormatAdapter.Format.OPENAI);
     String convId = adapter.extractConversationId(body);
     String apiKey = req.getHeader("Authorization");
     String sessionId = sessionIdExtractor.extract(req, convId, apiKey);

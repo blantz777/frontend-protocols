@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.protocol.interfaces.DispatchService;
@@ -92,6 +93,30 @@ class OpenAiServiceTest {
       assertAll(
           () -> assertInstanceOf(ResponseEntity.class, result),
           () -> assertEquals(HttpStatus.OK, entity.getStatusCode()));
+    }
+
+    @Test
+    @DisplayName("returns raw passthrough response directly when dispatcher handles it")
+    void rawMultimodalPassthrough() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+
+      when(adapter.extractModel(body)).thenReturn("vision");
+      ObjectNode rawResponse = mapper.createObjectNode();
+      rawResponse.put("object", "chat.completion");
+      rawResponse.put("model", "qwen2.5vl:7b");
+      when(dispatch.tryRawMultimodalPassthrough(body, "vision"))
+          .thenReturn(java.util.Optional.of((JsonNode) rawResponse));
+
+      Object result = service.handleChatCompletions(body, request);
+
+      @SuppressWarnings("unchecked")
+      ResponseEntity<JsonNode> entity = (ResponseEntity<JsonNode>) result;
+      assertAll(
+          () -> assertInstanceOf(ResponseEntity.class, result),
+          () -> assertEquals(HttpStatus.OK, entity.getStatusCode()),
+          () -> assertEquals(rawResponse, entity.getBody()));
+      verify(adapter, never()).extractPrompt(any(), any());
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.lantz.protocol.interfaces;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.lantz.mcpserver.config.McpToolProvider;
+import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
 
 /**
@@ -75,4 +77,26 @@ public interface DispatchService {
    * @param sessionId the session identifier
    */
   default void recordToMemory(String userMessage, String assistantMessage, String sessionId) {}
+
+  /**
+   * Gives the deployment-specific router a chance to handle a request as a raw multimodal
+   * passthrough (e.g. vision models receiving {@code image_url} content blocks), bypassing the
+   * text-only {@link #dispatch(String, String, String)} pipeline entirely.
+   *
+   * <p>Image (and other non-text) content cannot survive {@code dispatch(String, ...)} — that
+   * method only ever sees an already-extracted plain-text prompt. Models that need the full
+   * original request body (including embedded images) must be handled here instead, before any text
+   * extraction happens.
+   *
+   * <p>Default implementation is a no-op ({@link Optional#empty()}), so existing deployments
+   * without multimodal routing are unaffected.
+   *
+   * @param requestBody the full, unmodified OpenAI-format request body
+   * @param modelHint optional model or alias from the request (may be {@code null})
+   * @return the raw OpenAI-format chat-completion response to return verbatim, or {@link
+   *     Optional#empty()} if this request should fall through to the normal text pipeline
+   */
+  default Optional<JsonNode> tryRawMultimodalPassthrough(JsonNode requestBody, String modelHint) {
+    return Optional.empty();
+  }
 }
