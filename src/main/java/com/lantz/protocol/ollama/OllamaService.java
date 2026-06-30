@@ -121,7 +121,11 @@ public class OllamaService {
     res.setContentType("application/x-ndjson");
 
     // ── MCP tool detection ────────────────────────────────────────────────
-    String toolName = mcpTools.findMcpTool(prompt);
+    String detectedTool = mcpTools.findMcpTool(prompt);
+    if (detectedTool == null) {
+      detectedTool = findMcpToolInMessageHistory(prompt, messages);
+    }
+    final String toolName = detectedTool;
     if (toolName != null) {
       return (StreamingResponseBody)
           out -> {
@@ -539,5 +543,29 @@ public class OllamaService {
     }
     root.set("models", models);
     return ResponseEntity.ok(root);
+  }
+
+  /**
+   * Tries to match an MCP tool using the prior user message from the client-supplied message
+   * history. Covers follow-up prompts like "what about in Tampa?" after a prior weather exchange —
+   * the bare prompt has no tool keywords, but combined with the prior user turn it matches.
+   */
+  private String findMcpToolInMessageHistory(
+      String prompt, com.fasterxml.jackson.databind.node.ArrayNode messages) {
+    // Walk backwards to find the most recent prior user turn
+    for (int i = messages.size() - 2; i >= 0; i--) {
+      JsonNode msg = messages.get(i);
+      if ("user".equals(msg.path("role").asText(""))) {
+        String priorText = msg.path("content").asText("");
+        if (!priorText.isBlank()) {
+          String toolName = mcpTools.findMcpTool(priorText + "\n" + prompt);
+          if (toolName != null) {
+            return toolName;
+          }
+        }
+        break;
+      }
+    }
+    return null;
   }
 }

@@ -291,6 +291,95 @@ class OllamaServiceTest {
   }
 
   @Nested
+  @DisplayName("findMcpToolInMessageHistory — context-aware tool detection")
+  class FindMcpToolInMessageHistory {
+
+    @Test
+    @DisplayName("detects tool when prior user message combined with current prompt matches")
+    void detectsToolFromPriorUserMessage() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "auto");
+      body.put("stream", false);
+      ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "what is the weather in Tampa?");
+      messages.addObject().put("role", "assistant").put("content", "Tampa is 72°F and sunny.");
+      messages.addObject().put("role", "user").put("content", "what about in Orlando?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA))
+          .thenReturn("what about in Orlando?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-ctx");
+      // bare prompt does not match
+      when(mcpTools.findMcpTool("what about in Orlando?")).thenReturn(null);
+      // combined with prior user message, it matches
+      when(mcpTools.findMcpTool("what is the weather in Tampa?\nwhat about in Orlando?"))
+          .thenReturn("get_weather_forecast");
+      when(protocolUtils.buildToolArguments(any(), any(), any(), any()))
+          .thenReturn(mapper.createObjectNode().put("location", "Orlando"));
+
+      ArrayNode toolResult = mapper.createArrayNode();
+      toolResult.addObject().put("type", "text").put("text", "Orlando: 80°F sunny");
+      when(mcpTools.dispatchToolCall(eq("get_weather_forecast"), any(), any()))
+          .thenReturn(toolResult);
+      when(protocolUtils.extractTextFromToolResult(toolResult)).thenReturn("Orlando: 80°F sunny");
+      org.mockito.ArgumentCaptor<com.lantz.protocol.utils.ProtocolUtils.ChunkHandler> captor =
+          org.mockito.ArgumentCaptor.forClass(
+              com.lantz.protocol.utils.ProtocolUtils.ChunkHandler.class);
+      when(protocolUtils.ollamaStream(any(String.class), captor.capture()))
+          .thenAnswer(
+              inv -> {
+                captor.getValue().handle("80 and sunny", false);
+                return 5;
+              });
+
+      Object result = service.handleChat(body, request, response);
+      assertInstanceOf(StreamingResponseBody.class, result);
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ((StreamingResponseBody) result).writeTo(out);
+      assertTrue(out.toString(StandardCharsets.UTF_8).contains("\"done\":true"));
+    }
+
+    @Test
+    @DisplayName("skips non-user messages and ignores blank prior content")
+    void skipsBlankPriorContent() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "auto");
+      body.put("stream", false);
+      ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "");
+      messages.addObject().put("role", "user").put("content", "what about now?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("what about now?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-blank");
+      when(mcpTools.findMcpTool(any())).thenReturn(null);
+
+      Object result = service.handleChat(body, request, response);
+      assertInstanceOf(StreamingResponseBody.class, result);
+    }
+
+    @Test
+    @DisplayName("returns null when messages array is empty — no prior context")
+    void emptyMessagesArrayNoContext() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "auto");
+      body.put("stream", false);
+      body.putArray("messages"); // empty
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("hello");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-empty");
+      when(mcpTools.findMcpTool("hello")).thenReturn(null);
+
+      Object result = service.handleChat(body, request, response);
+      assertInstanceOf(StreamingResponseBody.class, result);
+    }
+  }
+
+  @Nested
   @DisplayName("handleChat specialist and fallback routing")
   class HandleChatRouting {
 
