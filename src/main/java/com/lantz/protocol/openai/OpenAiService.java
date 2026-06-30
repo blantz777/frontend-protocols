@@ -97,8 +97,10 @@ public class OpenAiService {
     String dispatchPrompt = prompt;
     if (dispatch.findMcpTool(prompt) == null) {
       String prior = extractPriorUserMessage(body);
-      if (prior != null && dispatch.findMcpTool(prior + "\n" + prompt) != null) {
-        dispatchPrompt = prior + "\n" + prompt;
+      if (prior != null && dispatch.findMcpTool(prompt + "\n" + prior) != null) {
+        // Put the current prompt first so extractLocation() picks the right city.
+        // The prior provides the keyword context (e.g. "weather") on line 2.
+        dispatchPrompt = prompt + "\n" + prior;
       }
     }
     final String effectivePrompt = dispatchPrompt;

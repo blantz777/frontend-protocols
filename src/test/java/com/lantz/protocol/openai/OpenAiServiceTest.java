@@ -288,8 +288,8 @@ class OpenAiServiceTest {
       when(dispatch.resolveSpecialistCategory("brainiac")).thenReturn("brainiac");
       // bare prompt doesn't match
       when(dispatch.findMcpTool("what about in Tampa?")).thenReturn(null);
-      // combined string matches
-      String combined = "what is the weather in miami?\nwhat about in Tampa?";
+      // combined string (current first, prior second) matches
+      String combined = "what about in Tampa?\nwhat is the weather in miami?";
       when(dispatch.findMcpTool(combined)).thenReturn("get_weather_forecast");
       when(dispatch.routeByCategory(eq("brainiac"), anyString(), eq(combined)))
           .thenReturn("Tampa is 80°F and sunny.");
