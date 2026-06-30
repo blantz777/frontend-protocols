@@ -91,19 +91,44 @@ public class OpenAiService {
     String sessionId = sessionIdExtractor.extract(req, convId, apiKey);
     boolean stream = body.path("stream").asBoolean(false);
 
+    // Context-aware tool detection: if the bare prompt has no tool keywords but a prior
+    // user message in the conversation history does, combine them so ClusterService can
+    // detect the tool (covers follow-up queries like "what about in Tampa?").
+    String dispatchPrompt = prompt;
+    if (dispatch.findMcpTool(prompt) == null) {
+      String prior = extractPriorUserMessage(body);
+      if (prior != null && dispatch.findMcpTool(prior + "\n" + prompt) != null) {
+        dispatchPrompt = prior + "\n" + prompt;
+      }
+    }
+    final String effectivePrompt = dispatchPrompt;
+
     String category = dispatch.resolveSpecialistCategory(model);
 
     if (stream) {
       if (category != null) {
         String sid = sid(sessionId);
-        String response = dispatch.routeByCategory(category, sid, prompt);
+        String response = dispatch.routeByCategory(category, sid, effectivePrompt);
         return sseEmitter(emitter -> writeOpenAiSse(response, model, emitter));
       }
-      return sseEmitter(emitter -> streamOllamaToOpenAiSse(prompt, model, emitter));
+      return sseEmitter(emitter -> streamOllamaToOpenAiSse(effectivePrompt, model, emitter));
     }
 
     return ResponseEntity.ok(
-        adapter.wrapOpenAi(dispatch.dispatch(prompt, model, sessionId), model));
+        adapter.wrapOpenAi(dispatch.dispatch(effectivePrompt, model, sessionId), model));
+  }
+
+  private String extractPriorUserMessage(JsonNode body) {
+    JsonNode messages = body.path("messages");
+    if (!messages.isArray()) return null;
+    for (int i = messages.size() - 2; i >= 0; i--) {
+      JsonNode msg = messages.get(i);
+      if ("user".equals(msg.path("role").asText(""))) {
+        String content = msg.path("content").asText("");
+        return content.isBlank() ? null : content;
+      }
+    }
+    return null;
   }
 
   /**

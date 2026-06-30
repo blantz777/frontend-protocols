@@ -263,4 +263,112 @@ class OpenAiServiceTest {
           () -> assertFalse(payload.contains("\"content\""), "content field omitted when null"));
     }
   }
+
+  @Nested
+  @DisplayName("context-aware tool detection from message history")
+  class ContextAwareToolDetection {
+
+    @Test
+    @DisplayName(
+        "follow-up prompt triggers tool when prior user message matches on combined string")
+    void followUpPromptUsesContextToFindTool() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "what is the weather in miami?");
+      messages.addObject().put("role", "assistant").put("content", "Miami is 85°F and sunny.");
+      messages.addObject().put("role", "user").put("content", "what about in Tampa?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("what about in Tampa?");
+      when(adapter.extractModel(body)).thenReturn("brainiac");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("brainiac")).thenReturn("brainiac");
+      // bare prompt doesn't match
+      when(dispatch.findMcpTool("what about in Tampa?")).thenReturn(null);
+      // combined string matches
+      String combined = "what is the weather in miami?\nwhat about in Tampa?";
+      when(dispatch.findMcpTool(combined)).thenReturn("get_weather_forecast");
+      when(dispatch.routeByCategory(eq("brainiac"), anyString(), eq(combined)))
+          .thenReturn("Tampa is 80°F and sunny.");
+
+      ObjectNode wrapped = mapper.createObjectNode().put("object", "chat.completion");
+      lenient().when(adapter.wrapOpenAi(any(), any())).thenReturn(wrapped);
+
+      Object result = service.handleChatCompletions(body, request);
+      assertInstanceOf(SseEmitter.class, result);
+    }
+
+    @Test
+    @DisplayName("bare prompt with tool match uses prompt directly — no context lookup")
+    void barePromptToolMatchSkipsContextLookup() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "what is the weather in miami?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("what is the weather in miami?");
+      when(adapter.extractModel(body)).thenReturn("brainiac");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-w");
+      when(dispatch.findMcpTool("what is the weather in miami?"))
+          .thenReturn("get_weather_forecast");
+      when(dispatch.resolveSpecialistCategory("brainiac")).thenReturn("brainiac");
+      when(dispatch.routeByCategory(
+              eq("brainiac"), anyString(), eq("what is the weather in miami?")))
+          .thenReturn("Miami is 85°F.");
+
+      Object result = service.handleChatCompletions(body, request);
+      assertInstanceOf(SseEmitter.class, result);
+    }
+
+    @Test
+    @DisplayName("no prior message — falls back to bare prompt dispatch")
+    void noPriorMessageFallsBackToBarePrompt() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("what about now?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-np");
+      when(dispatch.findMcpTool("what about now?")).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      when(dispatch.dispatch("what about now?", "auto", "sess-np")).thenReturn("some answer");
+      when(adapter.wrapOpenAi("some answer", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+      assertInstanceOf(ResponseEntity.class, result);
+    }
+
+    @Test
+    @DisplayName("extractPriorUserMessage — skips blank prior content, returns null")
+    void extractPriorUserMessageSkipsBlank() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "");
+      messages.addObject().put("role", "user").put("content", "what about now?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("what about now?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-blank");
+      when(dispatch.findMcpTool("what about now?")).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      when(dispatch.dispatch("what about now?", "auto", "sess-blank")).thenReturn("ok");
+      when(adapter.wrapOpenAi("ok", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+      assertInstanceOf(ResponseEntity.class, result);
+    }
+  }
 }
