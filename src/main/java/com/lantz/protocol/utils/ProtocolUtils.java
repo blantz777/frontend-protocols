@@ -259,10 +259,13 @@ public class ProtocolUtils {
   private String extractLocation(String prompt) {
     String clean = prompt.replaceAll("[?!.,]+$", "").strip();
     clean = clean.replaceAll("(?i)^Use [\\w_]+:\\s*", "");
-    int nl = clean.indexOf('\n');
+    int nl = clean.lastIndexOf('\n');
     if (nl >= 0) {
-      String f = clean.substring(0, nl).strip();
-      if (!f.isEmpty()) clean = f;
+      // Use the last line — the current user question — not the first.
+      // When context from a prior turn is prepended (e.g. "weather in miami?\nwhat about dallas?"),
+      // the city being asked about now is on the last line.
+      String last = clean.substring(nl + 1).replaceAll("[?!.,]+$", "").strip();
+      if (!last.isEmpty()) clean = last;
     }
     Matcher m =
         Pattern.compile(
@@ -271,6 +274,7 @@ public class ProtocolUtils {
     if (m.find()) return m.group(1).replaceAll(",+$", "").strip();
     String stripped =
         clean
+            .replaceAll("(?i)^(?:and\\s+)?what about\\s+(?:in\\s+|for\\s+)?", "")
             .replaceAll("(?i)^(what(?:'s| is) the |how is the |is it going to |will it )", "")
             .replaceAll(
                 "(?i)^(weather|forecast|temperature|rain|snow|climate)\\s+(today\\s+|tonight\\s+)?",

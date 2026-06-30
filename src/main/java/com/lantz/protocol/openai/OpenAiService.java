@@ -91,16 +91,14 @@ public class OpenAiService {
     String sessionId = sessionIdExtractor.extract(req, convId, apiKey);
     boolean stream = body.path("stream").asBoolean(false);
 
-    // Context-aware tool detection: if the bare prompt has no tool keywords but a prior
-    // user message in the conversation history does, combine them so ClusterService can
-    // detect the tool (covers follow-up queries like "what about in Tampa?").
+    // Context-aware tool detection: if the bare prompt has no tool keywords, scan backward
+    // through the message history to find a prior user turn that does. The current prompt
+    // goes first so extractLocation() reads the right (newest) city from line 1.
     String dispatchPrompt = prompt;
     if (dispatch.findMcpTool(prompt) == null) {
       String prior = extractPriorUserMessage(body);
-      if (prior != null && dispatch.findMcpTool(prompt + "\n" + prior) != null) {
-        // Put the current prompt first so extractLocation() picks the right city.
-        // The prior provides the keyword context (e.g. "weather") on line 2.
-        dispatchPrompt = prompt + "\n" + prior;
+      if (prior != null && dispatch.findMcpTool(prior + "\n" + prompt) != null) {
+        dispatchPrompt = prior + "\n" + prompt;
       }
     }
     final String effectivePrompt = dispatchPrompt;

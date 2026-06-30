@@ -272,15 +272,15 @@ class ProtocolUtilsTest {
     }
 
     @Test
-    @DisplayName("uses first line when prompt is multiline")
-    void multilineUsesFirstLine() {
+    @DisplayName("uses last line when prompt is multiline (prior context prepended)")
+    void multilineUsesLastLine() {
       when(mcpToolProvider.toolDefinitions()).thenReturn(List.of(weatherTool()));
       ObjectNode args =
           protocolUtils.buildToolArguments(
               mapper,
               mcpToolProvider,
               "get_weather_forecast",
-              "weather in Seattle\nsome other line");
+              "what is the weather in Miami?\nwhat about in Seattle?");
       assertEquals("Seattle", args.get("location").asText());
     }
   }

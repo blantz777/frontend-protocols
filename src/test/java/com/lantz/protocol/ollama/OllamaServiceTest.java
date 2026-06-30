@@ -312,8 +312,8 @@ class OllamaServiceTest {
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-ctx");
       // bare prompt does not match
       when(mcpTools.findMcpTool("what about in Orlando?")).thenReturn(null);
-      // combined with prior user message (current first, prior second), it matches
-      when(mcpTools.findMcpTool("what about in Orlando?\nwhat is the weather in Tampa?"))
+      // combined with prior user message (prior first, current second), it matches
+      when(mcpTools.findMcpTool("what is the weather in Tampa?\nwhat about in Orlando?"))
           .thenReturn("get_weather_forecast");
       when(protocolUtils.buildToolArguments(any(), any(), any(), any()))
           .thenReturn(mapper.createObjectNode().put("location", "Orlando"));

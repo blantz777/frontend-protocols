@@ -565,7 +565,7 @@ public class OllamaService {
         String priorText = msg.path("content").asText("");
         log.info("findMcpToolInMessageHistory: i={} role={} priorText='{}'", i, role, priorText);
         if (!priorText.isBlank()) {
-          String combined = prompt + "\n" + priorText;
+          String combined = priorText + "\n" + prompt;
           String toolName = mcpTools.findMcpTool(combined);
           log.info("findMcpToolInMessageHistory: combined='{}' → tool={}", combined, toolName);
           if (toolName != null) {
