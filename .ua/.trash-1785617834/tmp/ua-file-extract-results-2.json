@@ -1,0 +1,2861 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 5,
+  "filesSkipped": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 5,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 5,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 104,
+      "nonEmptyLines": 92,
+      "functions": [
+        {
+          "name": "GeminiService",
+          "startLine": 31,
+          "endLine": 40,
+          "params": [
+            "dispatch",
+            "adapter",
+            "sessionIds",
+            "objectMapper"
+          ]
+        },
+        {
+          "name": "generate",
+          "startLine": 52,
+          "endLine": 60,
+          "params": [
+            "model",
+            "body",
+            "httpReq"
+          ]
+        },
+        {
+          "name": "generateSse",
+          "startLine": 73,
+          "endLine": 103,
+          "params": [
+            "model",
+            "body",
+            "httpReq",
+            "httpResp"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "GeminiService",
+          "startLine": 13,
+          "endLine": 104,
+          "methods": [
+            "GeminiService",
+            "generate",
+            "generateSse"
+          ],
+          "properties": [
+            "log",
+            "dispatch",
+            "adapter",
+            "sessionIds",
+            "objectMapper"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "GeminiService",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "generate",
+          "line": 52,
+          "isDefault": false
+        },
+        {
+          "name": "generateSse",
+          "line": 73,
+          "isDefault": false
+        },
+        {
+          "name": "GeminiService",
+          "line": 13,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "generate",
+          "callee": "sessionIds.extractGemini",
+          "lineNumber": 54
+        },
+        {
+          "caller": "generate",
+          "callee": "adapter.toPrompt",
+          "lineNumber": 55
+        },
+        {
+          "caller": "generate",
+          "callee": "log.info",
+          "lineNumber": 56
+        },
+        {
+          "caller": "generate",
+          "callee": "prompt.length",
+          "lineNumber": 57
+        },
+        {
+          "caller": "generate",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 58
+        },
+        {
+          "caller": "generate",
+          "callee": "adapter.toResponse",
+          "lineNumber": 59
+        },
+        {
+          "caller": "generateSse",
+          "callee": "sessionIds.extractGemini",
+          "lineNumber": 79
+        },
+        {
+          "caller": "generateSse",
+          "callee": "adapter.toPrompt",
+          "lineNumber": 80
+        },
+        {
+          "caller": "generateSse",
+          "callee": "log.info",
+          "lineNumber": 81
+        },
+        {
+          "caller": "generateSse",
+          "callee": "prompt.length",
+          "lineNumber": 85
+        },
+        {
+          "caller": "generateSse",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 87
+        },
+        {
+          "caller": "generateSse",
+          "callee": "log.debug",
+          "lineNumber": 89
+        },
+        {
+          "caller": "generateSse",
+          "callee": "reply.length",
+          "lineNumber": 89
+        },
+        {
+          "caller": "generateSse",
+          "callee": "adapter.toResponse",
+          "lineNumber": 91
+        },
+        {
+          "caller": "generateSse",
+          "callee": "objectMapper.writeValueAsString",
+          "lineNumber": 92
+        },
+        {
+          "caller": "generateSse",
+          "callee": "httpResp.setContentType",
+          "lineNumber": 94
+        },
+        {
+          "caller": "generateSse",
+          "callee": "httpResp.setCharacterEncoding",
+          "lineNumber": 95
+        },
+        {
+          "caller": "generateSse",
+          "callee": "httpResp.setHeader",
+          "lineNumber": 96
+        },
+        {
+          "caller": "generateSse",
+          "callee": "httpResp.setHeader",
+          "lineNumber": 97
+        },
+        {
+          "caller": "generateSse",
+          "callee": "httpResp.getWriter",
+          "lineNumber": 99
+        },
+        {
+          "caller": "generateSse",
+          "callee": "writer.write",
+          "lineNumber": 100
+        },
+        {
+          "caller": "generateSse",
+          "callee": "writer.flush",
+          "lineNumber": 101
+        },
+        {
+          "caller": "generateSse",
+          "callee": "httpResp.flushBuffer",
+          "lineNumber": 102
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 4,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 92,
+      "classes": [
+        {
+          "name": "DispatchService",
+          "startLine": 17,
+          "endLine": 102,
+          "methods": [
+            "dispatch",
+            "routeByCategory",
+            "resolveSpecialistCategory",
+            "findMcpTool",
+            "getMcpServerName",
+            "getMcpTools",
+            "recordToMemory",
+            "tryRawMultimodalPassthrough"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "DispatchService",
+          "line": 17,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "tryRawMultimodalPassthrough",
+          "callee": "Optional.empty",
+          "lineNumber": 100
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 1,
+        "functionCount": 0,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 102,
+      "nonEmptyLines": 92,
+      "functions": [
+        {
+          "name": "SessionIdExtractor",
+          "startLine": 31,
+          "endLine": 31,
+          "params": []
+        },
+        {
+          "name": "extract",
+          "startLine": 42,
+          "endLine": 75,
+          "params": [
+            "req",
+            "conversationId",
+            "apiKey"
+          ]
+        },
+        {
+          "name": "extractGemini",
+          "startLine": 87,
+          "endLine": 91,
+          "params": [
+            "req"
+          ]
+        },
+        {
+          "name": "sha256",
+          "startLine": 93,
+          "endLine": 101,
+          "params": [
+            "input"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "SessionIdExtractor",
+          "startLine": 26,
+          "endLine": 102,
+          "methods": [
+            "SessionIdExtractor",
+            "extract",
+            "extractGemini",
+            "sha256"
+          ],
+          "properties": []
+        }
+      ],
+      "exports": [
+        {
+          "name": "SessionIdExtractor",
+          "line": 31,
+          "isDefault": false
+        },
+        {
+          "name": "extract",
+          "line": 42,
+          "isDefault": false
+        },
+        {
+          "name": "extractGemini",
+          "line": 87,
+          "isDefault": false
+        },
+        {
+          "name": "SessionIdExtractor",
+          "line": 26,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "extract",
+          "callee": "req.getHeader",
+          "lineNumber": 44
+        },
+        {
+          "caller": "extract",
+          "callee": "xSessionId.isBlank",
+          "lineNumber": 45
+        },
+        {
+          "caller": "extract",
+          "callee": "conversationId.isBlank",
+          "lineNumber": 50
+        },
+        {
+          "caller": "extract",
+          "callee": "req.getRequestURI",
+          "lineNumber": 57
+        },
+        {
+          "caller": "extract",
+          "callee": "requestUri.startsWith",
+          "lineNumber": 58
+        },
+        {
+          "caller": "extract",
+          "callee": "apiKey.isBlank",
+          "lineNumber": 60
+        },
+        {
+          "caller": "extract",
+          "callee": "\"local\".equalsIgnoreCase",
+          "lineNumber": 60
+        },
+        {
+          "caller": "extract",
+          "callee": "req.getRemoteAddr",
+          "lineNumber": 62
+        },
+        {
+          "caller": "extract",
+          "callee": "String.valueOf",
+          "lineNumber": 63
+        },
+        {
+          "caller": "extract",
+          "callee": "Instant.now().getEpochSecond",
+          "lineNumber": 63
+        },
+        {
+          "caller": "extract",
+          "callee": "Instant.now",
+          "lineNumber": 63
+        },
+        {
+          "caller": "extract",
+          "callee": "sha256(keyPart + \":\" + hourBucket).substring",
+          "lineNumber": 64
+        },
+        {
+          "caller": "extract",
+          "callee": "sha256",
+          "lineNumber": 64
+        },
+        {
+          "caller": "extract",
+          "callee": "requestUri.startsWith",
+          "lineNumber": 68
+        },
+        {
+          "caller": "extract",
+          "callee": "req.getRemoteAddr",
+          "lineNumber": 69
+        },
+        {
+          "caller": "extractGemini",
+          "callee": "req.getHeader",
+          "lineNumber": 88
+        },
+        {
+          "caller": "extractGemini",
+          "callee": "xSession.isBlank",
+          "lineNumber": 89
+        },
+        {
+          "caller": "extractGemini",
+          "callee": "req.getRemoteAddr",
+          "lineNumber": 90
+        },
+        {
+          "caller": "sha256",
+          "callee": "MessageDigest.getInstance",
+          "lineNumber": 95
+        },
+        {
+          "caller": "sha256",
+          "callee": "md.digest",
+          "lineNumber": 96
+        },
+        {
+          "caller": "sha256",
+          "callee": "input.getBytes",
+          "lineNumber": 96
+        },
+        {
+          "caller": "sha256",
+          "callee": "HexFormat.of().formatHex",
+          "lineNumber": 97
+        },
+        {
+          "caller": "sha256",
+          "callee": "HexFormat.of",
+          "lineNumber": 97
+        },
+        {
+          "caller": "sha256",
+          "callee": "new IllegalStateException",
+          "lineNumber": 99
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 4,
+        "functionCount": 4,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 92,
+      "nonEmptyLines": 78,
+      "functions": [
+        {
+          "name": "setUp",
+          "startLine": 33,
+          "endLine": 36,
+          "params": []
+        },
+        {
+          "name": "generateUsesScorerSession",
+          "startLine": 38,
+          "endLine": 62,
+          "params": []
+        },
+        {
+          "name": "generateSseWritesToResponse",
+          "startLine": 64,
+          "endLine": 91,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "GeminiServiceTest",
+          "startLine": 21,
+          "endLine": 92,
+          "methods": [
+            "setUp",
+            "generateUsesScorerSession",
+            "generateSseWritesToResponse"
+          ],
+          "properties": [
+            "dispatch",
+            "adapter",
+            "sessionIds",
+            "httpRequest",
+            "httpResponse",
+            "service"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setUp",
+          "callee": "new GeminiService",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setUp",
+          "callee": "new ObjectMapper",
+          "lineNumber": 35
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "new GeminiRequest",
+          "lineNumber": 43
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "List.of",
+          "lineNumber": 44
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "new GeminiRequest.GeminiContent",
+          "lineNumber": 45
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "List.of",
+          "lineNumber": 46
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "new GeminiRequest.GeminiContent.Part",
+          "lineNumber": 46
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "GeminiResponse.of",
+          "lineNumber": 49
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when(sessionIds.extractGemini(httpRequest)).thenReturn",
+          "lineNumber": 51
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when",
+          "lineNumber": 51
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "sessionIds.extractGemini",
+          "lineNumber": 51
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when(adapter.toPrompt(body)).thenReturn",
+          "lineNumber": 52
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when",
+          "lineNumber": 52
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "adapter.toPrompt",
+          "lineNumber": 52
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when(dispatch.dispatch(\"write a poem\", \"gemini-pro\", \"gemini:10.0.0.1:scorer\")).thenReturn",
+          "lineNumber": 53
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when",
+          "lineNumber": 53
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 53
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when(adapter.toResponse(\"a lovely poem\")).thenReturn",
+          "lineNumber": 55
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "when",
+          "lineNumber": 55
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "adapter.toResponse",
+          "lineNumber": 55
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "service.generate",
+          "lineNumber": 57
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "assertAll",
+          "lineNumber": 59
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "assertSame",
+          "lineNumber": 60
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "verify(dispatch).dispatch",
+          "lineNumber": 61
+        },
+        {
+          "caller": "generateUsesScorerSession",
+          "callee": "verify",
+          "lineNumber": 61
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "new GeminiRequest",
+          "lineNumber": 68
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "List.of",
+          "lineNumber": 69
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "new GeminiRequest.GeminiContent",
+          "lineNumber": 70
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "List.of",
+          "lineNumber": 71
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "new GeminiRequest.GeminiContent.Part",
+          "lineNumber": 71
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "new StringWriter",
+          "lineNumber": 75
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when(sessionIds.extractGemini(httpRequest)).thenReturn",
+          "lineNumber": 76
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when",
+          "lineNumber": 76
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "sessionIds.extractGemini",
+          "lineNumber": 76
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when(adapter.toPrompt(body, false)).thenReturn",
+          "lineNumber": 77
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when",
+          "lineNumber": 77
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "adapter.toPrompt",
+          "lineNumber": 77
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when(dispatch.dispatch(\"hello\", \"gemini-pro\", \"gemini:10.0.0.1\")).thenReturn",
+          "lineNumber": 78
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when",
+          "lineNumber": 78
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 78
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when(adapter.toResponse(\"hi there\")).thenReturn",
+          "lineNumber": 79
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when",
+          "lineNumber": 79
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "adapter.toResponse",
+          "lineNumber": 79
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "GeminiResponse.of",
+          "lineNumber": 79
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when(httpResponse.getWriter()).thenReturn",
+          "lineNumber": 80
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "when",
+          "lineNumber": 80
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "httpResponse.getWriter",
+          "lineNumber": 80
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "new PrintWriter",
+          "lineNumber": 80
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "service.generateSse",
+          "lineNumber": 82
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "captured.toString",
+          "lineNumber": 84
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "assertAll",
+          "lineNumber": 85
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "verify(httpResponse).setContentType",
+          "lineNumber": 86
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "verify",
+          "lineNumber": 86
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "verify(httpResponse).setCharacterEncoding",
+          "lineNumber": 87
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "verify",
+          "lineNumber": 87
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "assertTrue",
+          "lineNumber": 88
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "body2.startsWith",
+          "lineNumber": 88
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "assertTrue",
+          "lineNumber": 89
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "body2.endsWith",
+          "lineNumber": 89
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "assertTrue",
+          "lineNumber": 90
+        },
+        {
+          "caller": "generateSseWritesToResponse",
+          "callee": "body2.contains",
+          "lineNumber": 90
+        }
+      ],
+      "metrics": {
+        "importCount": 2,
+        "exportCount": 0,
+        "functionCount": 3,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 399,
+      "nonEmptyLines": 341,
+      "functions": [
+        {
+          "name": "setUp",
+          "startLine": 41,
+          "endLine": 44,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "OpenAiServiceTest",
+          "startLine": 27,
+          "endLine": 399,
+          "methods": [
+            "setUp"
+          ],
+          "properties": [
+            "dispatch",
+            "adapter",
+            "sessionIdExtractor",
+            "localConfig",
+            "protocolUtils",
+            "request",
+            "service",
+            "mapper"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setUp",
+          "callee": "new OpenAiService",
+          "lineNumber": 43
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 53
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "modelsResponse.put",
+          "lineNumber": 54
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "modelsResponse.putArray",
+          "lineNumber": 55
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "when(adapter.buildModelsList()).thenReturn",
+          "lineNumber": 56
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "when",
+          "lineNumber": 56
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "adapter.buildModelsList",
+          "lineNumber": 56
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "service.handleListModels",
+          "lineNumber": 58
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "assertAll",
+          "lineNumber": 60
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "assertEquals",
+          "lineNumber": 61
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "result.getStatusCode",
+          "lineNumber": 61
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "assertNotNull",
+          "lineNumber": 62
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "result.getBody",
+          "lineNumber": 62
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "assertEquals",
+          "lineNumber": 63
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "result.getBody().path(\"object\").asText",
+          "lineNumber": 63
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "result.getBody().path",
+          "lineNumber": 63
+        },
+        {
+          "caller": "returnsModelsList",
+          "callee": "result.getBody",
+          "lineNumber": 63
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 74
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "body.put",
+          "lineNumber": 75
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 77
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 77
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 77
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 78
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 78
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "adapter.extractModel",
+          "lineNumber": 78
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 79
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 79
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 79
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 80
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 80
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "request.getHeader",
+          "lineNumber": 80
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 81
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 81
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 81
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"auto\")).thenReturn",
+          "lineNumber": 82
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 82
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 82
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(dispatch.dispatch(\"hello\", \"auto\", \"sess1\")).thenReturn",
+          "lineNumber": 83
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 83
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 83
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 85
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "wrapped.put",
+          "lineNumber": 86
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when(adapter.wrapOpenAi(\"the response\", \"auto\")).thenReturn",
+          "lineNumber": 87
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "when",
+          "lineNumber": 87
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "adapter.wrapOpenAi",
+          "lineNumber": 87
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 89
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "assertAll",
+          "lineNumber": 93
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "assertInstanceOf",
+          "lineNumber": 94
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "assertEquals",
+          "lineNumber": 95
+        },
+        {
+          "caller": "nonStreamingDispatch",
+          "callee": "entity.getStatusCode",
+          "lineNumber": 95
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 101
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "body.put",
+          "lineNumber": 102
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 104
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "when",
+          "lineNumber": 104
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "adapter.extractModel",
+          "lineNumber": 104
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 105
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "rawResponse.put",
+          "lineNumber": 106
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "rawResponse.put",
+          "lineNumber": 107
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "when(dispatch.tryRawMultimodalPassthrough(body, \"vision\")).thenReturn",
+          "lineNumber": 108
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "when",
+          "lineNumber": 108
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "dispatch.tryRawMultimodalPassthrough",
+          "lineNumber": 108
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "java.util.Optional.of",
+          "lineNumber": 109
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 111
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "assertAll",
+          "lineNumber": 115
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "assertInstanceOf",
+          "lineNumber": 116
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "assertEquals",
+          "lineNumber": 117
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "entity.getStatusCode",
+          "lineNumber": 117
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "assertEquals",
+          "lineNumber": 118
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "entity.getBody",
+          "lineNumber": 118
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "verify(adapter, never()).extractPrompt",
+          "lineNumber": 119
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "verify",
+          "lineNumber": 119
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "never",
+          "lineNumber": 119
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "any",
+          "lineNumber": 119
+        },
+        {
+          "caller": "rawMultimodalPassthrough",
+          "callee": "any",
+          "lineNumber": 119
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 125
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "body.put",
+          "lineNumber": 126
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 128
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when",
+          "lineNumber": 128
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 128
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 129
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when",
+          "lineNumber": 129
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "adapter.extractModel",
+          "lineNumber": 129
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 130
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when",
+          "lineNumber": 130
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 130
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 131
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when",
+          "lineNumber": 131
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "request.getHeader",
+          "lineNumber": 131
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 132
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when",
+          "lineNumber": 132
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 132
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"auto\")).thenReturn",
+          "lineNumber": 133
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "when",
+          "lineNumber": 133
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 133
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 135
+        },
+        {
+          "caller": "streamingFastPath",
+          "callee": "assertInstanceOf",
+          "lineNumber": 137
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 143
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "body.put",
+          "lineNumber": 144
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 146
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 146
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 146
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 147
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 147
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "adapter.extractModel",
+          "lineNumber": 147
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 148
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 148
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 148
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 149
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 149
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "request.getHeader",
+          "lineNumber": 149
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 150
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 150
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 150
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"coder\")).thenReturn",
+          "lineNumber": 151
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 151
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 151
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when(dispatch.routeByCategory(eq(\"code\"), anyString(), eq(\"write code\"))).thenReturn",
+          "lineNumber": 152
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "when",
+          "lineNumber": 152
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "dispatch.routeByCategory",
+          "lineNumber": 152
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "eq",
+          "lineNumber": 152
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "anyString",
+          "lineNumber": 152
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "eq",
+          "lineNumber": 152
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 155
+        },
+        {
+          "caller": "streamingSpecialistPath",
+          "callee": "assertInstanceOf",
+          "lineNumber": 157
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 163
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "body.put",
+          "lineNumber": 164
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 166
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 166
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 166
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 167
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 167
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "adapter.extractModel",
+          "lineNumber": 167
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 168
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 168
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 168
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 169
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 169
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "request.getHeader",
+          "lineNumber": 169
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 170
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 170
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 170
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"planner\")).thenReturn",
+          "lineNumber": 171
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 171
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 171
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(dispatch.routeByCategory(eq(\"plan\"), anyString(), eq(\"plan this\"))).thenReturn",
+          "lineNumber": 172
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 172
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "dispatch.routeByCategory",
+          "lineNumber": 172
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "eq",
+          "lineNumber": 172
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "anyString",
+          "lineNumber": 172
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "eq",
+          "lineNumber": 172
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when(localConfig.getDefaultModelTimeoutMs()).thenReturn",
+          "lineNumber": 174
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 174
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "localConfig.getDefaultModelTimeoutMs",
+          "lineNumber": 174
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 176
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "java.util.concurrent.TimeUnit.MILLISECONDS.sleep",
+          "lineNumber": 178
+        },
+        {
+          "caller": "streamingSpecialistLambdaExecutes",
+          "callee": "assertNotNull",
+          "lineNumber": 179
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 185
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "body.put",
+          "lineNumber": 186
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 188
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 188
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 188
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 189
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 189
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "adapter.extractModel",
+          "lineNumber": 189
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 190
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 190
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 190
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 191
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 191
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "request.getHeader",
+          "lineNumber": 191
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 192
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 192
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 192
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"auto\")).thenReturn",
+          "lineNumber": 193
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 193
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 193
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(localConfig.getDefaultModelTimeoutMs()).thenReturn",
+          "lineNumber": 194
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 194
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "localConfig.getDefaultModelTimeoutMs",
+          "lineNumber": 194
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "org.mockito.ArgumentCaptor.forClass",
+          "lineNumber": 198
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when(protocolUtils.ollamaStream(eq(\"hello\"), captor.capture())).thenAnswer",
+          "lineNumber": 200
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "when",
+          "lineNumber": 200
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "protocolUtils.ollamaStream",
+          "lineNumber": 200
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "eq",
+          "lineNumber": 200
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.capture",
+          "lineNumber": 200
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.getValue().handle",
+          "lineNumber": 203
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.getValue",
+          "lineNumber": 203
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.getValue().handle",
+          "lineNumber": 204
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.getValue",
+          "lineNumber": 204
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.getValue().handle",
+          "lineNumber": 205
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "captor.getValue",
+          "lineNumber": 205
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 209
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "assertAll",
+          "lineNumber": 211
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "verify(protocolUtils, timeout(1000)).ollamaStream",
+          "lineNumber": 212
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "verify",
+          "lineNumber": 212
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "timeout",
+          "lineNumber": 212
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "eq",
+          "lineNumber": 212
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "any",
+          "lineNumber": 212
+        },
+        {
+          "caller": "streamingFastLambdaExecutes",
+          "callee": "assertNotNull",
+          "lineNumber": 213
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "when(localConfig.getDefaultModelName()).thenReturn",
+          "lineNumber": 226
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "when",
+          "lineNumber": 226
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "localConfig.getDefaultModelName",
+          "lineNumber": 226
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "OpenAiService.class.getDeclaredMethod",
+          "lineNumber": 227
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "m.setAccessible",
+          "lineNumber": 228
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "m.invoke",
+          "lineNumber": 229
+        },
+        {
+          "caller": "displayNullFallsBack",
+          "callee": "assertEquals",
+          "lineNumber": 230
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "when(localConfig.getDefaultModelName()).thenReturn",
+          "lineNumber": 236
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "when",
+          "lineNumber": 236
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "localConfig.getDefaultModelName",
+          "lineNumber": 236
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "OpenAiService.class.getDeclaredMethod",
+          "lineNumber": 237
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "m.setAccessible",
+          "lineNumber": 238
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "m.invoke",
+          "lineNumber": 239
+        },
+        {
+          "caller": "displayBlankFallsBack",
+          "callee": "assertEquals",
+          "lineNumber": 240
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "OpenAiService.class.getDeclaredMethod",
+          "lineNumber": 246
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "m.setAccessible",
+          "lineNumber": 247
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "m.invoke",
+          "lineNumber": 248
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "assertAll",
+          "lineNumber": 249
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "assertNotNull",
+          "lineNumber": 249
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "assertFalse",
+          "lineNumber": 249
+        },
+        {
+          "caller": "sidNullReturnsUuid",
+          "callee": "result.isBlank",
+          "lineNumber": 249
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "new java.util.ArrayList<>",
+          "lineNumber": 258
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "new SseEmitter",
+          "lineNumber": 260
+        },
+        {
+          "caller": "send",
+          "callee": "builder\n                  .build().forEach",
+          "lineNumber": 263
+        },
+        {
+          "caller": "send",
+          "callee": "builder.build",
+          "lineNumber": 263
+        },
+        {
+          "caller": "send",
+          "callee": "d.getData",
+          "lineNumber": 267
+        },
+        {
+          "caller": "send",
+          "callee": "sent.add",
+          "lineNumber": 267
+        },
+        {
+          "caller": "send",
+          "callee": "d.getData().toString",
+          "lineNumber": 267
+        },
+        {
+          "caller": "send",
+          "callee": "d.getData",
+          "lineNumber": 267
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "OpenAiService.class.getDeclaredMethod",
+          "lineNumber": 272
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "m.setAccessible",
+          "lineNumber": 281
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "m.invoke",
+          "lineNumber": 283
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "String.join",
+          "lineNumber": 285
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "assertAll",
+          "lineNumber": 286
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "assertTrue",
+          "lineNumber": 287
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "payload.contains",
+          "lineNumber": 287
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "assertFalse",
+          "lineNumber": 288
+        },
+        {
+          "caller": "emitChunkNullContentOmitsField",
+          "callee": "payload.contains",
+          "lineNumber": 288
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 300
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "body.put",
+          "lineNumber": 301
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "body.putArray",
+          "lineNumber": 302
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject().put(\"role\", \"user\").put",
+          "lineNumber": 303
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject().put",
+          "lineNumber": 303
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject",
+          "lineNumber": 303
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject().put(\"role\", \"assistant\").put",
+          "lineNumber": 304
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject().put",
+          "lineNumber": 304
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject",
+          "lineNumber": 304
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject().put(\"role\", \"user\").put",
+          "lineNumber": 305
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject().put",
+          "lineNumber": 305
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "messages.addObject",
+          "lineNumber": 305
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 307
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 307
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 307
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 309
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 309
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "adapter.extractModel",
+          "lineNumber": 309
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 310
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 310
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 310
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 311
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 311
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "request.getHeader",
+          "lineNumber": 311
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 312
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 312
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 312
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"brainiac\")).thenReturn",
+          "lineNumber": 313
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 313
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 313
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(dispatch.findMcpTool(\"what about in Tampa?\")).thenReturn",
+          "lineNumber": 315
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 315
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "dispatch.findMcpTool",
+          "lineNumber": 315
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(dispatch.findMcpTool(combined)).thenReturn",
+          "lineNumber": 318
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 318
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "dispatch.findMcpTool",
+          "lineNumber": 318
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when(dispatch.routeByCategory(eq(\"brainiac\"), anyString(), eq(combined))).thenReturn",
+          "lineNumber": 319
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "when",
+          "lineNumber": 319
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "dispatch.routeByCategory",
+          "lineNumber": 319
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "eq",
+          "lineNumber": 319
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "anyString",
+          "lineNumber": 319
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "eq",
+          "lineNumber": 319
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "mapper.createObjectNode().put",
+          "lineNumber": 322
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 322
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "lenient().when(adapter.wrapOpenAi(any(), any())).thenReturn",
+          "lineNumber": 323
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "lenient().when",
+          "lineNumber": 323
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "lenient",
+          "lineNumber": 323
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "adapter.wrapOpenAi",
+          "lineNumber": 323
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "any",
+          "lineNumber": 323
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "any",
+          "lineNumber": 323
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 325
+        },
+        {
+          "caller": "followUpPromptUsesContextToFindTool",
+          "callee": "assertInstanceOf",
+          "lineNumber": 326
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 332
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "body.put",
+          "lineNumber": 333
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "body.putArray",
+          "lineNumber": 334
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "messages.addObject().put(\"role\", \"user\").put",
+          "lineNumber": 335
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "messages.addObject().put",
+          "lineNumber": 335
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "messages.addObject",
+          "lineNumber": 335
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 337
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 337
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 337
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 339
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 339
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "adapter.extractModel",
+          "lineNumber": 339
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 340
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 340
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 340
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 341
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 341
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "request.getHeader",
+          "lineNumber": 341
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 342
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 342
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 342
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(dispatch.findMcpTool(\"what is the weather in miami?\")).thenReturn",
+          "lineNumber": 343
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 343
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "dispatch.findMcpTool",
+          "lineNumber": 343
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"brainiac\")).thenReturn",
+          "lineNumber": 345
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 345
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 345
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when(dispatch.routeByCategory(\n              eq(\"brainiac\"), anyString(), eq(\"what is the weather in miami?\"))).thenReturn",
+          "lineNumber": 346
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "when",
+          "lineNumber": 346
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "dispatch.routeByCategory",
+          "lineNumber": 346
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "eq",
+          "lineNumber": 347
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "anyString",
+          "lineNumber": 347
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "eq",
+          "lineNumber": 347
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 350
+        },
+        {
+          "caller": "barePromptToolMatchSkipsContextLookup",
+          "callee": "assertInstanceOf",
+          "lineNumber": 351
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 357
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "body.put",
+          "lineNumber": 358
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 360
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 360
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 360
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 361
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 361
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "adapter.extractModel",
+          "lineNumber": 361
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 362
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 362
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 362
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 363
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 363
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "request.getHeader",
+          "lineNumber": 363
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 364
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 364
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 364
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(dispatch.findMcpTool(\"what about now?\")).thenReturn",
+          "lineNumber": 365
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 365
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "dispatch.findMcpTool",
+          "lineNumber": 365
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"auto\")).thenReturn",
+          "lineNumber": 366
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 366
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 366
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(dispatch.dispatch(\"what about now?\", \"auto\", \"sess-np\")).thenReturn",
+          "lineNumber": 367
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 367
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 367
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when(adapter.wrapOpenAi(\"some answer\", \"auto\")).thenReturn",
+          "lineNumber": 368
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "when",
+          "lineNumber": 368
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "adapter.wrapOpenAi",
+          "lineNumber": 368
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "mapper.createObjectNode().put",
+          "lineNumber": 369
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 369
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 371
+        },
+        {
+          "caller": "noPriorMessageFallsBackToBarePrompt",
+          "callee": "assertInstanceOf",
+          "lineNumber": 372
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 378
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "body.put",
+          "lineNumber": 379
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "body.putArray",
+          "lineNumber": 380
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "messages.addObject().put(\"role\", \"user\").put",
+          "lineNumber": 381
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "messages.addObject().put",
+          "lineNumber": 381
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "messages.addObject",
+          "lineNumber": 381
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "messages.addObject().put(\"role\", \"user\").put",
+          "lineNumber": 382
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "messages.addObject().put",
+          "lineNumber": 382
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "messages.addObject",
+          "lineNumber": 382
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn",
+          "lineNumber": 384
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 384
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "adapter.extractPrompt",
+          "lineNumber": 384
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(adapter.extractModel(body)).thenReturn",
+          "lineNumber": 385
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 385
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "adapter.extractModel",
+          "lineNumber": 385
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(adapter.extractConversationId(body)).thenReturn",
+          "lineNumber": 386
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 386
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "adapter.extractConversationId",
+          "lineNumber": 386
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(request.getHeader(\"Authorization\")).thenReturn",
+          "lineNumber": 387
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 387
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "request.getHeader",
+          "lineNumber": 387
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(sessionIdExtractor.extract(request, null, null)).thenReturn",
+          "lineNumber": 388
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 388
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "sessionIdExtractor.extract",
+          "lineNumber": 388
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(dispatch.findMcpTool(\"what about now?\")).thenReturn",
+          "lineNumber": 389
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 389
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "dispatch.findMcpTool",
+          "lineNumber": 389
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(dispatch.resolveSpecialistCategory(\"auto\")).thenReturn",
+          "lineNumber": 390
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 390
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "dispatch.resolveSpecialistCategory",
+          "lineNumber": 390
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(dispatch.dispatch(\"what about now?\", \"auto\", \"sess-blank\")).thenReturn",
+          "lineNumber": 391
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 391
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "dispatch.dispatch",
+          "lineNumber": 391
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when(adapter.wrapOpenAi(\"ok\", \"auto\")).thenReturn",
+          "lineNumber": 392
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "when",
+          "lineNumber": 392
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "adapter.wrapOpenAi",
+          "lineNumber": 392
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "mapper.createObjectNode().put",
+          "lineNumber": 393
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 393
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "service.handleChatCompletions",
+          "lineNumber": 395
+        },
+        {
+          "caller": "extractPriorUserMessageSkipsBlank",
+          "callee": "assertInstanceOf",
+          "lineNumber": 396
+        }
+      ],
+      "metrics": {
+        "importCount": 5,
+        "exportCount": 0,
+        "functionCount": 1,
+        "classCount": 1
+      }
+    }
+  ]
+}

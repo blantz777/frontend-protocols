@@ -1,0 +1,322 @@
+{
+  "scriptCompleted": true,
+  "contentDigest": "1bc7ef04c0a8a7e9a5e7cc98ef0164b7431b29aa7fde32797448c8a987268c7f",
+  "files": [
+    {
+      "path": ".ua/.understandignore",
+      "language": "unknown",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "CLAUDE.md",
+      "language": "markdown",
+      "sizeLines": 94,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "sizeLines": 72,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "build.gradle",
+      "language": "gradle",
+      "sizeLines": 161,
+      "fileCategory": "config"
+    },
+    {
+      "path": "documentation/Inbound_Protocol_Guide.md",
+      "language": "markdown",
+      "sizeLines": 662,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "language": "markdown",
+      "sizeLines": 263,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "documentation/OLLAMA_SERVER_NOTES.md",
+      "language": "markdown",
+      "sizeLines": 228,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar",
+      "language": "jar",
+      "sizeLines": 162,
+      "fileCategory": "code"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "language": "properties",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "gradlew",
+      "language": "unknown",
+      "sizeLines": 248,
+      "fileCategory": "code"
+    },
+    {
+      "path": "gradlew.bat",
+      "language": "batch",
+      "sizeLines": 93,
+      "fileCategory": "script"
+    },
+    {
+      "path": "pmd-ruleset.xml",
+      "language": "xml",
+      "sizeLines": 93,
+      "fileCategory": "config"
+    },
+    {
+      "path": "settings.gradle",
+      "language": "gradle",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/SharedController.java",
+      "language": "java",
+      "sizeLines": 86,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "language": "java",
+      "sizeLines": 55,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "language": "java",
+      "sizeLines": 757,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "language": "java",
+      "sizeLines": 167,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "language": "java",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "language": "java",
+      "sizeLines": 77,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "language": "java",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "language": "java",
+      "sizeLines": 76,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "language": "java",
+      "sizeLines": 104,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "language": "java",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "language": "java",
+      "sizeLines": 100,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "language": "java",
+      "sizeLines": 88,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "language": "java",
+      "sizeLines": 137,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "language": "java",
+      "sizeLines": 580,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "language": "java",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "language": "java",
+      "sizeLines": 251,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "language": "java",
+      "sizeLines": 230,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "language": "java",
+      "sizeLines": 328,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "language": "java",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java",
+      "language": "java",
+      "sizeLines": 37,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "language": "java",
+      "sizeLines": 150,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+      "language": "java",
+      "sizeLines": 57,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "language": "java",
+      "sizeLines": 1256,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java",
+      "language": "java",
+      "sizeLines": 388,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "language": "java",
+      "sizeLines": 224,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+      "language": "java",
+      "sizeLines": 62,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "language": "java",
+      "sizeLines": 92,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java",
+      "language": "java",
+      "sizeLines": 236,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java",
+      "language": "java",
+      "sizeLines": 82,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+      "language": "java",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "language": "java",
+      "sizeLines": 872,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+      "language": "java",
+      "sizeLines": 44,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "language": "java",
+      "sizeLines": 399,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+      "language": "java",
+      "sizeLines": 324,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+      "language": "java",
+      "sizeLines": 657,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java",
+      "language": "java",
+      "sizeLines": 171,
+      "fileCategory": "code"
+    }
+  ],
+  "totalFiles": 49,
+  "filteredByIgnore": 0,
+  "estimatedComplexity": "moderate",
+  "stats": {
+    "filesScanned": 49,
+    "byCategory": {
+      "code": 39,
+      "docs": 5,
+      "config": 4,
+      "script": 1
+    },
+    "byLanguage": {
+      "unknown": 2,
+      "markdown": 5,
+      "gradle": 2,
+      "jar": 1,
+      "properties": 1,
+      "batch": 1,
+      "xml": 1,
+      "java": 36
+    }
+  }
+}

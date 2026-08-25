@@ -1,0 +1,990 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "louvain",
+  "totalFiles": 49,
+  "totalBatches": 6,
+  "exportsByPath": {
+    ".ua/.understandignore": [],
+    "gradle/wrapper/gradle-wrapper.jar": [],
+    "gradlew": [],
+    "src/main/java/com/lantz/protocol/SharedController.java": [
+      "SharedController",
+      "listModels",
+      "SharedController"
+    ],
+    "src/main/java/com/lantz/protocol/anthropic/AnthropicController.java": [
+      "AnthropicController",
+      "messages",
+      "countTokens",
+      "AnthropicController"
+    ],
+    "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java": [
+      "AnthropicService",
+      "handleMessages",
+      "handleListModels",
+      "countTokens",
+      "AnthropicService"
+    ],
+    "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java": [
+      "AnthropicUtils",
+      "stripSystemReminders",
+      "extractToolResultText",
+      "extractSlashCommandTool",
+      "extractSlashCommandArgs",
+      "extractInlineSlashCommandArgs",
+      "AnthropicUtils"
+    ],
+    "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java": [
+      "GeminiAdapter",
+      "toPrompt",
+      "toPrompt",
+      "toResponse",
+      "GeminiAdapter"
+    ],
+    "src/main/java/com/lantz/protocol/gemini/GeminiController.java": [
+      "GeminiController",
+      "generate",
+      "stream",
+      "GeminiController"
+    ],
+    "src/main/java/com/lantz/protocol/gemini/GeminiRequest.java": [
+      "GeminiRequest"
+    ],
+    "src/main/java/com/lantz/protocol/gemini/GeminiResponse.java": [
+      "of",
+      "GeminiResponse"
+    ],
+    "src/main/java/com/lantz/protocol/gemini/GeminiService.java": [
+      "GeminiService",
+      "generate",
+      "generateSse",
+      "GeminiService"
+    ],
+    "src/main/java/com/lantz/protocol/interfaces/DispatchService.java": [
+      "DispatchService"
+    ],
+    "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java": [
+      "LocalConfig"
+    ],
+    "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java": [
+      "set",
+      "isSet",
+      "get",
+      "clear",
+      "ProgressContext"
+    ],
+    "src/main/java/com/lantz/protocol/ollama/OllamaController.java": [
+      "OllamaController",
+      "healthHead",
+      "health",
+      "chat",
+      "generate",
+      "modelTags",
+      "version",
+      "ps",
+      "show",
+      "me",
+      "OllamaController"
+    ],
+    "src/main/java/com/lantz/protocol/ollama/OllamaService.java": [
+      "OllamaService",
+      "handleChat",
+      "handleMe",
+      "handleGenerate",
+      "handleVersion",
+      "handlePs",
+      "handleShow",
+      "handleModelTags",
+      "OllamaService"
+    ],
+    "src/main/java/com/lantz/protocol/openai/OpenAiController.java": [
+      "OpenAiController",
+      "chatCompletions",
+      "OpenAiController"
+    ],
+    "src/main/java/com/lantz/protocol/openai/OpenAiService.java": [
+      "OpenAiService",
+      "handleChatCompletions",
+      "handleListModels",
+      "OpenAiService"
+    ],
+    "src/main/java/com/lantz/protocol/utils/FormatAdapter.java": [
+      "FormatAdapter",
+      "extractPrompt",
+      "extractConversationId",
+      "extractModel",
+      "wrapOpenAi",
+      "wrapAnthropic",
+      "wrapOllama",
+      "buildModelsList",
+      "FormatAdapter"
+    ],
+    "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java": [
+      "ProtocolUtils",
+      "ollamaStream",
+      "ollamaStream",
+      "ollamaStream",
+      "buildToolArguments",
+      "extractTextFromToolResult",
+      "ProtocolUtils"
+    ],
+    "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": [
+      "SessionIdExtractor",
+      "extract",
+      "extractGemini",
+      "SessionIdExtractor"
+    ],
+    "src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java": [],
+    "src/test/java/com/lantz/protocol/SharedControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java": [],
+    "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java": [],
+    "src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java": [],
+    "src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java": [],
+    "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java": [],
+    "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java": [],
+    "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java": [],
+    "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java": [],
+    "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java": []
+  },
+  "batches": [
+    {
+      "batchIndex": 1,
+      "files": [
+        {
+          "path": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "language": "java",
+          "sizeLines": 100,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+          "language": "java",
+          "sizeLines": 88,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+          "language": "java",
+          "sizeLines": 580,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "language": "java",
+          "sizeLines": 230,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "language": "java",
+          "sizeLines": 328,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+          "language": "java",
+          "sizeLines": 1256,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+          "language": "java",
+          "sizeLines": 872,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+          "language": "java",
+          "sizeLines": 324,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+          "language": "java",
+          "sizeLines": 657,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java": [],
+        "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java": [],
+        "src/main/java/com/lantz/protocol/ollama/OllamaService.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+          "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/main/java/com/lantz/protocol/utils/FormatAdapter.java": [
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+        ],
+        "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java": [
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+        ],
+        "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java": [
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+        ],
+        "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java": [
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+        ]
+      },
+      "neighborMap": {
+        "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "AnthropicService",
+              "handleMessages",
+              "handleListModels",
+              "countTokens",
+              "AnthropicService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "OpenAiService",
+              "handleChatCompletions",
+              "handleListModels",
+              "OpenAiService"
+            ]
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+            "batchIndex": 2,
+            "symbols": []
+          }
+        ],
+        "src/main/java/com/lantz/protocol/ollama/OllamaService.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+            "batchIndex": 2,
+            "symbols": [
+              "DispatchService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+            "batchIndex": 2,
+            "symbols": [
+              "SessionIdExtractor",
+              "extract",
+              "extractGemini",
+              "SessionIdExtractor"
+            ]
+          }
+        ],
+        "src/main/java/com/lantz/protocol/utils/FormatAdapter.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "AnthropicService",
+              "handleMessages",
+              "handleListModels",
+              "countTokens",
+              "AnthropicService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "OpenAiService",
+              "handleChatCompletions",
+              "handleListModels",
+              "OpenAiService"
+            ]
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+            "batchIndex": 2,
+            "symbols": []
+          }
+        ],
+        "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "AnthropicService",
+              "handleMessages",
+              "handleListModels",
+              "countTokens",
+              "AnthropicService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "OpenAiService",
+              "handleChatCompletions",
+              "handleListModels",
+              "OpenAiService"
+            ]
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+            "batchIndex": 2,
+            "symbols": []
+          }
+        ],
+        "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+            "batchIndex": 2,
+            "symbols": [
+              "DispatchService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+            "batchIndex": 2,
+            "symbols": [
+              "SessionIdExtractor",
+              "extract",
+              "extractGemini",
+              "SessionIdExtractor"
+            ]
+          }
+        ],
+        "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+            "batchIndex": 2,
+            "symbols": [
+              "DispatchService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+            "batchIndex": 2,
+            "symbols": [
+              "SessionIdExtractor",
+              "extract",
+              "extractGemini",
+              "SessionIdExtractor"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 2,
+      "files": [
+        {
+          "path": "src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+          "language": "java",
+          "sizeLines": 104,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "language": "java",
+          "sizeLines": 102,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+          "language": "java",
+          "sizeLines": 102,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+          "language": "java",
+          "sizeLines": 92,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+          "language": "java",
+          "sizeLines": 399,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "src/main/java/com/lantz/protocol/gemini/GeminiService.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/main/java/com/lantz/protocol/interfaces/DispatchService.java": [],
+        "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": [],
+        "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ]
+      },
+      "neighborMap": {
+        "src/main/java/com/lantz/protocol/interfaces/DispatchService.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "AnthropicService",
+              "handleMessages",
+              "handleListModels",
+              "countTokens",
+              "AnthropicService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+            "batchIndex": 1,
+            "symbols": [
+              "OllamaService",
+              "handleChat",
+              "handleMe",
+              "handleGenerate",
+              "handleVersion",
+              "handlePs",
+              "handleShow",
+              "handleModelTags",
+              "OllamaService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "OpenAiService",
+              "handleChatCompletions",
+              "handleListModels",
+              "OpenAiService"
+            ]
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+            "batchIndex": 1,
+            "symbols": []
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+            "batchIndex": 1,
+            "symbols": []
+          }
+        ],
+        "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "AnthropicService",
+              "handleMessages",
+              "handleListModels",
+              "countTokens",
+              "AnthropicService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+            "batchIndex": 1,
+            "symbols": [
+              "OllamaService",
+              "handleChat",
+              "handleMe",
+              "handleGenerate",
+              "handleVersion",
+              "handlePs",
+              "handleShow",
+              "handleModelTags",
+              "OllamaService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+            "batchIndex": 3,
+            "symbols": [
+              "OpenAiService",
+              "handleChatCompletions",
+              "handleListModels",
+              "OpenAiService"
+            ]
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+            "batchIndex": 1,
+            "symbols": []
+          },
+          {
+            "path": "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+            "batchIndex": 1,
+            "symbols": []
+          }
+        ],
+        "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+            "batchIndex": 1,
+            "symbols": [
+              "LocalConfig"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+            "batchIndex": 1,
+            "symbols": [
+              "FormatAdapter",
+              "extractPrompt",
+              "extractConversationId",
+              "extractModel",
+              "wrapOpenAi",
+              "wrapAnthropic",
+              "wrapOllama",
+              "buildModelsList",
+              "FormatAdapter"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+            "batchIndex": 1,
+            "symbols": [
+              "ProtocolUtils",
+              "ollamaStream",
+              "ollamaStream",
+              "ollamaStream",
+              "buildToolArguments",
+              "extractTextFromToolResult",
+              "ProtocolUtils"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 3,
+      "files": [
+        {
+          "path": "src/main/java/com/lantz/protocol/SharedController.java",
+          "language": "java",
+          "sizeLines": 86,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+          "language": "java",
+          "sizeLines": 757,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+          "language": "java",
+          "sizeLines": 251,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/SharedControllerTest.java",
+          "language": "java",
+          "sizeLines": 150,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "src/main/java/com/lantz/protocol/SharedController.java": [
+          "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+          "src/main/java/com/lantz/protocol/openai/OpenAiService.java"
+        ],
+        "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/main/java/com/lantz/protocol/openai/OpenAiService.java": [
+          "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+          "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+          "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+          "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+          "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+        ],
+        "src/test/java/com/lantz/protocol/SharedControllerTest.java": [
+          "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+          "src/main/java/com/lantz/protocol/openai/OpenAiService.java"
+        ]
+      },
+      "neighborMap": {
+        "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+            "batchIndex": 2,
+            "symbols": [
+              "DispatchService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+            "batchIndex": 1,
+            "symbols": [
+              "LocalConfig"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+            "batchIndex": 1,
+            "symbols": [
+              "FormatAdapter",
+              "extractPrompt",
+              "extractConversationId",
+              "extractModel",
+              "wrapOpenAi",
+              "wrapAnthropic",
+              "wrapOllama",
+              "buildModelsList",
+              "FormatAdapter"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+            "batchIndex": 1,
+            "symbols": [
+              "ProtocolUtils",
+              "ollamaStream",
+              "ollamaStream",
+              "ollamaStream",
+              "buildToolArguments",
+              "extractTextFromToolResult",
+              "ProtocolUtils"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+            "batchIndex": 2,
+            "symbols": [
+              "SessionIdExtractor",
+              "extract",
+              "extractGemini",
+              "SessionIdExtractor"
+            ]
+          }
+        ],
+        "src/main/java/com/lantz/protocol/openai/OpenAiService.java": [
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+            "batchIndex": 2,
+            "symbols": [
+              "DispatchService"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+            "batchIndex": 1,
+            "symbols": [
+              "LocalConfig"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+            "batchIndex": 1,
+            "symbols": [
+              "FormatAdapter",
+              "extractPrompt",
+              "extractConversationId",
+              "extractModel",
+              "wrapOpenAi",
+              "wrapAnthropic",
+              "wrapOllama",
+              "buildModelsList",
+              "FormatAdapter"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+            "batchIndex": 1,
+            "symbols": [
+              "ProtocolUtils",
+              "ollamaStream",
+              "ollamaStream",
+              "ollamaStream",
+              "buildToolArguments",
+              "extractTextFromToolResult",
+              "ProtocolUtils"
+            ]
+          },
+          {
+            "path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+            "batchIndex": 2,
+            "symbols": [
+              "SessionIdExtractor",
+              "extract",
+              "extractGemini",
+              "SessionIdExtractor"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 4,
+      "files": [
+        {
+          "path": "CLAUDE.md",
+          "language": "markdown",
+          "sizeLines": 94,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "README.md",
+          "language": "markdown",
+          "sizeLines": 72,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "build.gradle",
+          "language": "gradle",
+          "sizeLines": 161,
+          "fileCategory": "config"
+        },
+        {
+          "path": "gradlew.bat",
+          "language": "batch",
+          "sizeLines": 93,
+          "fileCategory": "script"
+        },
+        {
+          "path": "pmd-ruleset.xml",
+          "language": "xml",
+          "sizeLines": 93,
+          "fileCategory": "config"
+        },
+        {
+          "path": "settings.gradle",
+          "language": "gradle",
+          "sizeLines": 1,
+          "fileCategory": "config"
+        }
+      ],
+      "batchImportData": {
+        "CLAUDE.md": [],
+        "README.md": [],
+        "build.gradle": [],
+        "gradlew.bat": [],
+        "pmd-ruleset.xml": [],
+        "settings.gradle": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 5,
+      "files": [
+        {
+          "path": "documentation/Inbound_Protocol_Guide.md",
+          "language": "markdown",
+          "sizeLines": 662,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "documentation/MCP_CLAUDE_CODE_NOTES.md",
+          "language": "markdown",
+          "sizeLines": 263,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "documentation/OLLAMA_SERVER_NOTES.md",
+          "language": "markdown",
+          "sizeLines": 228,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        "documentation/Inbound_Protocol_Guide.md": [],
+        "documentation/MCP_CLAUDE_CODE_NOTES.md": [],
+        "documentation/OLLAMA_SERVER_NOTES.md": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 6,
+      "files": [
+        {
+          "path": ".ua/.understandignore",
+          "language": "unknown",
+          "sizeLines": 66,
+          "fileCategory": "code"
+        },
+        {
+          "path": "gradle/wrapper/gradle-wrapper.jar",
+          "language": "jar",
+          "sizeLines": 162,
+          "fileCategory": "code"
+        },
+        {
+          "path": "gradle/wrapper/gradle-wrapper.properties",
+          "language": "properties",
+          "sizeLines": 7,
+          "fileCategory": "config"
+        },
+        {
+          "path": "gradlew",
+          "language": "unknown",
+          "sizeLines": 248,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+          "language": "java",
+          "sizeLines": 55,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+          "language": "java",
+          "sizeLines": 167,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+          "language": "java",
+          "sizeLines": 81,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+          "language": "java",
+          "sizeLines": 77,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+          "language": "java",
+          "sizeLines": 44,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+          "language": "java",
+          "sizeLines": 76,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+          "language": "java",
+          "sizeLines": 137,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+          "language": "java",
+          "sizeLines": 44,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java",
+          "language": "java",
+          "sizeLines": 37,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+          "language": "java",
+          "sizeLines": 57,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java",
+          "language": "java",
+          "sizeLines": 388,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+          "language": "java",
+          "sizeLines": 224,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+          "language": "java",
+          "sizeLines": 62,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java",
+          "language": "java",
+          "sizeLines": 236,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java",
+          "language": "java",
+          "sizeLines": 82,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+          "language": "java",
+          "sizeLines": 119,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+          "language": "java",
+          "sizeLines": 44,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java",
+          "language": "java",
+          "sizeLines": 171,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        ".ua/.understandignore": [],
+        "gradle/wrapper/gradle-wrapper.jar": [],
+        "gradle/wrapper/gradle-wrapper.properties": [],
+        "gradlew": [],
+        "src/main/java/com/lantz/protocol/anthropic/AnthropicController.java": [],
+        "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java": [],
+        "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java": [],
+        "src/main/java/com/lantz/protocol/gemini/GeminiController.java": [],
+        "src/main/java/com/lantz/protocol/gemini/GeminiRequest.java": [],
+        "src/main/java/com/lantz/protocol/gemini/GeminiResponse.java": [],
+        "src/main/java/com/lantz/protocol/ollama/OllamaController.java": [],
+        "src/main/java/com/lantz/protocol/openai/OpenAiController.java": [],
+        "src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java": [],
+        "src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java": [],
+        "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java": [],
+        "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java": [],
+        "src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java": [],
+        "src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java": [],
+        "src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java": [],
+        "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java": [],
+        "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java": [],
+        "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java": []
+      },
+      "neighborMap": {}
+    }
+  ]
+}

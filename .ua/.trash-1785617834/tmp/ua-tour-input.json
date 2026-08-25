@@ -1,0 +1,2730 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "file",
+      "name": "LocalConfig.java",
+      "filePath": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "summary": "Deployment-specific configuration seam that the consuming app implements to supply the model catalogue, external MCP tool definitions, prompt-message templates, and default Ollama model settings.",
+      "tags": [
+        "interface",
+        "config-seam",
+        "extension-point",
+        "spring-conditional",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Interface annotated @ConditionalOnMissingClass so the library backs off when the consumer supplies its own bean; includes one default method (getDefaultModelTimeoutMs) with fallback parsing logic."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "type": "file",
+      "name": "ProgressContext.java",
+      "filePath": "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "summary": "Thread-local progress sink used by the streaming path to relay per-chunk status messages from long-running MCP tool calls back to the client on the same thread.",
+      "tags": [
+        "utility",
+        "thread-local",
+        "streaming",
+        "mcp",
+        "tested"
+      ],
+      "complexity": "simple",
+      "languageNotes": "Final utility class with a private constructor and a static ThreadLocal<Consumer<String>> field; get() returns a no-op consumer when unset so tool code never needs a null check."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "file",
+      "name": "OllamaService.java",
+      "filePath": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "summary": "Spring service implementing the Ollama wire-format endpoints (chat, generate, tags, version, ps, show), routing prompts through DispatchService and streaming responses via FormatAdapter/ProtocolUtils.",
+      "tags": [
+        "service",
+        "api-handler",
+        "ollama",
+        "streaming",
+        "tested"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Constructor takes two DispatchService parameters (primary dispatch plus a cluster-service fallback) that are the same bean in production; handleChat alone spans ~270 lines coordinating MCP tool detection, narration prompts, and SSE streaming."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "file",
+      "name": "FormatAdapter.java",
+      "filePath": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "summary": "Translation layer converting requests and responses between the Anthropic, OpenAI, and Ollama wire formats, plus building the shared models list from LocalConfig.",
+      "tags": [
+        "utility",
+        "data-model",
+        "serialization",
+        "translation",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Central adapter pattern: extractPrompt/extractModel normalize inbound requests while wrapOpenAi/wrapAnthropic/wrapOllama build outbound response envelopes per protocol."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "file",
+      "name": "ProtocolUtils.java",
+      "filePath": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "summary": "Provides Ollama direct-streaming helpers (ollamaStream overloads) and MCP tool argument/result extraction helpers (location, code block, file path, timeout parsing) shared across protocol services.",
+      "tags": [
+        "utility",
+        "streaming",
+        "mcp",
+        "service",
+        "tested"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Three overloaded ollamaStream methods progressively add parameters (single prompt, message list, model override) converging on one core streaming implementation that talks directly to an Ollama HTTP endpoint."
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "type": "file",
+      "name": "AnthropicServiceTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "summary": "Large JUnit 5 + Mockito unit test suite for AnthropicService, organized into @Nested groups covering handleMessages, SSE narration streaming, tool-use ID extraction, and prompt building, with mocked DispatchService/FormatAdapter/ProtocolUtils collaborators.",
+      "tags": [
+        "test",
+        "unit-test",
+        "anthropic",
+        "mockito"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Uses JUnit 5 @Nested classes (HandleMessages, StreamOllamaToAnthropicSse, ExtractToolUseId, BuildNarrationPrompt, StreamNarration, etc.) to group ~1000 lines of @Test methods by the method under test; the tree-sitter extractor only surfaces top-level helper methods (setUp, addWeatherToolUseBlock, stubWeatherMcpTools) since individual @Test cases live inside nested classes."
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "type": "file",
+      "name": "OllamaServiceTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "summary": "JUnit 5 + Mockito unit test suite for OllamaService, organized into @Nested groups (HandleVersion, HandlePs, HandleMe, HandleShow, HandleModelTags, HandleChat, FindMcpToolInMessageHistory, WeatherFollowUpRealPredicate, HandleChatRouting) covering all Ollama endpoint handlers.",
+      "tags": [
+        "test",
+        "unit-test",
+        "ollama",
+        "mockito"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Mocks DispatchService, FormatAdapter, SessionIdExtractor, LocalConfig, ProtocolUtils, and McpToolProvider; per project convention, the same DispatchService mock is passed for both constructor routing parameters since production wires the identical bean twice."
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+      "type": "file",
+      "name": "FormatAdapterTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+      "summary": "JUnit 5 unit test suite for FormatAdapter, with @Nested groups covering extractPrompt, extractConversationId, extractModel, wrapOpenAi, wrapAnthropic, wrapOllama, and buildModelsList against a mocked LocalConfig.",
+      "tags": [
+        "test",
+        "unit-test",
+        "utility",
+        "mockito"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+      "type": "file",
+      "name": "ProtocolUtilsTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+      "summary": "JUnit 5 unit test suite for ProtocolUtils, using an in-process WireMock server to test the ollamaStream HTTP overloads and covering buildToolArguments, extractTextFromToolResult, extractLocation, and extractPath helpers.",
+      "tags": [
+        "test",
+        "unit-test",
+        "streaming",
+        "wiremock"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Starts and stops a real WireMock server around the test class (startWireMock/stopWireMock) to exercise the HTTP streaming client against realistic mocked Ollama responses, including a timeout scenario."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "type": "file",
+      "name": "GeminiService.java",
+      "filePath": "src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "summary": "Service backing the Gemini generate endpoints: derives a per-request session ID, dispatches the translated prompt through DispatchService, and formats the reply back into Gemini's response shape, including a manual SSE write for the streaming variant.",
+      "tags": [
+        "service",
+        "gemini",
+        "api-handler",
+        "dispatch",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "file",
+      "name": "DispatchService.java",
+      "filePath": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "summary": "Core routing seam interface that the consuming application implements: routes a prompt to an agent, resolves specialist categories, exposes MCP tool discovery/lookup, and supports raw multimodal passthrough and memory recording.",
+      "tags": [
+        "interface",
+        "seam",
+        "routing",
+        "mcp"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Annotated @ConditionalOnMissingClass per project convention so the library carries no cluster-specific implementation; consuming apps supply the bean (e.g. Ai-router's ClusterService)."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "file",
+      "name": "SessionIdExtractor.java",
+      "filePath": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "summary": "Utility component that derives a per-client session ID from request headers or conversation ID, falling back to a hashed IP-plus-hour-bucket for anonymous/local callers, with a separate Gemini-specific variant.",
+      "tags": [
+        "utility",
+        "session-management",
+        "security",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "type": "file",
+      "name": "GeminiServiceTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "summary": "JUnit 5 + Mockito unit tests for GeminiService, covering the non-streaming generate path's session propagation and the generateSse path's raw HttpServletResponse SSE write.",
+      "tags": [
+        "test",
+        "gemini",
+        "unit-test"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "type": "file",
+      "name": "OpenAiServiceTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "summary": "Extensive JUnit 5 + Mockito unit test suite for OpenAiService covering model listing, non-streaming and streaming chat completions (fast path vs specialist routing), raw multimodal passthrough, reflection-invoked private helpers for display-name and session-ID fallbacks, SSE chunk emission, and follow-up-prompt tool-context resolution.",
+      "tags": [
+        "test",
+        "openai",
+        "unit-test",
+        "streaming"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "file",
+      "name": "SharedController.java",
+      "filePath": "src/main/java/com/lantz/protocol/SharedController.java",
+      "summary": "REST controller exposing GET /v1/models; inspects request headers (anthropic-version, x-api-key) to pick the Anthropic or OpenAI model catalogue and delegates to the matching service, registering only when a wire protocol is enabled.",
+      "tags": [
+        "api-handler",
+        "rest-controller",
+        "routing",
+        "conditional-bean",
+        "tested"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Registers via @ConditionalOnExpression rather than @ConditionalOnMissingBean, since the latter would evaluate against itself on a component-scanned bean and permanently suppress registration."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "file",
+      "name": "AnthropicService.java",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "summary": "Core service backing POST /v1/messages and /v1/messages/count_tokens; translates the Anthropic wire format to/from the shared dispatch pipeline, streams SSE responses (including tool-use echoes and specialist-response narration), and delegates to DispatchService, LocalConfig, FormatAdapter, ProtocolUtils, and SessionIdExtractor.",
+      "tags": [
+        "service",
+        "api-handler",
+        "sse-streaming",
+        "protocol-adapter",
+        "anthropic",
+        "tested"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Uses time-windowed maps (recentToolUses, recentSpecialistResponses) to dedupe tool-use echoes and to race concurrent specialist responses via CompletableFuture — a notably advanced concurrency pattern for a wire-format adapter."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "file",
+      "name": "OpenAiService.java",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "summary": "Service backing POST /v1/chat/completions; adapts the OpenAI chat-completions wire format to the shared dispatch pipeline, supporting streaming (SSE) and non-streaming responses plus raw multimodal passthrough.",
+      "tags": [
+        "service",
+        "api-handler",
+        "sse-streaming",
+        "protocol-adapter",
+        "openai",
+        "tested"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "type": "file",
+      "name": "SharedControllerTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "summary": "Mockito-based unit tests for SharedController's GET /v1/models routing, verifying header-based dispatch to AnthropicService vs OpenAiService, the OpenAI fallback when Anthropic isn't wired, and the 404 case when neither service is present.",
+      "tags": [
+        "test",
+        "unit-test",
+        "mockito",
+        "controller-test"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "type": "document",
+      "name": "CLAUDE.md",
+      "filePath": "CLAUDE.md",
+      "summary": "AI-assistant development guide covering build/publish commands, the DispatchService/LocalConfig extension seams, component-scan wiring, source layout across the anthropic/openai/ollama/gemini packages, testing approach, and the republish-before-rebuild workflow with the consuming Ai-router project.",
+      "tags": [
+        "documentation",
+        "entry-point",
+        "architecture",
+        "build-system"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Public-facing project overview describing the reusable wire-format protocol library, its enabled endpoints per protocol controller, the two consumer-implemented seams (DispatchService, LocalConfig), usage/wiring instructions, and build/coverage requirements.",
+      "tags": [
+        "documentation",
+        "entry-point",
+        "overview",
+        "api-schema"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:build.gradle",
+      "type": "config",
+      "name": "build.gradle",
+      "filePath": "build.gradle",
+      "summary": "Gradle build script configuring frontend-protocols as a java-library (group com.lantz, version 1.0.0) with Spring dependencies marked compileOnly, Jackson and mcpserver as api dependencies, Spotless formatting, PMD static analysis via pmd-ruleset.xml, a JaCoCo LINE/BRANCH >= 0.95 coverage gate wired into check, Javadoc expansion, and maven-publish to mavenLocal.",
+      "tags": [
+        "build-system",
+        "configuration",
+        "dependency-management",
+        "publishing",
+        "test-coverage"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Uses compileOnly + testImplementation.extendsFrom compileOnly so Spring/servlet types are available for tests but excluded from the published artifact's transitive dependencies, since the consuming Spring Boot app provides them at runtime."
+    },
+    {
+      "id": "file:gradlew.bat",
+      "type": "file",
+      "name": "gradlew.bat",
+      "filePath": "gradlew.bat",
+      "summary": "Standard Gradle Wrapper launcher script for Windows that locates a JVM, sets up the classpath, and delegates to gradle-wrapper.jar to run Gradle without a local Gradle install.",
+      "tags": [
+        "build-tooling",
+        "script",
+        "wrapper",
+        "windows"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Auto-generated Gradle Wrapper boilerplate, not project-specific logic."
+    },
+    {
+      "id": "config:pmd-ruleset.xml",
+      "type": "config",
+      "name": "pmd-ruleset.xml",
+      "filePath": "pmd-ruleset.xml",
+      "summary": "PMD static-analysis ruleset enabling the bestpractices, codestyle, design, errorprone, multithreading, performance, and security Java rule categories, with a long list of per-rule exclusions (e.g. GodClass, CyclomaticComplexity, OnlyOneReturn) tuned for this codebase's conventions, plus targeted property overrides for UseUtilityClass and TooManyStaticImports.",
+      "tags": [
+        "configuration",
+        "static-analysis",
+        "code-quality",
+        "java"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:settings.gradle",
+      "type": "config",
+      "name": "settings.gradle",
+      "filePath": "settings.gradle",
+      "summary": "Minimal Gradle settings file declaring the root project name as frontend-protocols.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "gradle",
+        "root-project"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:documentation/Inbound_Protocol_Guide.md",
+      "type": "document",
+      "name": "Inbound_Protocol_Guide.md",
+      "filePath": "documentation/Inbound_Protocol_Guide.md",
+      "summary": "Comprehensive client-facing reference for all four inbound wire formats (Anthropic, OpenAI, Ollama, Gemini) the router accepts — documents endpoints, request/response shapes, client setup snippets, the shared routing table, session-memory strategy per protocol, and a smoke-test script for all four controllers.",
+      "tags": [
+        "documentation",
+        "api-schema",
+        "entry-point",
+        "protocol-guide"
+      ],
+      "complexity": "complex",
+      "languageNotes": "Structured as one section per wire format (Anthropic/OpenAI/Ollama/Gemini) each covering endpoints, request/response shape, client examples, and special behaviours, followed by a cross-protocol routing table and session-memory comparison."
+    },
+    {
+      "id": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "type": "document",
+      "name": "MCP_CLAUDE_CODE_NOTES.md",
+      "filePath": "documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "summary": "Implementation notes on integrating Claude Code with external MCP servers, covering tools-vs-prompts mechanics, tool namespacing, duplicate parallel /v1/messages requests, slash-command tag injection/stripping, and MCP server registration — informs how the Anthropic wire format layer must handle Claude Code's MCP quirks.",
+      "tags": [
+        "documentation",
+        "api-schema",
+        "mcp",
+        "protocol-notes"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "type": "document",
+      "name": "OLLAMA_SERVER_NOTES.md",
+      "filePath": "documentation/OLLAMA_SERVER_NOTES.md",
+      "summary": "Deep-dive implementation notes for the Ollama-compatible endpoint set, documenting the client-discovery process (missing endpoints, digest-field CLI panics, content-negotiation 406s), NDJSON streaming chunk formats, async timeout tuning, and how MCP tool calls are detected and executed inline within the Ollama streaming response.",
+      "tags": [
+        "documentation",
+        "api-schema",
+        "protocol-notes",
+        "streaming"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Documents several Spring MVC content-negotiation and StreamingResponseBody pitfalls specific to serving NDJSON instead of SSE."
+    },
+    {
+      "id": "config:.ua/.understandignore",
+      "type": "config",
+      "name": ".understandignore",
+      "filePath": ".ua/.understandignore",
+      "summary": "Understand-Anything tool configuration listing gitignore-style patterns (mostly commented-out suggestions) for excluding files and directories from codebase analysis.",
+      "tags": [
+        "configuration",
+        "tooling",
+        "ignore-list"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:gradle/wrapper/gradle-wrapper.jar",
+      "type": "service",
+      "name": "gradle-wrapper.jar",
+      "filePath": "gradle/wrapper/gradle-wrapper.jar",
+      "summary": "Binary Gradle Wrapper bootstrap JAR that downloads and launches the project-pinned Gradle distribution; not source code, no structural content to parse.",
+      "tags": [
+        "build-system",
+        "infrastructure",
+        "binary"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:gradle/wrapper/gradle-wrapper.properties",
+      "type": "config",
+      "name": "gradle-wrapper.properties",
+      "filePath": "gradle/wrapper/gradle-wrapper.properties",
+      "summary": "Pins the project's Gradle distribution to version 9.2.1 and configures wrapper download/validation behavior.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "gradle"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "service:gradlew",
+      "type": "service",
+      "name": "gradlew",
+      "filePath": "gradlew",
+      "summary": "POSIX shell entry point for the Gradle Wrapper that resolves Java, locates or downloads the pinned Gradle distribution, and delegates to gradle-wrapper.jar to run the build.",
+      "tags": [
+        "build-system",
+        "entry-point",
+        "infrastructure",
+        "shell"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "file",
+      "name": "AnthropicController.java",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "summary": "REST controller exposing POST /v1/messages and /v1/messages/count_tokens for the Anthropic wire protocol, delegating all logic to AnthropicService and gated by the wire.enable.anthropic.controller property.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "entry-point",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "file",
+      "name": "AnthropicUtils.java",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "summary": "Utility class used by AnthropicService that strips Claude Code system-reminder/command wrapper tags from prompts and extracts tool-result text and slash-command name/args from Anthropic request bodies.",
+      "tags": [
+        "utility",
+        "text-processing",
+        "service",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "type": "file",
+      "name": "GeminiAdapter.java",
+      "filePath": "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "summary": "Translates between the Gemini wire format and the library's internal prompt/response shapes, joining GeminiRequest content parts into a flat prompt and wrapping generated text back into a GeminiResponse.",
+      "tags": [
+        "adapter",
+        "translation",
+        "service",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "type": "file",
+      "name": "GeminiController.java",
+      "filePath": "src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "summary": "REST controller exposing the Gemini generateContent endpoint in both synchronous and streaming (SSE) forms, delegating to GeminiService.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "entry-point",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "type": "file",
+      "name": "GeminiRequest.java",
+      "filePath": "src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "summary": "Wire DTO (record-based) representing an incoming Gemini generateContent request, including contents, system instruction, and generation config.",
+      "tags": [
+        "data-model",
+        "dto",
+        "wire-format"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "type": "file",
+      "name": "GeminiResponse.java",
+      "filePath": "src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "summary": "Wire DTO representing a Gemini generateContent response, with a static factory method that wraps generated text into candidates and usage metadata.",
+      "tags": [
+        "data-model",
+        "dto",
+        "wire-format"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "type": "file",
+      "name": "OllamaController.java",
+      "filePath": "src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "summary": "REST controller implementing the Ollama-compatible API surface (health, /api/chat, /api/generate, /api/tags, /api/version, /api/ps, /api/show, /api/me), delegating all logic to OllamaService.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "entry-point",
+        "tested"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "type": "file",
+      "name": "OpenAiController.java",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "summary": "REST controller exposing POST /v1/chat/completions for the OpenAI wire protocol, delegating entirely to OpenAiService.",
+      "tags": [
+        "api-handler",
+        "controller",
+        "entry-point",
+        "tested"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java",
+      "type": "file",
+      "name": "SharedControllerRegistrationTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java",
+      "summary": "Spring ApplicationContextRunner test verifying that SharedController registers only when the Anthropic or OpenAI wire-protocol properties are enabled, and stays unregistered when both are disabled.",
+      "tags": [
+        "test",
+        "spring-context",
+        "conditional-bean"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+      "type": "file",
+      "name": "AnthropicControllerTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+      "summary": "Mockito-based unit test verifying that AnthropicController.messages and .countTokens delegate exactly their arguments to a mocked AnthropicService and return its result unchanged.",
+      "tags": [
+        "test",
+        "mockito",
+        "unit-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java",
+      "type": "file",
+      "name": "AnthropicUtilsTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java",
+      "summary": "Extensive JUnit 5 test suite covering AnthropicUtils.stripSystemReminders, extractToolResultText, extractSlashCommandTool, extractSlashCommandArgs, and extractInlineSlashCommandArgs across null/blank/edge-case inputs.",
+      "tags": [
+        "test",
+        "unit-test",
+        "text-processing"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "type": "file",
+      "name": "GeminiAdapterTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "summary": "JUnit 5 test suite covering GeminiAdapter.toPrompt (part joining, multiple contents, generation config, system instructions, session-context stripping, blank-part filtering) and toResponse.",
+      "tags": [
+        "test",
+        "unit-test",
+        "adapter"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+      "type": "file",
+      "name": "GeminiControllerTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+      "summary": "Mockito-based unit test verifying GeminiController.generate and .stream delegate correctly to a mocked GeminiService for both sync and streaming paths.",
+      "tags": [
+        "test",
+        "mockito",
+        "unit-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java",
+      "type": "file",
+      "name": "LocalConfigTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java",
+      "summary": "Unit test suite for the LocalConfig interface's default timeout-parsing behavior, covering seconds-suffix parsing, null/missing-suffix/non-numeric fallbacks, and custom timeout overrides.",
+      "tags": [
+        "test",
+        "unit-test",
+        "configuration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java",
+      "type": "file",
+      "name": "ProgressContextTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java",
+      "summary": "Unit test verifying ProgressContext's thread-local sink binding, retrieval, clearing, and per-thread isolation semantics.",
+      "tags": [
+        "test",
+        "unit-test",
+        "thread-local"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+      "type": "file",
+      "name": "OllamaControllerTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+      "summary": "Mockito-based unit test verifying that each of OllamaController's ten endpoint methods delegates correctly to a mocked OllamaService.",
+      "tags": [
+        "test",
+        "mockito",
+        "unit-test"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+      "type": "file",
+      "name": "OpenAiControllerTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+      "summary": "Mockito-based unit test verifying that OpenAiController.chatCompletions delegates correctly to a mocked OpenAiService.",
+      "tags": [
+        "test",
+        "mockito",
+        "unit-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java",
+      "type": "file",
+      "name": "SessionIdExtractorTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java",
+      "summary": "Unit test suite for SessionIdExtractor's per-client session ID extraction strategy across different request header/body shapes.",
+      "tags": [
+        "test",
+        "unit-test",
+        "session-management"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java:LocalConfig",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java:LocalConfig",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java:ProgressContext",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java:ProgressContext",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleChat",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleGenerate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleShow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleModelTags",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaService.java:OllamaService",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:findMcpToolInMessageHistory",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleChat",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleGenerate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleShow",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleModelTags",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleChat",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleChat",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleChat",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:findMcpToolInMessageHistory",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleGenerate",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaService.java:handleModelTags",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:buildModelsList",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapOpenAi",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapAnthropic",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapOllama",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:buildModelsList",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:FormatAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractLastUserContent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapOpenAi",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapAnthropic",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapOllama",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:buildModelsList",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "target": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "target": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:buildToolArguments",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:extractLocation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:extractPath",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ProtocolUtils",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:parseTimeoutSecs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:buildToolArguments",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:buildToolArguments",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:extractLocation",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:buildToolArguments",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:extractPath",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java:AnthropicServiceTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java:AnthropicServiceTest",
+      "target": "function:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java:stubWeatherMcpTools",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java:OllamaServiceTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "target": "file:src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java:FormatAdapterTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "target": "file:src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java:ProtocolUtilsTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "target": "file:src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "class:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generateSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "target": "class:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:SessionIdExtractor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:SessionIdExtractor",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:SessionIdExtractor",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extractGemini",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:GeminiServiceTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:GeminiServiceTest",
+      "target": "function:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:generateUsesScorerSession",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:GeminiServiceTest",
+      "target": "function:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:generateSseWritesToResponse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java:OpenAiServiceTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "class:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:GeminiService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generateSse",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "target": "class:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:SessionIdExtractor",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extractGemini",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generate",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extractGemini",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generateSse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extractGemini",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generate",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generateSse",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:generateUsesScorerSession",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generate",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:generateSseWritesToResponse",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiService.java:generateSse",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:generateUsesScorerSession",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extractGemini",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java:generateSseWritesToResponse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extractGemini",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java:OpenAiServiceTest",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java:OpenAiServiceTest",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java:OpenAiServiceTest",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java:OpenAiServiceTest",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "target": "file:src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "class:src/main/java/com/lantz/protocol/SharedController.java:SharedController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:AnthropicService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:countTokens",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:textLength",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamOllamaToAnthropicSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:writeAnthropicSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:emitToolUse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamNarration",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:needsNarration",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractCalledToolName",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:buildNarrationPrompt",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractToolUseId",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractMostRecentUserQuestion",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "class:src/main/java/com/lantz/protocol/openai/OpenAiService.java:OpenAiService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:extractPriorUserMessage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:streamOllamaToOpenAiSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:writeOpenAiSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:emitChunk",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:sseEmitter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/SharedControllerTest.java:SharedControllerTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "class:src/main/java/com/lantz/protocol/SharedController.java:SharedController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:AnthropicService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:countTokens",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "class:src/main/java/com/lantz/protocol/openai/OpenAiService.java:OpenAiService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapAnthropic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java:LocalConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:emitToolUse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:buildToolArguments",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamOllamaToAnthropicSse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamNarration",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapOpenAi",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:buildModelsList",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:streamOllamaToOpenAiSse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:sseEmitter",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java:LocalConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "config:build.gradle",
+      "target": "config:pmd-ruleset.xml",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:settings.gradle",
+      "target": "config:build.gradle",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:CLAUDE.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:AnthropicController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:AnthropicController",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:messages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:AnthropicController",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:countTokens",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:AnthropicController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:AnthropicController",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:messages",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java:countTokens",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:stripSystemReminders",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:extractToolResultText",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:extractSlashCommandTool",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:extractSlashCommandArgs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:extractInlineSlashCommandArgs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java:AnthropicUtils",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "target": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "target": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "target": "class:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:GeminiAdapter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:GeminiAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:toPrompt",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:GeminiAdapter",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:toResponse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "target": "class:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:GeminiAdapter",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:toResponse",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java:GeminiAdapter",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "target": "file:src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "target": "class:src/main/java/com/lantz/protocol/gemini/GeminiController.java:GeminiController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiController.java:GeminiController",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiController.java:generate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiController.java:GeminiController",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiController.java:stream",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "target": "class:src/main/java/com/lantz/protocol/gemini/GeminiController.java:GeminiController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/gemini/GeminiController.java:GeminiController",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiController.java:generate",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/gemini/GeminiController.java:stream",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "target": "file:src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java:of",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "target": "function:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java:of",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "target": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:chat",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:generate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:modelTags",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "target": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:show",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "target": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/ollama/OllamaController.java:OllamaController",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:chat",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:generate",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:modelTags",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/ollama/OllamaController.java:show",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "target": "file:src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "target": "class:src/main/java/com/lantz/protocol/openai/OpenAiController.java:OpenAiController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/openai/OpenAiController.java:OpenAiController",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiController.java:chatCompletions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "target": "class:src/main/java/com/lantz/protocol/openai/OpenAiController.java:OpenAiController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:src/main/java/com/lantz/protocol/openai/OpenAiController.java:OpenAiController",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiController.java:chatCompletions",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "target": "file:src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "target": "file:src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "target": "file:src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "target": "file:src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "service:gradlew",
+      "target": "service:gradle/wrapper/gradle-wrapper.jar",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:gradlew",
+      "target": "config:gradle/wrapper/gradle-wrapper.properties",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "service:gradlew",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "deploys",
+      "direction": "forward",
+      "weight": 0.7
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer:protocol-adapters",
+      "name": "Protocol Adapters",
+      "description": "Controllers, services, and DTOs for the four supported wire formats (Anthropic /v1/messages, OpenAI /v1/chat/completions, Ollama /api/*, Gemini generateContent) plus the shared /v1/models endpoint, each translating its client wire format to/from the library's internal shape and routing prompts through DispatchService."
+    },
+    {
+      "id": "layer:extension-points",
+      "name": "Extension Points",
+      "description": "The consumer-implemented seam interfaces (DispatchService for routing/MCP tool discovery, LocalConfig for model catalogue and deployment settings) and the thread-local ProgressContext streaming sink that decouple this library from any specific consuming application."
+    },
+    {
+      "id": "layer:utility",
+      "name": "Shared Utilities",
+      "description": "Cross-protocol helpers used by every wire-format adapter: FormatAdapter translates payloads between Anthropic/OpenAI/Ollama/Gemini shapes, ProtocolUtils handles Ollama streaming and MCP tool-argument extraction, and SessionIdExtractor derives per-client session IDs."
+    },
+    {
+      "id": "layer:test",
+      "name": "Test Suite",
+      "description": "JUnit 5 + Mockito unit tests mirroring the main source tree, covering every controller, service, adapter, utility, and extension-point class with mocked collaborators (no Spring context)."
+    },
+    {
+      "id": "layer:build-config",
+      "name": "Build & Project Configuration",
+      "description": "Gradle build script, wrapper binaries/launchers, PMD static-analysis ruleset, and the Understand-Anything tooling ignore file that govern how this java-library is compiled, verified (JaCoCo ≥95%), and published to Maven local."
+    },
+    {
+      "id": "layer:documentation",
+      "name": "Documentation",
+      "description": "Project-level and protocol-specific documentation: the AI-assistant development guide, public README, client-facing inbound wire-format reference, and deep-dive implementation notes for MCP/Claude Code integration and the Ollama-compatible endpoint set."
+    }
+  ]
+}

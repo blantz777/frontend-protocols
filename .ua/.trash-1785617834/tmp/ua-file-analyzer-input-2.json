@@ -1,0 +1,17 @@
+{
+  "projectRoot": "/Users/brian/git/frontend-protocols",
+  "batchFiles": [
+    {"path": "src/main/java/com/lantz/protocol/gemini/GeminiService.java", "language": "java", "sizeLines": 104, "fileCategory": "code"},
+    {"path": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java", "language": "java", "sizeLines": 102, "fileCategory": "code"},
+    {"path": "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java", "language": "java", "sizeLines": 102, "fileCategory": "code"},
+    {"path": "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java", "language": "java", "sizeLines": 92, "fileCategory": "code"},
+    {"path": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java", "language": "java", "sizeLines": 399, "fileCategory": "code"}
+  ],
+  "batchImportData": {
+    "src/main/java/com/lantz/protocol/gemini/GeminiService.java": ["src/main/java/com/lantz/protocol/interfaces/DispatchService.java", "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"],
+    "src/main/java/com/lantz/protocol/interfaces/DispatchService.java": [],
+    "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java": ["src/main/java/com/lantz/protocol/interfaces/DispatchService.java", "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"],
+    "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java": ["src/main/java/com/lantz/protocol/interfaces/DispatchService.java", "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java", "src/main/java/com/lantz/protocol/utils/FormatAdapter.java", "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java", "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"]
+  }
+}

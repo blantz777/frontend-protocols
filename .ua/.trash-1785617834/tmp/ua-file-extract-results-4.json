@@ -1,0 +1,125 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 2,
+  "filesSkipped": [
+    "build.gradle",
+    "gradlew.bat",
+    "pmd-ruleset.xml",
+    "settings.gradle"
+  ],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 2,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 2
+    }
+  },
+  "results": [
+    {
+      "path": "CLAUDE.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 94,
+      "nonEmptyLines": 72,
+      "sections": [
+        {
+          "heading": "frontend-protocols — Wire-Format Protocol Library",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Build & publish",
+          "level": 2,
+          "line": 10
+        },
+        {
+          "heading": "Dependencies",
+          "level": 2,
+          "line": 20
+        },
+        {
+          "heading": "The two seams (implement these in the consuming app)",
+          "level": 2,
+          "line": 30
+        },
+        {
+          "heading": "Wiring into a consuming app",
+          "level": 2,
+          "line": 40
+        },
+        {
+          "heading": "Source layout",
+          "level": 2,
+          "line": 58
+        },
+        {
+          "heading": "Testing approach",
+          "level": 2,
+          "line": 77
+        },
+        {
+          "heading": "Rebuilding after changes",
+          "level": 2,
+          "line": 86
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 8
+      }
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 72,
+      "nonEmptyLines": 53,
+      "sections": [
+        {
+          "heading": "frontend-protocols",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Endpoints (enabled per `wire.enable.{protocol}.controller` properties)",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "The two seams (implement in the consuming app)",
+          "level": 2,
+          "line": 23
+        },
+        {
+          "heading": "Use it",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Build",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "Dependencies",
+          "level": 2,
+          "line": 65
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "nodes": [
+    {
+      "id": "document:CLAUDE.md",
+      "type": "document",
+      "name": "CLAUDE.md",
+      "filePath": "CLAUDE.md",
+      "summary": "AI-assistant development guide covering build/publish commands, the DispatchService/LocalConfig extension seams, component-scan wiring, source layout across the anthropic/openai/ollama/gemini packages, testing approach, and the republish-before-rebuild workflow with the consuming Ai-router project.",
+      "tags": ["documentation", "entry-point", "architecture", "build-system"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Public-facing project overview describing the reusable wire-format protocol library, its enabled endpoints per protocol controller, the two consumer-implemented seams (DispatchService, LocalConfig), usage/wiring instructions, and build/coverage requirements.",
+      "tags": ["documentation", "entry-point", "overview", "api-schema"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:build.gradle",
+      "type": "config",
+      "name": "build.gradle",
+      "filePath": "build.gradle",
+      "summary": "Gradle build script configuring frontend-protocols as a java-library (group com.lantz, version 1.0.0) with Spring dependencies marked compileOnly, Jackson and mcpserver as api dependencies, Spotless formatting, PMD static analysis via pmd-ruleset.xml, a JaCoCo LINE/BRANCH >= 0.95 coverage gate wired into check, Javadoc expansion, and maven-publish to mavenLocal.",
+      "tags": ["build-system", "configuration", "dependency-management", "publishing", "test-coverage"],
+      "complexity": "moderate",
+      "languageNotes": "Uses compileOnly + testImplementation.extendsFrom compileOnly so Spring/servlet types are available for tests but excluded from the published artifact's transitive dependencies, since the consuming Spring Boot app provides them at runtime."
+    },
+    {
+      "id": "file:gradlew.bat",
+      "type": "file",
+      "name": "gradlew.bat",
+      "filePath": "gradlew.bat",
+      "summary": "Standard Gradle Wrapper launcher script for Windows that locates a JVM, sets up the classpath, and delegates to gradle-wrapper.jar to run Gradle without a local Gradle install.",
+      "tags": ["build-tooling", "script", "wrapper", "windows"],
+      "complexity": "moderate",
+      "languageNotes": "Auto-generated Gradle Wrapper boilerplate, not project-specific logic."
+    },
+    {
+      "id": "config:pmd-ruleset.xml",
+      "type": "config",
+      "name": "pmd-ruleset.xml",
+      "filePath": "pmd-ruleset.xml",
+      "summary": "PMD static-analysis ruleset enabling the bestpractices, codestyle, design, errorprone, multithreading, performance, and security Java rule categories, with a long list of per-rule exclusions (e.g. GodClass, CyclomaticComplexity, OnlyOneReturn) tuned for this codebase's conventions, plus targeted property overrides for UseUtilityClass and TooManyStaticImports.",
+      "tags": ["configuration", "static-analysis", "code-quality", "java"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:settings.gradle",
+      "type": "config",
+      "name": "settings.gradle",
+      "filePath": "settings.gradle",
+      "summary": "Minimal Gradle settings file declaring the root project name as frontend-protocols.",
+      "tags": ["configuration", "build-system", "gradle", "root-project"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:build.gradle",
+      "target": "config:pmd-ruleset.xml",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:settings.gradle",
+      "target": "config:build.gradle",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:CLAUDE.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

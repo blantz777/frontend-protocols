@@ -1,0 +1,778 @@
+{
+  "nodes": [
+    {
+      "id": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "file",
+      "name": "SharedController.java",
+      "filePath": "src/main/java/com/lantz/protocol/SharedController.java",
+      "summary": "REST controller exposing GET /v1/models; inspects request headers (anthropic-version, x-api-key) to pick the Anthropic or OpenAI model catalogue and delegates to the matching service, registering only when a wire protocol is enabled.",
+      "tags": ["api-handler", "rest-controller", "routing", "conditional-bean"],
+      "complexity": "moderate",
+      "languageNotes": "Registers via @ConditionalOnExpression rather than @ConditionalOnMissingBean, since the latter would evaluate against itself on a component-scanned bean and permanently suppress registration."
+    },
+    {
+      "id": "class:src/main/java/com/lantz/protocol/SharedController.java:SharedController",
+      "type": "class",
+      "name": "SharedController",
+      "filePath": "src/main/java/com/lantz/protocol/SharedController.java",
+      "lineRange": [32, 86],
+      "summary": "Spring @RestController that serves GET /v1/models by choosing between the injected AnthropicService and OpenAiService based on request headers.",
+      "tags": ["rest-controller", "api-handler", "routing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "type": "function",
+      "name": "listModels",
+      "filePath": "src/main/java/com/lantz/protocol/SharedController.java",
+      "lineRange": [66, 85],
+      "summary": "Handles GET /v1/models: returns the Anthropic catalogue if anthropic-version or x-api-key header is present, otherwise falls back to the OpenAI catalogue, or 404 if neither service is wired.",
+      "tags": ["api-handler", "header-based-routing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "file",
+      "name": "AnthropicService.java",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "summary": "Core service backing POST /v1/messages and /v1/messages/count_tokens; translates the Anthropic wire format to/from the shared dispatch pipeline, streams SSE responses (including tool-use echoes and specialist-response narration), and delegates to DispatchService, LocalConfig, FormatAdapter, ProtocolUtils, and SessionIdExtractor.",
+      "tags": ["service", "api-handler", "sse-streaming", "protocol-adapter", "anthropic"],
+      "complexity": "complex",
+      "languageNotes": "Uses time-windowed maps (recentToolUses, recentSpecialistResponses) to dedupe tool-use echoes and to race concurrent specialist responses via CompletableFuture — a notably advanced concurrency pattern for a wire-format adapter."
+    },
+    {
+      "id": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:AnthropicService",
+      "type": "class",
+      "name": "AnthropicService",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [34, 757],
+      "summary": "Spring @Service implementing the Anthropic /v1/messages and count_tokens endpoints, including SSE streaming, tool-use dedup, and narration/specialist response racing.",
+      "tags": ["service", "sse-streaming", "protocol-adapter", "anthropic"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "type": "function",
+      "name": "handleMessages",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [140, 274],
+      "summary": "Main handler for POST /v1/messages: extracts prompt/model/session, dedupes repeated tool-use calls, optionally streams a narration response, resolves the specialist category, races concurrent specialist responses, and returns or streams the wrapped Anthropic response.",
+      "tags": ["api-handler", "sse-streaming", "dispatch", "concurrency"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "function",
+      "name": "handleListModels",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [292, 323],
+      "summary": "Builds the Anthropic-format model list response (claude-* ids) from LocalConfig's model catalogue, including first/last id metadata.",
+      "tags": ["api-handler", "model-catalogue"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:countTokens",
+      "type": "function",
+      "name": "countTokens",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [337, 345],
+      "summary": "Handles POST /v1/messages/count_tokens with a crude character-length-based token estimate over the system prompt and messages.",
+      "tags": ["api-handler", "token-counting"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:textLength",
+      "type": "function",
+      "name": "textLength",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [354, 368],
+      "summary": "Recursively sums the text length of an Anthropic content node, handling both plain string and content-block-array shapes.",
+      "tags": ["utility", "json-parsing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamOllamaToAnthropicSse",
+      "type": "function",
+      "name": "streamOllamaToAnthropicSse",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [403, 466],
+      "summary": "Streams an Ollama completion as Anthropic-format SSE events, emitting a tool_use content block first when a slash-command tool is detected (with dedup via recentToolUses) and text deltas otherwise.",
+      "tags": ["sse-streaming", "ollama", "tool-use"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:writeAnthropicSse",
+      "type": "function",
+      "name": "writeAnthropicSse",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [470, 496],
+      "summary": "Writes a complete (non-streaming) response body out as a single Anthropic SSE event sequence (message_start, content_block, message_delta).",
+      "tags": ["sse-streaming", "serialization"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:emitToolUse",
+      "type": "function",
+      "name": "emitToolUse",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [520, 555],
+      "summary": "Emits an Anthropic tool_use content block over SSE, building the tool arguments via ProtocolUtils and resolving the MCP tool/server name via DispatchService.",
+      "tags": ["sse-streaming", "tool-use", "mcp"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamNarration",
+      "type": "function",
+      "name": "streamNarration",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [605, 639],
+      "summary": "Streams an Ollama-generated narration of a prior tool result as Anthropic SSE text deltas, used when a tool call needs a natural-language follow-up.",
+      "tags": ["sse-streaming", "narration", "ollama"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:needsNarration",
+      "type": "function",
+      "name": "needsNarration",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [641, 651],
+      "summary": "Determines whether the most recently called MCP tool is flagged as needing narration by looking it up in DispatchService's tool definitions.",
+      "tags": ["mcp", "narration", "utility"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractCalledToolName",
+      "type": "function",
+      "name": "extractCalledToolName",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [653, 670],
+      "summary": "Scans the message history for the most recent assistant tool_use block and returns the unqualified tool name.",
+      "tags": ["json-parsing", "tool-use"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:buildNarrationPrompt",
+      "type": "function",
+      "name": "buildNarrationPrompt",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [672, 702],
+      "summary": "Builds the prompt sent to the narration model, combining the original user question with heuristics about the tool result content (e.g. error vs. success phrasing).",
+      "tags": ["prompt-building", "narration"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractToolUseId",
+      "type": "function",
+      "name": "extractToolUseId",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [704, 717],
+      "summary": "Extracts the tool_use_id from the tool_result block of the last message, used to correlate incoming tool results with pending tool calls.",
+      "tags": ["json-parsing", "tool-use"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractMostRecentUserQuestion",
+      "type": "function",
+      "name": "extractMostRecentUserQuestion",
+      "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "lineRange": [719, 756],
+      "summary": "Walks the message history backward to find the most recent genuine user question, skipping tool_result-only messages and stripping slash-command syntax and system reminders.",
+      "tags": ["json-parsing", "conversation-history"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "file",
+      "name": "OpenAiService.java",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "summary": "Service backing POST /v1/chat/completions; adapts the OpenAI chat-completions wire format to the shared dispatch pipeline, supporting streaming (SSE) and non-streaming responses plus raw multimodal passthrough.",
+      "tags": ["service", "api-handler", "sse-streaming", "protocol-adapter", "openai"],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:src/main/java/com/lantz/protocol/openai/OpenAiService.java:OpenAiService",
+      "type": "class",
+      "name": "OpenAiService",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [35, 251],
+      "summary": "Spring @Service implementing the OpenAI-format /v1/chat/completions endpoint and its model list, translating between OpenAI JSON shapes and the internal dispatch pipeline.",
+      "tags": ["service", "sse-streaming", "protocol-adapter", "openai"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "type": "function",
+      "name": "handleChatCompletions",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [86, 127],
+      "summary": "Main handler for POST /v1/chat/completions: tries a raw multimodal passthrough first, otherwise extracts prompt/model/session, resolves the specialist category, and returns either a streamed SSE response or a synchronous wrapped OpenAI response.",
+      "tags": ["api-handler", "sse-streaming", "dispatch"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:extractPriorUserMessage",
+      "type": "function",
+      "name": "extractPriorUserMessage",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [129, 140],
+      "summary": "Finds the most recent user message's raw content string in an OpenAI-format messages array.",
+      "tags": ["json-parsing", "conversation-history"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "function",
+      "name": "handleListModels",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [147, 149],
+      "summary": "Returns the OpenAI-format model list built via FormatAdapter.buildModelsList from LocalConfig's catalogue.",
+      "tags": ["api-handler", "model-catalogue"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:streamOllamaToOpenAiSse",
+      "type": "function",
+      "name": "streamOllamaToOpenAiSse",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [153, 170],
+      "summary": "Streams an Ollama completion as OpenAI-format chat.completion.chunk SSE events (role chunk, text delta chunks, final chunk, [DONE] sentinel).",
+      "tags": ["sse-streaming", "ollama"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:writeOpenAiSse",
+      "type": "function",
+      "name": "writeOpenAiSse",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [174, 184],
+      "summary": "Writes a complete (non-streaming) response body out as an OpenAI SSE chunk sequence followed by the [DONE] sentinel.",
+      "tags": ["sse-streaming", "serialization"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:emitChunk",
+      "type": "function",
+      "name": "emitChunk",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [188, 217],
+      "summary": "Builds and sends a single OpenAI chat.completion.chunk SSE event with the given delta role/content and finish reason.",
+      "tags": ["sse-streaming", "serialization"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:sseEmitter",
+      "type": "function",
+      "name": "sseEmitter",
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "lineRange": [219, 231],
+      "summary": "Creates a Spring SseEmitter configured with LocalConfig's default timeout and runs the given streaming task asynchronously, completing or erroring the emitter when done.",
+      "tags": ["sse-streaming", "async"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "type": "file",
+      "name": "SharedControllerTest.java",
+      "filePath": "src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "summary": "Mockito-based unit tests for SharedController's GET /v1/models routing, verifying header-based dispatch to AnthropicService vs OpenAiService, the OpenAI fallback when Anthropic isn't wired, and the 404 case when neither service is present.",
+      "tags": ["test", "unit-test", "mockito", "controller-test"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:src/test/java/com/lantz/protocol/SharedControllerTest.java:SharedControllerTest",
+      "type": "class",
+      "name": "SharedControllerTest",
+      "filePath": "src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "lineRange": [21, 150],
+      "summary": "JUnit 5 test class for SharedController; uses reflection (via an `inject` helper) to set mocked AnthropicService/OpenAiService fields and asserts routing behavior per request header combination.",
+      "tags": ["test", "unit-test", "mockito"],
+      "complexity": "moderate",
+      "languageNotes": "Injects mocks via reflective field access (getDeclaredField/setAccessible/set) rather than a DI framework, consistent with the project's plain JUnit + Mockito testing approach (no Spring context)."
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "class:src/main/java/com/lantz/protocol/SharedController.java:SharedController",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:AnthropicService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:countTokens",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:textLength",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamOllamaToAnthropicSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:writeAnthropicSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:emitToolUse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamNarration",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:needsNarration",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractCalledToolName",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:buildNarrationPrompt",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractToolUseId",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:extractMostRecentUserQuestion",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "class:src/main/java/com/lantz/protocol/openai/OpenAiService.java:OpenAiService",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:extractPriorUserMessage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:streamOllamaToOpenAiSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:writeOpenAiSse",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:emitChunk",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:sseEmitter",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "target": "class:src/test/java/com/lantz/protocol/SharedControllerTest.java:SharedControllerTest",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "class:src/main/java/com/lantz/protocol/SharedController.java:SharedController",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "class:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:AnthropicService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:countTokens",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "class:src/main/java/com/lantz/protocol/openai/OpenAiService.java:OpenAiService",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "target": "file:src/test/java/com/lantz/protocol/SharedControllerTest.java",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "target": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/SharedController.java:listModels",
+      "target": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractModel",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapAnthropic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleMessages",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:handleListModels",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java:LocalConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:emitToolUse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:buildToolArguments",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamOllamaToAnthropicSse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java:streamNarration",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractModel",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractPrompt",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:extractConversationId",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java:extract",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/DispatchService.java:DispatchService",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleChatCompletions",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:wrapOpenAi",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:handleListModels",
+      "target": "function:src/main/java/com/lantz/protocol/utils/FormatAdapter.java:buildModelsList",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:streamOllamaToOpenAiSse",
+      "target": "function:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java:ollamaStream",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:src/main/java/com/lantz/protocol/openai/OpenAiService.java:sseEmitter",
+      "target": "class:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java:LocalConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    }
+  ]
+}

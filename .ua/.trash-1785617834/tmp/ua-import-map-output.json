@@ -1,0 +1,116 @@
+{
+  "scriptCompleted": true,
+  "stats": {
+    "filesScanned": 49,
+    "filesWithImports": 14,
+    "totalEdges": 43
+  },
+  "importMap": {
+    ".ua/.understandignore": [],
+    "CLAUDE.md": [],
+    "README.md": [],
+    "build.gradle": [],
+    "documentation/Inbound_Protocol_Guide.md": [],
+    "documentation/MCP_CLAUDE_CODE_NOTES.md": [],
+    "documentation/OLLAMA_SERVER_NOTES.md": [],
+    "gradle/wrapper/gradle-wrapper.jar": [],
+    "gradle/wrapper/gradle-wrapper.properties": [],
+    "gradlew": [],
+    "gradlew.bat": [],
+    "pmd-ruleset.xml": [],
+    "settings.gradle": [],
+    "src/main/java/com/lantz/protocol/SharedController.java": [
+      "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "src/main/java/com/lantz/protocol/openai/OpenAiService.java"
+    ],
+    "src/main/java/com/lantz/protocol/anthropic/AnthropicController.java": [],
+    "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java": [],
+    "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java": [],
+    "src/main/java/com/lantz/protocol/gemini/GeminiController.java": [],
+    "src/main/java/com/lantz/protocol/gemini/GeminiRequest.java": [],
+    "src/main/java/com/lantz/protocol/gemini/GeminiResponse.java": [],
+    "src/main/java/com/lantz/protocol/gemini/GeminiService.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/main/java/com/lantz/protocol/interfaces/DispatchService.java": [],
+    "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java": [],
+    "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java": [],
+    "src/main/java/com/lantz/protocol/ollama/OllamaController.java": [],
+    "src/main/java/com/lantz/protocol/ollama/OllamaService.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "src/main/java/com/lantz/protocol/interfaces/ProgressContext.java",
+      "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/main/java/com/lantz/protocol/openai/OpenAiController.java": [],
+    "src/main/java/com/lantz/protocol/openai/OpenAiService.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/main/java/com/lantz/protocol/utils/FormatAdapter.java": [
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+    ],
+    "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java": [
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+    ],
+    "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": [],
+    "src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java": [],
+    "src/test/java/com/lantz/protocol/SharedControllerTest.java": [
+      "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "src/main/java/com/lantz/protocol/openai/OpenAiService.java"
+    ],
+    "src/test/java/com/lantz/protocol/anthropic/AnthropicControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/gemini/GeminiServiceTest.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/test/java/com/lantz/protocol/interfaces/LocalConfigTest.java": [],
+    "src/test/java/com/lantz/protocol/interfaces/ProgressContextTest.java": [],
+    "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java": [],
+    "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java": [
+      "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
+      "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ],
+    "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java": [
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+    ],
+    "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java": [
+      "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+    ],
+    "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java": []
+  }
+}

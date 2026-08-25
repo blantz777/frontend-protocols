@@ -1,0 +1,154 @@
+{
+  "nodes": [
+    {
+      "id": "document:documentation/Inbound_Protocol_Guide.md",
+      "type": "document",
+      "name": "Inbound_Protocol_Guide.md",
+      "filePath": "documentation/Inbound_Protocol_Guide.md",
+      "summary": "Comprehensive client-facing reference for all four inbound wire formats (Anthropic, OpenAI, Ollama, Gemini) the router accepts — documents endpoints, request/response shapes, client setup snippets, the shared routing table, session-memory strategy per protocol, and a smoke-test script for all four controllers.",
+      "tags": ["documentation", "api-schema", "entry-point", "protocol-guide"],
+      "complexity": "complex",
+      "languageNotes": "Structured as one section per wire format (Anthropic/OpenAI/Ollama/Gemini) each covering endpoints, request/response shape, client examples, and special behaviours, followed by a cross-protocol routing table and session-memory comparison."
+    },
+    {
+      "id": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "type": "document",
+      "name": "MCP_CLAUDE_CODE_NOTES.md",
+      "filePath": "documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "summary": "Implementation notes on integrating Claude Code with external MCP servers, covering tools-vs-prompts mechanics, tool namespacing, duplicate parallel /v1/messages requests, slash-command tag injection/stripping, and MCP server registration — informs how the Anthropic wire format layer must handle Claude Code's MCP quirks.",
+      "tags": ["documentation", "api-schema", "mcp", "protocol-notes"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "type": "document",
+      "name": "OLLAMA_SERVER_NOTES.md",
+      "filePath": "documentation/OLLAMA_SERVER_NOTES.md",
+      "summary": "Deep-dive implementation notes for the Ollama-compatible endpoint set, documenting the client-discovery process (missing endpoints, digest-field CLI panics, content-negotiation 406s), NDJSON streaming chunk formats, async timeout tuning, and how MCP tool calls are detected and executed inline within the Ollama streaming response.",
+      "tags": ["documentation", "api-schema", "protocol-notes", "streaming"],
+      "complexity": "moderate",
+      "languageNotes": "Documents several Spring MVC content-negotiation and StreamingResponseBody pitfalls specific to serving NDJSON instead of SSE."
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/SharedController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/Inbound_Protocol_Guide.md",
+      "target": "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "target": "document:documentation/MCP_CLAUDE_CODE_NOTES.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

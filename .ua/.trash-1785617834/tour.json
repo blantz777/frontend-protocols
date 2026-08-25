@@ -1,0 +1,107 @@
+[
+  {
+    "order": 1,
+    "title": "Project Overview",
+    "description": "frontend-protocols is a reusable Spring Boot library that provides the generic chat wire-format protocol layer — Anthropic, OpenAI, Ollama, and Gemini controllers and services — extracted out of the Ai-router project so any consuming app can reuse it. README.md lays out the four protocol endpoints and introduces the two seams a consumer must implement (DispatchService, LocalConfig), while CLAUDE.md is the companion development guide covering build commands, source layout, and the republish-before-rebuild workflow with Ai-router. Start here to understand this is a library, not a runnable app — there is no traditional main() entry point, only extension seams and protocol adapters.",
+    "nodeIds": ["document:README.md", "document:CLAUDE.md"]
+  },
+  {
+    "order": 2,
+    "title": "The Two Extension Seams",
+    "description": "Every protocol adapter in this library depends only on two consumer-implemented interfaces: DispatchService (fan-in 11) routes a translated prompt to an agent, resolves specialist categories, and exposes MCP tool discovery, while LocalConfig (fan-in 13, the single most depended-upon file in the codebase) supplies the model catalogue and deployment-specific settings. Because every controller and service is wired against these interfaces rather than concrete classes, the library carries zero cluster-specific or app-specific code. Both are annotated `@ConditionalOnMissingClass`, meaning Spring only auto-registers a default when the consumer doesn't supply its own implementation — this is the architectural decision that makes the whole library reusable.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
+      "file:src/main/java/com/lantz/protocol/interfaces/LocalConfig.java"
+    ],
+    "languageLesson": "Spring's `@ConditionalOnMissingClass` lets a library ship a default bean that silently steps aside the moment the consuming application provides its own implementation of the same interface — a common pattern for building pluggable, app-agnostic libraries."
+  },
+  {
+    "order": 3,
+    "title": "ProgressContext — the Streaming Sink",
+    "description": "ProgressContext is a small but important third seam: a thread-local sink that lets long-running MCP tool calls relay per-chunk status updates back to the client on the same request thread, without threading a callback parameter through every method signature. It's the mechanism that powers the 'tool-use narration' you'll see later in AnthropicService's SSE streaming path. Keeping it thread-local (rather than a shared field) is what makes it safe under concurrent requests.",
+    "nodeIds": ["file:src/main/java/com/lantz/protocol/interfaces/ProgressContext.java"],
+    "languageLesson": "Java's `ThreadLocal` gives each request-handling thread its own isolated copy of a value — a common pattern for smuggling contextual state (like a progress callback) through deeply nested call stacks without changing every method signature."
+  },
+  {
+    "order": 4,
+    "title": "Shared Cross-Protocol Utilities",
+    "description": "Above the two seams sits a utility layer used by all four wire-format adapters. FormatAdapter (fan-in 7) translates request/response payloads between the Anthropic, OpenAI, and Ollama shapes and builds the shared models list from LocalConfig; ProtocolUtils (fan-in 7) handles Ollama's NDJSON streaming and MCP tool-argument/result extraction; SessionIdExtractor (fan-in 10) derives a consistent per-client session ID from request headers, falling back to a hashed IP-plus-hour-bucket for anonymous callers. These three classes are what keep the four protocol verticals from duplicating logic — you'll see all three referenced repeatedly once you get to the Anthropic deep-dive.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
+      "file:src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
+      "file:src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java"
+    ]
+  },
+  {
+    "order": 5,
+    "title": "SharedController — Where Both Seams Meet",
+    "description": "SharedController exposes a single endpoint, `GET /v1/models`, and is the clearest illustration of how the extension seams and utilities from Steps 2-4 combine: it inspects request headers (`anthropic-version` or `x-api-key`) to decide whether to return the Anthropic or OpenAI model catalogue, then delegates to FormatAdapter/LocalConfig to build that list. It only registers when at least one wire protocol is enabled via `@ConditionalOnExpression`, and CLAUDE.md specifically warns against adding `@ConditionalOnMissingBean` here — on a component-scanned bean that would evaluate against itself and permanently suppress registration, a bug this project already hit once.",
+    "nodeIds": ["file:src/main/java/com/lantz/protocol/SharedController.java"],
+    "languageLesson": "`@ConditionalOnExpression` evaluates a SpEL boolean against properties at startup, while `@ConditionalOnMissingBean` checks whether a bean of that type already exists — applying the latter to a bean conditioned on itself is a subtle self-referential trap that silently disables the bean."
+  },
+  {
+    "order": 6,
+    "title": "Deep Dive: the Anthropic Vertical",
+    "description": "The Anthropic package is the most fully-featured protocol vertical and the best place to see the whole pattern end-to-end: AnthropicController exposes `POST /v1/messages` and `/v1/messages/count_tokens`, delegating entirely to AnthropicService, a ~750-line class that translates the Anthropic wire format to/from the shared dispatch pipeline, streams SSE responses (including tool-use echoes and specialist-response narration via ProgressContext from Step 3), and pulls together DispatchService, LocalConfig, FormatAdapter, ProtocolUtils, and SessionIdExtractor from Steps 2 and 4. AnthropicUtils supports it by stripping Claude Code's system-reminder/command wrapper tags from prompts and extracting tool-result text and slash-command arguments — logic that exists specifically because Claude Code has quirks not present in a plain Anthropic API client.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/protocol/anthropic/AnthropicController.java",
+      "file:src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
+      "file:src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java"
+    ],
+    "languageLesson": "Server-Sent Events (SSE) streaming in Spring MVC is typically done by writing incrementally to the raw `HttpServletResponse` rather than using `SseEmitter`, since `SseEmitter`'s async lifecycle can cause silent client rejections under certain proxy/timeout configurations."
+  },
+  {
+    "order": 7,
+    "title": "The Other Three Verticals: Same Pattern, Different Format",
+    "description": "OpenAI, Ollama, and Gemini follow the exact controller-delegates-to-service pattern established in Step 6, each translating its own wire format to the same shared dispatch pipeline. OpenAiController/OpenAiService back `POST /v1/chat/completions` with both streaming and non-streaming paths plus raw multimodal passthrough; OllamaController/OllamaService implement the broadest surface (chat, generate, tags, version, ps, show) because Ollama-compatible clients probe many endpoints; GeminiService backs the `generateContent` endpoints and does a manual SSE write for its streaming variant, mirroring the technique used in Step 6. Once you've understood Anthropic in depth, these three are recognizable variations rather than new concepts.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/protocol/openai/OpenAiController.java",
+      "file:src/main/java/com/lantz/protocol/openai/OpenAiService.java",
+      "file:src/main/java/com/lantz/protocol/ollama/OllamaController.java",
+      "file:src/main/java/com/lantz/protocol/ollama/OllamaService.java",
+      "file:src/main/java/com/lantz/protocol/gemini/GeminiService.java"
+    ]
+  },
+  {
+    "order": 8,
+    "title": "Gemini's DTO-Based Translation",
+    "description": "Gemini is the one vertical that leans on dedicated wire DTOs rather than ad-hoc JSON manipulation: GeminiRequest and GeminiResponse are record-based types modeling the incoming `generateContent` payload and outgoing response shape, and GeminiAdapter is the translation layer between them and the library's internal prompt/response representation — joining multiple content parts into a flat prompt and wrapping generated text back into a GeminiResponse via a static factory method. This is a useful contrast to FormatAdapter's more generic, map-based translation in Step 4, showing two valid approaches to the same wire-adaptation problem within one codebase.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java",
+      "file:src/main/java/com/lantz/protocol/gemini/GeminiRequest.java",
+      "file:src/main/java/com/lantz/protocol/gemini/GeminiResponse.java"
+    ],
+    "languageLesson": "Java records (introduced as a stable feature in Java 16) are ideal for immutable wire DTOs like GeminiRequest/GeminiResponse — they auto-generate constructors, accessors, equals/hashCode, and toString from just the field declarations, eliminating boilerplate for simple data carriers."
+  },
+  {
+    "order": 9,
+    "title": "Protocol Documentation Deep-Dives",
+    "description": "Beyond the top-level README, three focused documents capture knowledge that doesn't belong in code comments. Inbound_Protocol_Guide.md is the comprehensive client-facing reference for all four wire formats — request/response shapes, client setup snippets, and a smoke-test script — and has the highest fan-out in the whole graph because it links out to every protocol area it documents. OLLAMA_SERVER_NOTES.md records hard-won details about Ollama client discovery quirks and NDJSON streaming formats (informing OllamaService from Step 7), while MCP_CLAUDE_CODE_NOTES.md explains the Claude Code MCP integration quirks that directly motivated AnthropicUtils's tag-stripping logic from Step 6.",
+    "nodeIds": [
+      "document:documentation/Inbound_Protocol_Guide.md",
+      "document:documentation/OLLAMA_SERVER_NOTES.md",
+      "document:documentation/MCP_CLAUDE_CODE_NOTES.md"
+    ]
+  },
+  {
+    "order": 10,
+    "title": "Testing Strategy",
+    "description": "The test suite mirrors the main source tree using plain JUnit 5 + Mockito with no Spring context — each class under test is instantiated directly with mocked collaborators. AnthropicServiceTest is the largest suite in the project, organized into `@Nested` groups covering `handleMessages`, SSE narration streaming, tool-use ID extraction, and prompt building — testing every seam wired up in Step 6 without ever starting a Spring container. SharedControllerRegistrationTest takes the opposite approach, using a Spring `ApplicationContextRunner` specifically to verify the conditional-registration behavior described in Step 5, proving the `@ConditionalOnExpression` gate works correctly where a plain unit test couldn't.",
+    "nodeIds": [
+      "file:src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
+      "file:src/test/java/com/lantz/protocol/SharedControllerRegistrationTest.java"
+    ],
+    "languageLesson": "Mockito-based unit tests instantiate the class under test directly with mocked collaborators, running fast with no framework startup cost; Spring's `ApplicationContextRunner` is reserved for the narrower cases where you specifically need to verify bean-registration/conditional logic, since it does pay the cost of bootstrapping a (minimal) application context."
+  },
+  {
+    "order": 11,
+    "title": "Build, Quality Gates, and Publishing",
+    "description": "build.gradle configures the project as a java-library (`com.lantz:frontend-protocols:1.0.0`) with Spring marked `compileOnly` (provided by the consuming app at runtime), Jackson and the mcpserver artifact as `api` dependencies (since `JsonNode`/`ToolDefinition` appear in public signatures), Spotless formatting, and a JaCoCo coverage gate enforcing LINE and BRANCH coverage ≥ 95% before `check` passes — which is exactly why Step 10's test suite is so thorough. pmd-ruleset.xml layers static analysis on top with a tuned set of rule exclusions, and gradlew is the wrapper script that lets any developer build the project without a local Gradle install. Together these close the loop: `./gradlew publishToMavenLocal` is how this library ships to the consuming Ai-router project referenced back in Step 1's CLAUDE.md.",
+    "nodeIds": [
+      "config:build.gradle",
+      "config:pmd-ruleset.xml",
+      "service:gradlew"
+    ],
+    "languageLesson": "Gradle's `compileOnly` dependency scope makes an API available at compile time without bundling it into the published artifact or exposing it transitively — the standard way for a library to depend on a framework (like Spring) that it expects the consumer to already provide, avoiding version conflicts downstream."
+  }
+]
