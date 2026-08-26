@@ -181,6 +181,50 @@ class ProtocolUtilsTest {
           protocolUtils.buildToolArguments(mapper, mcpToolProvider, "mystery_tool", "some text");
       assertEquals("some text", args.path("input").asText());
     }
+
+    @Test
+    @DisplayName("unknown tool with extra required params throws MissingToolArgumentsException")
+    void unknownToolWithExtraRequiredParamsThrows() {
+      ToolDefinition td =
+          ToolDefinition.of(
+              "add_comment_to_pending_review",
+              "desc",
+              List.of(
+                  new ToolParameter("body", "Comment body"),
+                  new ToolParameter("owner", "Repo owner"),
+                  new ToolParameter("repo", "Repo name")),
+              p -> false,
+              (args, key) -> mapper.createArrayNode());
+      when(mcpToolProvider.toolDefinitions()).thenReturn(List.of(td));
+
+      MissingToolArgumentsException ex =
+          assertThrows(
+              MissingToolArgumentsException.class,
+              () ->
+                  protocolUtils.buildToolArguments(
+                      mapper, mcpToolProvider, "add_comment_to_pending_review", "some body text"));
+      assertEquals("add_comment_to_pending_review", ex.toolName());
+      assertEquals(List.of("owner", "repo"), ex.missingParameters());
+    }
+
+    @Test
+    @DisplayName("unknown tool with extra optional params does not throw")
+    void unknownToolWithExtraOptionalParamsDoesNotThrow() {
+      ToolDefinition td =
+          ToolDefinition.of(
+              "search_things",
+              "desc",
+              List.of(
+                  new ToolParameter("query", "Search text"),
+                  new ToolParameter("limit", "Max results", true)),
+              p -> false,
+              (args, key) -> mapper.createArrayNode());
+      when(mcpToolProvider.toolDefinitions()).thenReturn(List.of(td));
+
+      ObjectNode args =
+          protocolUtils.buildToolArguments(mapper, mcpToolProvider, "search_things", "widgets");
+      assertEquals("widgets", args.path("query").asText());
+    }
   }
 
   // ── extractTextFromToolResult ─────────────────────────────────────────────

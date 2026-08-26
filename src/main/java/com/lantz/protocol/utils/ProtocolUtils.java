@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcpserver.config.McpToolProvider;
+import com.lantz.mcpserver.pojo.ToolDefinition;
+import com.lantz.mcpserver.pojo.ToolParameter;
 import com.lantz.protocol.interfaces.LocalConfig;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -220,17 +222,27 @@ public class ProtocolUtils {
       case "review_directory" -> args.put("path", extractPath(prompt));
       case "generate_with_plan" -> args.put("description", prompt);
       default -> {
-        String paramName =
+        java.util.Optional<ToolDefinition> definition =
             provider.toolDefinitions().stream()
                 .filter(t -> t.name().equalsIgnoreCase(toolName))
-                .findFirst()
-                .flatMap(
-                    td ->
-                        td.parameters().isEmpty()
-                            ? java.util.Optional.empty()
-                            : java.util.Optional.of(td.parameters().get(0).name()))
-                .orElse("input");
-        args.put(paramName, extractParamValue(paramName, prompt));
+                .findFirst();
+        java.util.List<ToolParameter> params =
+            definition.map(ToolDefinition::parameters).orElse(java.util.List.of());
+        if (params.isEmpty()) {
+          args.put("input", extractParamValue("input", prompt));
+        } else {
+          String firstParam = params.get(0).name();
+          args.put(firstParam, extractParamValue(firstParam, prompt));
+          // Only the first parameter is ever filled from free text — a tool with other
+          // *required* parameters (e.g. a GitHub tool needing owner/repo alongside body) can't
+          // be safely invoked from a single unstructured prompt. Surface what's missing instead
+          // of dispatching a call the remote tool will reject anyway.
+          java.util.List<String> stillMissing =
+              params.stream().skip(1).filter(p -> !p.optional()).map(ToolParameter::name).toList();
+          if (!stillMissing.isEmpty()) {
+            throw new MissingToolArgumentsException(toolName, stillMissing);
+          }
+        }
       }
     }
     return args;
