@@ -216,7 +216,7 @@ public class ProtocolUtils {
       ObjectMapper om, McpToolProvider provider, String toolName, String prompt) {
     ObjectNode args = om.createObjectNode();
     switch (toolName) {
-      case "generate_image" -> args.put("prompt", prompt);
+      case "generate_image" -> buildImageToolArguments(args, prompt);
       case "deep_code_review" -> args.put("code", extractCodeBlock(prompt));
       case "review_file" -> args.put("path", extractPath(prompt));
       case "review_directory" -> args.put("path", extractPath(prompt));
@@ -246,6 +246,58 @@ public class ProtocolUtils {
       }
     }
     return args;
+  }
+
+  /**
+   * Marker prefix an OpenAI-compatible service (which has no real LLM deciding tool arguments) can
+   * prepend to a prompt to force-route a detected "edit the previous image" follow-up straight to
+   * {@code generate_image} with the derived source URL, bypassing this class's generic
+   * first-parameter extraction. Mirrors the identical constant in Ai-router's {@code
+   * GenerateImageTool} — kept in sync manually since the two live in different published artifacts.
+   */
+  private static final Pattern EDIT_IMAGE_MARKER =
+      Pattern.compile("^\\[\\[EDIT_IMAGE_URL:(\\S+)]]\\s*(.*)$", Pattern.DOTALL);
+
+  private static final Pattern RAW_IMAGE_URL = Pattern.compile("https?://\\S+");
+
+  /**
+   * Builds {@code generate_image} arguments, recognizing two ways an existing image can be threaded
+   * through the single-string prompt pipeline:
+   *
+   * <ul>
+   *   <li>An {@link #EDIT_IMAGE_MARKER}-prefixed prompt (added by {@code OpenAiService} when it
+   *       detects a "that image, but instead..." follow-up) — the URL becomes {@code
+   *       edit_image_url} and the remaining text becomes the edit instruction.
+   *   <li>A bare {@code http(s)://} URL appearing anywhere in the prompt (the user pasting a link
+   *       themselves) — it becomes {@code reference_image_url} and is stripped from the descriptive
+   *       prompt text.
+   * </ul>
+   *
+   * Neither case matching falls back to the previous behavior: the whole prompt as-is.
+   */
+  private void buildImageToolArguments(final ObjectNode args, final String prompt) {
+    final Matcher editMatcher = EDIT_IMAGE_MARKER.matcher(prompt);
+    if (editMatcher.matches()) {
+      args.put("edit_image_url", editMatcher.group(1));
+      args.put("prompt", editMatcher.group(2).strip());
+      return;
+    }
+    final Matcher urlMatcher = RAW_IMAGE_URL.matcher(prompt);
+    if (urlMatcher.find()) {
+      final String rawUrl = urlMatcher.group();
+      // Trailing punctuation (sentence-ending period, closing quote/paren) is very likely part of
+      // the surrounding sentence, not the URL itself.
+      final String url = rawUrl.replaceAll("[.,!?)\\]}\"']+$", "");
+      final String remaining =
+          (prompt.substring(0, urlMatcher.start())
+                  + prompt.substring(urlMatcher.start() + url.length()))
+              .replaceAll("\\s{2,}", " ")
+              .strip();
+      args.put("reference_image_url", url);
+      args.put("prompt", remaining.isEmpty() ? prompt : remaining);
+      return;
+    }
+    args.put("prompt", prompt);
   }
 
   /**

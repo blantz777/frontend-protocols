@@ -13,6 +13,8 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -99,11 +101,22 @@ public class OpenAiService {
     String sessionId = sessionIdExtractor.extract(req, convId, apiKey);
     boolean stream = body.path("stream").asBoolean(false);
 
-    // Context-aware tool detection: if the bare prompt has no tool keywords, scan backward
-    // through the message history to find a prior user turn that does. The current prompt
-    // goes first so extractLocation() reads the right (newest) city from line 1.
+    // "That previous image, but instead..." follow-ups: Spock (and any other OpenAI-compatible
+    // client) has no real LLM deciding tool arguments, but it does resend the full conversation
+    // on every turn — so the prior "![Generated image](url)" reply is sitting right there in
+    // `body`, just never read before now. When the current prompt refers back to an existing
+    // image AND one was actually produced earlier in this conversation, force-route straight to
+    // generate_image with the derived source URL via ProtocolUtils' edit marker, rather than
+    // falling through to ordinary keyword tool-detection (which an edit-only phrasing like "make
+    // the sky darker instead" likely wouldn't match anyway).
     String dispatchPrompt = prompt;
-    if (dispatch.findMcpTool(prompt) == null) {
+    String editImageUrl = detectPreviousImageEditUrl(body, prompt);
+    if (editImageUrl != null) {
+      dispatchPrompt = "[[EDIT_IMAGE_URL:" + editImageUrl + "]] " + prompt;
+    } else if (dispatch.findMcpTool(prompt) == null) {
+      // Context-aware tool detection: if the bare prompt has no tool keywords, scan backward
+      // through the message history to find a prior user turn that does. The current prompt
+      // goes first so extractLocation() reads the right (newest) city from line 1.
       String prior = extractPriorUserMessage(body);
       if (prior != null && dispatch.findMcpTool(prior + "\n" + prompt) != null) {
         dispatchPrompt = prior + "\n" + prompt;
@@ -124,6 +137,42 @@ public class OpenAiService {
 
     return ResponseEntity.ok(
         adapter.wrapOpenAi(dispatch.dispatch(effectivePrompt, model, sessionId), model));
+  }
+
+  /**
+   * A demonstrative reference to an existing image — "that image", "the previous one", etc. —
+   * deliberately narrow (requires both a demonstrative/ordinal word AND an image-ish noun) so an
+   * unrelated fresh request phrased with "instead" or "change" doesn't false-positive into edit
+   * mode just because some earlier image happens to exist in the conversation.
+   */
+  private static final Pattern IMAGE_REFERENCE_PHRASE =
+      Pattern.compile(
+          "\\b(that|this|the|previous|last)\\s+(image|picture|one)\\b", Pattern.CASE_INSENSITIVE);
+
+  /** Matches the inline image Markdown ClusterService emits for a generate_image tool result. */
+  private static final Pattern GENERATED_IMAGE_MARKDOWN =
+      Pattern.compile("!\\[Generated image]\\((\\S+)\\)");
+
+  /**
+   * Returns the URL of the most recently generated image in this conversation if the current prompt
+   * looks like a follow-up edit request referring to it, or {@code null} otherwise.
+   *
+   * @param body the full request body (its {@code messages} array is scanned)
+   * @param prompt the current turn's prompt
+   * @return the prior image's URL, or {@code null} if there's no referring phrase or no prior
+   *     generated image to find
+   */
+  private String detectPreviousImageEditUrl(JsonNode body, String prompt) {
+    if (!IMAGE_REFERENCE_PHRASE.matcher(prompt).find()) return null;
+    JsonNode messages = body.path("messages");
+    if (!messages.isArray()) return null;
+    for (int i = messages.size() - 1; i >= 0; i--) {
+      JsonNode msg = messages.get(i);
+      if (!"assistant".equals(msg.path("role").asText(""))) continue;
+      Matcher m = GENERATED_IMAGE_MARKDOWN.matcher(msg.path("content").asText(""));
+      if (m.find()) return m.group(1);
+    }
+    return null;
   }
 
   private String extractPriorUserMessage(JsonNode body) {

@@ -396,4 +396,175 @@ class OpenAiServiceTest {
       assertInstanceOf(ResponseEntity.class, result);
     }
   }
+
+  @Nested
+  @DisplayName("previous-image edit follow-up detection")
+  class PreviousImageEditDetection {
+
+    @Test
+    @DisplayName("detects a previous-image edit follow-up and force-routes with the edit marker")
+    void detectsPreviousImageEditFollowUp() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "draw a cat");
+      messages
+          .addObject()
+          .put("role", "assistant")
+          .put(
+              "content",
+              "![Generated image](http://host/images/a.png)\n\nDownload: http://host/images/a.png");
+      messages
+          .addObject()
+          .put("role", "user")
+          .put("content", "that image is close, but instead make it blue");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("that image is close, but instead make it blue");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-edit");
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      String expectedPrompt =
+          "[[EDIT_IMAGE_URL:http://host/images/a.png]] that image is close, but instead make it"
+              + " blue";
+      when(dispatch.dispatch(expectedPrompt, "auto", "sess-edit")).thenReturn("edited");
+      when(adapter.wrapOpenAi("edited", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(ResponseEntity.class, result);
+      verify(dispatch).dispatch(expectedPrompt, "auto", "sess-edit");
+      verify(dispatch, never()).findMcpTool(any());
+    }
+
+    @Test
+    @DisplayName(
+        "referring phrase without any prior generated image falls through to normal dispatch")
+    void referringPhraseWithoutPriorImageFallsThrough() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "assistant").put("content", "Sure, what would you like?");
+      messages.addObject().put("role", "user").put("content", "that image, but bigger");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("that image, but bigger");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-nofollow");
+      when(dispatch.findMcpTool("that image, but bigger")).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      when(dispatch.dispatch("that image, but bigger", "auto", "sess-nofollow")).thenReturn("ok");
+      when(adapter.wrapOpenAi("ok", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(ResponseEntity.class, result);
+      verify(dispatch).dispatch("that image, but bigger", "auto", "sess-nofollow");
+    }
+
+    @Test
+    @DisplayName(
+        "prior generated image exists but prompt has no referring phrase — no marker injected")
+    void priorImageWithoutReferringPhraseIsIgnored() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages
+          .addObject()
+          .put("role", "assistant")
+          .put(
+              "content",
+              "![Generated image](http://host/images/a.png)\n\nDownload: http://host/images/a.png");
+      messages.addObject().put("role", "user").put("content", "draw a dog now");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("draw a dog now");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-fresh");
+      when(dispatch.findMcpTool("draw a dog now")).thenReturn("generate_image");
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      when(dispatch.dispatch("draw a dog now", "auto", "sess-fresh"))
+          .thenReturn("new image result");
+      when(adapter.wrapOpenAi("new image result", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(ResponseEntity.class, result);
+      verify(dispatch).dispatch("draw a dog now", "auto", "sess-fresh");
+    }
+
+    @Test
+    @DisplayName("uses the most recent prior generated image when multiple exist")
+    void usesMostRecentPriorImage() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages
+          .addObject()
+          .put("role", "assistant")
+          .put(
+              "content",
+              "![Generated image](http://host/images/old.png)\n\nDownload:"
+                  + " http://host/images/old.png");
+      messages.addObject().put("role", "user").put("content", "make it green");
+      messages
+          .addObject()
+          .put("role", "assistant")
+          .put(
+              "content",
+              "![Generated image](http://host/images/new.png)\n\nDownload:"
+                  + " http://host/images/new.png");
+      messages.addObject().put("role", "user").put("content", "that image, but with a hat");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("that image, but with a hat");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-multi");
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      String expectedPrompt =
+          "[[EDIT_IMAGE_URL:http://host/images/new.png]] that image, but with a hat";
+      when(dispatch.dispatch(expectedPrompt, "auto", "sess-multi")).thenReturn("edited");
+      when(adapter.wrapOpenAi("edited", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(ResponseEntity.class, result);
+      verify(dispatch).dispatch(expectedPrompt, "auto", "sess-multi");
+    }
+
+    @Test
+    @DisplayName("referring phrase with no messages array at all does not throw and falls through")
+    void referringPhraseNoMessagesArray() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      // no "messages" field at all
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("that image, please");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-nomsgs");
+      when(dispatch.findMcpTool("that image, please")).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
+      when(dispatch.dispatch("that image, please", "auto", "sess-nomsgs")).thenReturn("ok");
+      when(adapter.wrapOpenAi("ok", "auto"))
+          .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(ResponseEntity.class, result);
+    }
+  }
 }

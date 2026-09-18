@@ -72,6 +72,75 @@ class ProtocolUtilsTest {
     }
 
     @Test
+    @DisplayName("generate_image: edit marker is parsed into edit_image_url + stripped prompt")
+    void generateImageEditMarker() {
+      ObjectNode args =
+          protocolUtils.buildToolArguments(
+              mapper,
+              mcpToolProvider,
+              "generate_image",
+              "[[EDIT_IMAGE_URL:http://host/images/a.png]] make the sky darker");
+      assertAll(
+          () -> assertEquals("http://host/images/a.png", args.path("edit_image_url").asText()),
+          () -> assertEquals("make the sky darker", args.path("prompt").asText()),
+          () -> assertTrue(args.path("reference_image_url").isMissingNode()));
+    }
+
+    @Test
+    @DisplayName(
+        "generate_image: a bare URL in the prompt becomes reference_image_url and is stripped")
+    void generateImageReferenceUrl() {
+      ObjectNode args =
+          protocolUtils.buildToolArguments(
+              mapper,
+              mcpToolProvider,
+              "generate_image",
+              "using this link http://example.com/cat.png make something similar but with a hat");
+      assertAll(
+          () ->
+              assertEquals("http://example.com/cat.png", args.path("reference_image_url").asText()),
+          () ->
+              assertEquals(
+                  "using this link make something similar but with a hat",
+                  args.path("prompt").asText()),
+          () -> assertTrue(args.path("edit_image_url").isMissingNode()));
+    }
+
+    @Test
+    @DisplayName("generate_image: trailing sentence punctuation is not treated as part of the URL")
+    void generateImageReferenceUrlTrimsTrailingPunctuation() {
+      ObjectNode args =
+          protocolUtils.buildToolArguments(
+              mapper,
+              mcpToolProvider,
+              "generate_image",
+              "reference: http://example.com/cat.png. Make it bigger.");
+      assertEquals("http://example.com/cat.png", args.path("reference_image_url").asText());
+    }
+
+    @Test
+    @DisplayName("generate_image: only the first URL is extracted when the prompt contains several")
+    void generateImageReferenceUrlOnlyFirst() {
+      ObjectNode args =
+          protocolUtils.buildToolArguments(
+              mapper,
+              mcpToolProvider,
+              "generate_image",
+              "like http://example.com/a.png not http://example.com/b.png");
+      assertEquals("http://example.com/a.png", args.path("reference_image_url").asText());
+    }
+
+    @Test
+    @DisplayName(
+        "generate_image: falls back to the whole prompt if stripping the URL leaves nothing")
+    void generateImageReferenceUrlOnlyContent() {
+      ObjectNode args =
+          protocolUtils.buildToolArguments(
+              mapper, mcpToolProvider, "generate_image", "http://example.com/cat.png");
+      assertEquals("http://example.com/cat.png", args.path("prompt").asText());
+    }
+
+    @Test
     @DisplayName("deep_code_review extracts code block from fenced markdown")
     void deepCodeReviewFenced() {
       String prompt = "Review this:\n```java\nint x = 1;\n```";
