@@ -17,10 +17,15 @@ public class MissingToolArgumentsException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
+  /** The MCP tool name that could not be fully populated. */
   private final String toolName;
+
+  /** Required parameter names, beyond the first, with no extracted value. */
   private final List<String> missingParameters;
 
   /**
+   * Creates an exception describing which tool and parameters could not be extracted.
+   *
    * @param toolName the MCP tool name that could not be fully populated
    * @param missingParameters required parameter names, beyond the first, with no extracted value
    */
