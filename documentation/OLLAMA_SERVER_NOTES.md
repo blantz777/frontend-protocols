@@ -10,8 +10,8 @@ the cluster router instead of a real Ollama instance.
 
 | Client | Setting | Value |
 |---|---|---|
-| Ollama CLI | `OLLAMA_HOST` | `10.0.1.251:8080` |
-| OpenWebUI | Ollama Base URL | `http://10.0.1.251:8080` |
+| Ollama CLI | `OLLAMA_HOST` | `defiant.blantz.net:8080` |
+| OpenWebUI | Ollama Base URL | `http://defiant.blantz.net:8080` |
 
 ### Why the base URL has no `/ollama` suffix
 
@@ -58,7 +58,7 @@ CLI, and watching Spring's `DispatcherServlet` debug log for `404 NOT_FOUND` or
 
 ### 1. `GET /api/version` — initial hang
 
-The first symptom was `OLLAMA_HOST=10.0.1.251:8080 ollama list` hanging indefinitely.
+The first symptom was `OLLAMA_HOST=defiant.blantz.net:8080 ollama list` hanging indefinitely.
 The CLI calls `GET /api/version` before making any other request to verify it is
 talking to an Ollama server.  Missing this endpoint caused the CLI to block waiting
 for a response.
@@ -209,7 +209,7 @@ the image and invents a description.  The URL is instead streamed directly:
 
 ```
 Image generated successfully.
-View it at: http://10.0.1.251:8080/images/generated_<uuid>.png
+View it at: http://defiant.blantz.net:8080/images/generated_<uuid>.png
 ```
 
 For all other tools (weather, code review, etc.) the result text is passed to

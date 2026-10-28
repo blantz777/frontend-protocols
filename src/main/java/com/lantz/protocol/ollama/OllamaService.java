@@ -14,7 +14,9 @@ import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -275,68 +277,29 @@ public class OllamaService {
 
     // Streaming: NDJSON — each chunk is
     // {"message":{"role":"assistant","content":"..."},"done":false}
-    // Check if the model maps to a specialist agent (rag, plan, code, review).
-    // If so, run synchronously and wrap as NDJSON — same pattern as AnthropicService.
+    // Specialist aliases (rag, plan, code, review, ...) run synchronously and are wrapped as a
+    // single NDJSON chunk — same pattern as AnthropicService.
     String specialistCategory = clusterService.resolveSpecialistCategory(model);
     if (specialistCategory != null) {
-      return (StreamingResponseBody)
-          out -> {
-            String response = clusterService.routeByCategory(specialistCategory, sessionId, prompt);
-            ObjectNode msg =
-                mapper.createObjectNode().put("role", "assistant").put("content", response);
-            ObjectNode chunk =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", false);
-            chunk.set("message", msg);
-            out.write((mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
-            ObjectNode doneMsg =
-                mapper.createObjectNode().put("role", "assistant").put("content", "");
-            ObjectNode done =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", true)
-                    .put("done_reason", "stop");
-            done.set("message", doneMsg);
-            out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-            out.flush();
-          };
+      return singleChunkResponse(
+          model, () -> clusterService.routeByCategory(specialistCategory, sessionId, prompt));
     }
 
-    // If no specialist matched and a fallback category is configured, route there.
-    if (ollamaFallbackCategory != null && !ollamaFallbackCategory.isBlank()) {
-      final String fallback = ollamaFallbackCategory;
-      return (StreamingResponseBody)
-          out -> {
-            String response = clusterService.routeByCategory(fallback, sessionId, prompt);
-            ObjectNode msg =
-                mapper.createObjectNode().put("role", "assistant").put("content", response);
-            ObjectNode chunk =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", false);
-            chunk.set("message", msg);
-            out.write((mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
-            ObjectNode doneMsg =
-                mapper.createObjectNode().put("role", "assistant").put("content", "");
-            ObjectNode done =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", true)
-                    .put("done_reason", "stop");
-            done.set("message", doneMsg);
-            out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-            out.flush();
-          };
+    // fast / auto / a model on the fast node: stream it live (below). A known model on another
+    // node goes through normal dispatch. Only an unrecognised model — a client that can't choose
+    // one, e.g. Reins — gets the configured fallback category.
+    Optional<String> fastModel = clusterService.fastStreamModel(model);
+    if (fastModel.isEmpty() && clusterService.isKnownModel(model)) {
+      return singleChunkResponse(model, () -> dispatch.dispatch(prompt, model, sessionId));
     }
+    if (fastModel.isEmpty()
+        && ollamaFallbackCategory != null
+        && !ollamaFallbackCategory.isBlank()) {
+      final String fallback = ollamaFallbackCategory;
+      return singleChunkResponse(
+          model, () -> clusterService.routeByCategory(fallback, sessionId, prompt));
+    }
+    final String streamModel = fastModel.orElse(model);
 
     // Pass the full messages array so the model retains conversation history.
     res.setContentType("application/x-ndjson");
@@ -345,7 +308,7 @@ public class OllamaService {
           try {
             protocolUtils.ollamaStream(
                 messages,
-                model,
+                streamModel,
                 (text, done) -> {
                   if (!done && !text.isEmpty()) {
                     ObjectNode message =
@@ -378,6 +341,40 @@ public class OllamaService {
           out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
           out.flush();
         };
+  }
+
+  /**
+   * Runs {@code responder} on the response thread and writes its result as one NDJSON content chunk
+   * followed by the {@code done} marker — used for routes that answer synchronously.
+   *
+   * @param model the model name echoed back in each NDJSON line
+   * @param responder produces the complete response text
+   * @return a streaming body writing the two NDJSON lines
+   */
+  private StreamingResponseBody singleChunkResponse(String model, Supplier<String> responder) {
+    return out -> {
+      String response = responder.get();
+      ObjectNode msg = mapper.createObjectNode().put("role", "assistant").put("content", response);
+      ObjectNode chunk =
+          mapper
+              .createObjectNode()
+              .put("model", model)
+              .put("created_at", Instant.now().toString())
+              .put("done", false);
+      chunk.set("message", msg);
+      out.write((mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
+      ObjectNode doneMsg = mapper.createObjectNode().put("role", "assistant").put("content", "");
+      ObjectNode done =
+          mapper
+              .createObjectNode()
+              .put("model", model)
+              .put("created_at", Instant.now().toString())
+              .put("done", true)
+              .put("done_reason", "stop");
+      done.set("message", doneMsg);
+      out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
+      out.flush();
+    };
   }
 
   /**

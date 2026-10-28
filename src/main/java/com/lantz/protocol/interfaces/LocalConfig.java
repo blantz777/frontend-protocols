@@ -61,7 +61,7 @@ public interface LocalConfig {
   String getSystemMessage();
 
   /**
-   * Base URL of the default (fast) Ollama node, e.g. {@code "http://10.0.1.251:11434"}.
+   * Base URL of the default (fast) Ollama node, e.g. {@code "http://defiant.blantz.net:11434"}.
    *
    * @return the base URL string
    */

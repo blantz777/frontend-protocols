@@ -610,6 +610,16 @@ class ProtocolUtilsTest {
     }
 
     @Test
+    @DisplayName("request disables thinking so reasoning never delays the first token")
+    void requestDisablesThinking() throws Exception {
+      stubOk();
+      protocolUtils.ollamaStream(userMessages(2), "override-model", (t, d) -> {});
+      com.github.tomakehurst.wiremock.client.WireMock.verify(
+          postRequestedFor(urlEqualTo("/api/chat"))
+              .withRequestBody(matchingJsonPath("$.think", equalTo("false"))));
+    }
+
+    @Test
     @DisplayName("blank modelOverride falls back to default model name")
     void blankOverrideFallsBack() throws Exception {
       stubOk();

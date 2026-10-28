@@ -161,6 +161,9 @@ public class ProtocolUtils {
     body.put("model", model);
     body.set("messages", finalMessages);
     body.put("stream", true);
+    // Fast path: never let a thinking-capable model (e.g. qwen3.5) spend the token budget on
+    // reasoning before the first visible token. Ignored by models without thinking support.
+    body.put("think", false);
     body.putObject("options").put("num_ctx", ollamaNumCtx).put("num_predict", 2048);
 
     long start = System.currentTimeMillis();

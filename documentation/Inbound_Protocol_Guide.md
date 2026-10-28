@@ -13,7 +13,7 @@ the same agent pool, session memory, and MCP tooling.
 | Ollama | `OllamaController` | `/api/chat` | OpenWebUI, Ollama CLI |
 | Gemini | `GeminiController` | `/v1beta/models/{model}:generateContent` | Gemini CLI, Antigravity CLI |
 
-Router address on the LAN: **`http://10.0.1.251:8080`**
+Router address on the LAN: **`http://defiant.blantz.net:8080`**
 
 Each controller is enabled independently via `application.properties`:
 
@@ -100,7 +100,7 @@ The router approximates at **~4 characters per token** over the `system` prompt 
 real tokenizer — adequate for client-side context tracking.
 
 ```bash
-curl -s http://10.0.1.251:8080/v1/messages/count_tokens \
+curl -s http://defiant.blantz.net:8080/v1/messages/count_tokens \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -H "anthropic-version: 2023-06-01" \
@@ -126,7 +126,7 @@ prefix before routing (unless the stem names a real Anthropic family — sonnet/
 **Claude Code** (primary consumer):
 
 ```bash
-export ANTHROPIC_BASE_URL=http://10.0.1.251:8080
+export ANTHROPIC_BASE_URL=http://defiant.blantz.net:8080
 export ANTHROPIC_API_KEY=local
 export ANTHROPIC_MODEL=claude-sonnet-4-6   # any claude-* string routes to FastAgent
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
@@ -139,7 +139,7 @@ claude                                      # start Claude Code pointed at the r
 import anthropic
 
 client = anthropic.Anthropic(
-    base_url="http://10.0.1.251:8080",
+    base_url="http://defiant.blantz.net:8080",
     api_key="local",
 )
 message = client.messages.create(
@@ -154,7 +154,7 @@ print(message.content[0].text)
 
 ```bash
 # Non-streaming
-curl -s http://10.0.1.251:8080/v1/messages \
+curl -s http://defiant.blantz.net:8080/v1/messages \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -165,7 +165,7 @@ curl -s http://10.0.1.251:8080/v1/messages \
   }' | jq '.content[0].text'
 
 # Streaming (SSE)
-curl -s http://10.0.1.251:8080/v1/messages \
+curl -s http://defiant.blantz.net:8080/v1/messages \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -240,7 +240,7 @@ Use `"stream": true` for SSE. The `model` field accepts any value from the routi
     "title": "Private Cluster",
     "provider": "openai",
     "model": "auto",
-    "apiBase": "http://10.0.1.251:8080/v1",
+    "apiBase": "http://defiant.blantz.net:8080/v1",
     "apiKey": "local"
   }]
 }
@@ -252,7 +252,7 @@ Use `"stream": true` for SSE. The `model` field accepts any value from the routi
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="http://10.0.1.251:8080/v1",
+    base_url="http://defiant.blantz.net:8080/v1",
     api_key="local",
 )
 response = client.chat.completions.create(
@@ -268,7 +268,7 @@ print(response.choices[0].message.content)
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-  baseURL: 'http://10.0.1.251:8080/v1',
+  baseURL: 'http://defiant.blantz.net:8080/v1',
   apiKey: 'local',
   dangerouslyAllowBrowser: true,
 });
@@ -285,7 +285,7 @@ console.log(response.choices[0].message.content);
 
 ```bash
 # Non-streaming
-curl -s http://10.0.1.251:8080/v1/chat/completions \
+curl -s http://defiant.blantz.net:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -295,7 +295,7 @@ curl -s http://10.0.1.251:8080/v1/chat/completions \
   }' | jq '.choices[0].message.content'
 
 # Streaming (SSE)
-curl -s http://10.0.1.251:8080/v1/chat/completions \
+curl -s http://defiant.blantz.net:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -305,7 +305,7 @@ curl -s http://10.0.1.251:8080/v1/chat/completions \
   }'
 
 # Specialist routing — send directly to CoderAgent
-curl -s http://10.0.1.251:8080/v1/chat/completions \
+curl -s http://defiant.blantz.net:8080/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -315,7 +315,7 @@ curl -s http://10.0.1.251:8080/v1/chat/completions \
   }' | jq '.choices[0].message.content'
 
 # List available models
-curl -s http://10.0.1.251:8080/v1/models | jq '.data[].id'
+curl -s http://defiant.blantz.net:8080/v1/models | jq '.data[].id'
 ```
 
 ### 2.5 Special behaviours
@@ -375,7 +375,7 @@ until the final chunk where `"done": true`.
 **Ollama CLI** — the Go URL resolver strips path prefixes, so point at the bare host:
 
 ```bash
-export OLLAMA_HOST=10.0.1.251:8080
+export OLLAMA_HOST=defiant.blantz.net:8080
 
 ollama list                         # calls GET /api/tags
 ollama run auto                     # general chat via FastAgent
@@ -388,7 +388,7 @@ echo "Write a Java sort" | ollama run coder   # single-shot pipe
 **OpenWebUI** (Admin Panel → Settings → Connections):
 
 ```
-Ollama Base URL: http://10.0.1.251:8080
+Ollama Base URL: http://defiant.blantz.net:8080
 ```
 
 Set the default model to `auto` in the model selector. All other models in the routing
@@ -399,7 +399,7 @@ table are automatically visible via `/api/tags`.
 ```python
 import ollama
 
-client = ollama.Client(host='http://10.0.1.251:8080')
+client = ollama.Client(host='http://defiant.blantz.net:8080')
 response = client.chat(
     model='auto',
     messages=[{'role': 'user', 'content': 'What is 2 + 2?'}],
@@ -411,7 +411,7 @@ print(response['message']['content'])
 
 ```bash
 # Non-streaming
-curl -s http://10.0.1.251:8080/api/chat \
+curl -s http://defiant.blantz.net:8080/api/chat \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto",
@@ -420,7 +420,7 @@ curl -s http://10.0.1.251:8080/api/chat \
   }' | jq '.message.content'
 
 # Streaming (NDJSON)
-curl -s http://10.0.1.251:8080/api/chat \
+curl -s http://defiant.blantz.net:8080/api/chat \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto",
@@ -429,10 +429,10 @@ curl -s http://10.0.1.251:8080/api/chat \
   }'
 
 # Model list
-curl -s http://10.0.1.251:8080/api/tags | jq '.models[].name'
+curl -s http://defiant.blantz.net:8080/api/tags | jq '.models[].name'
 
 # Version check
-curl -s http://10.0.1.251:8080/api/version | jq .
+curl -s http://defiant.blantz.net:8080/api/version | jq .
 ```
 
 ### 3.5 Special behaviours
@@ -503,7 +503,7 @@ Key differences from OpenAI/Anthropic:
 ```bash
 npm install -g @google/gemini-cli     # install once
 
-export GOOGLE_GEMINI_BASE_URL=http://10.0.1.251:8080
+export GOOGLE_GEMINI_BASE_URL=http://defiant.blantz.net:8080
 export GEMINI_API_KEY=local           # router ignores key validation on the LAN
 gemini                                # interactive REPL — defaults to gemini-2.0-flash → FastAgent
 gemini -m coder                       # route to CoderAgent
@@ -514,7 +514,7 @@ echo "What is 2+2?" | gemini         # single-shot pipe
 **Antigravity CLI** (Gemini CLI successor for free-tier Google accounts; same wire format):
 
 ```bash
-export GOOGLE_GEMINI_BASE_URL=http://10.0.1.251:8080
+export GOOGLE_GEMINI_BASE_URL=http://defiant.blantz.net:8080
 export GEMINI_API_KEY=local
 antigravity                           # GeminiController handles it identically
 ```
@@ -526,7 +526,7 @@ import google.generativeai as genai
 
 genai.configure(
     api_key="local",
-    client_options={"api_endpoint": "http://10.0.1.251:8080"},
+    client_options={"api_endpoint": "http://defiant.blantz.net:8080"},
 )
 model = genai.GenerativeModel("gemini-2.0-flash")
 response = model.generate_content("What is 2 + 2?")
@@ -537,7 +537,7 @@ print(response.text)
 
 ```bash
 # Synchronous — gemini-2.0-flash routes to FastAgent
-curl -s http://10.0.1.251:8080/v1beta/models/gemini-2.0-flash:generateContent \
+curl -s http://defiant.blantz.net:8080/v1beta/models/gemini-2.0-flash:generateContent \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -545,7 +545,7 @@ curl -s http://10.0.1.251:8080/v1beta/models/gemini-2.0-flash:generateContent \
   }' | jq '.candidates[0].content.parts[0].text'
 
 # Route to a specialist agent by model name
-curl -s http://10.0.1.251:8080/v1beta/models/coder:generateContent \
+curl -s http://defiant.blantz.net:8080/v1beta/models/coder:generateContent \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -553,7 +553,7 @@ curl -s http://10.0.1.251:8080/v1beta/models/coder:generateContent \
   }' | jq '.candidates[0].content.parts[0].text'
 
 # Streaming endpoint (returns single buffered JSON in Phase 1)
-curl -s "http://10.0.1.251:8080/v1beta/models/gemini-2.0-flash:streamGenerateContent" \
+curl -s "http://defiant.blantz.net:8080/v1beta/models/gemini-2.0-flash:streamGenerateContent" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -561,7 +561,7 @@ curl -s "http://10.0.1.251:8080/v1beta/models/gemini-2.0-flash:streamGenerateCon
   }' | jq '.candidates[0].content.parts[0].text'
 
 # Multi-turn conversation
-curl -s http://10.0.1.251:8080/v1beta/models/gemini-2.0-flash:generateContent \
+curl -s http://defiant.blantz.net:8080/v1beta/models/gemini-2.0-flash:generateContent \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
   -d '{
@@ -592,12 +592,12 @@ URL path for Gemini) selects the agent:
 
 | Model name | Agent | Node |
 |---|---|---|
-| `auto`, `fast`, `qwen2.5:7b`, `llama3.2:8b`, any `claude-*` | FastAgent | M4 Mini — qwen2.5:7b |
+| `auto`, `fast`, `qwen2.5:7b`, `llama3.2:8b`, any `claude-*` | FastAgent | M1 Ultra 128GB — qwen3.5:4b |
 | `planner`, `llama3:70b` | PlannerAgent | Mac Pro — llama3:70b |
 | `coder`, `qwen2.5-coder:32b` | CoderAgent | 2018 Mac Mini — qwen2.5-coder:32b |
 | `review`, `critic`, `mistral:7b`, `deepseek-coder:6.7b` | Critics (parallel) | Intel Minis |
-| `rag`, `documents` | RagAgent | M4 Mini — qwen2.5:7b + Qdrant |
-| `gemini-2.0-flash`, `gemini-2.5-pro` (unrecognised names) | FastAgent (default) | M4 Mini |
+| `rag`, `documents` | RagAgent | M1 Ultra 128GB — qwen3.5:4b + Qdrant |
+| `gemini-2.0-flash`, `gemini-2.5-pro` (unrecognised names) | FastAgent (default) | M1 Ultra 128GB |
 
 Any model name not matched by the specialist table falls through to `FastAgent`.
 
@@ -627,7 +627,7 @@ X-Session-Id: my-custom-session-id
 Run these four requests in sequence to confirm all controllers are alive after a deployment:
 
 ```bash
-ROUTER=http://10.0.1.251:8080
+ROUTER=http://defiant.blantz.net:8080
 Q='What is 2 + 2? Reply with only the number.'
 
 echo "--- Anthropic ---"
@@ -658,5 +658,5 @@ curl -s "$ROUTER/v1beta/models/gemini-2.0-flash:generateContent" \
 All four should return `4`. Check the router log if any request fails:
 
 ```bash
-ssh brian@10.0.1.251 'tail -50 ~/nohup.out'
+ssh brian@defiant.blantz.net 'tail -50 ~/nohup.out'
 ```

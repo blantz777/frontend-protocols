@@ -251,7 +251,7 @@ Claude Code stores MCP server configuration in **`~/.claude.json`** (not
   "mcpServers": {
     "private-cluster": {
       "type": "http",
-      "url": "http://10.0.1.251:8080/mcp",
+      "url": "http://defiant.blantz.net:8080/mcp",
       "timeout": 600000
     }
   }

@@ -46,6 +46,36 @@ public interface DispatchService {
   String resolveSpecialistCategory(String modelHint);
 
   /**
+   * Returns the model to stream live from the default (fast) node for a model hint, or {@link
+   * Optional#empty()} when the hint is not served there. Aliases for the fast path (e.g. {@code
+   * "fast"}, {@code "auto"}) resolve to the default model; a model the fast node itself serves
+   * resolves to that model.
+   *
+   * <p>Default implementation returns {@link Optional#empty()}, so deployments that don't implement
+   * it keep the previous streaming behaviour.
+   *
+   * @param modelHint optional model or alias from the request (may be {@code null})
+   * @return the model to stream from the fast node, or empty if it isn't served there
+   */
+  default Optional<String> fastStreamModel(String modelHint) {
+    return Optional.empty();
+  }
+
+  /**
+   * Returns whether {@link #dispatch(String, String, String)} can route this model hint — a known
+   * alias or a model some backend serves. Lets protocol layers tell an explicit model choice apart
+   * from a client that can't choose one (and should get a configured fallback instead).
+   *
+   * <p>Default implementation returns {@code false}.
+   *
+   * @param modelHint optional model or alias from the request (may be {@code null})
+   * @return {@code true} if the hint names a routable alias or model
+   */
+  default boolean isKnownModel(String modelHint) {
+    return false;
+  }
+
+  /**
    * Returns the name of the MCP tool that matches the prompt, or {@code null} if none applies.
    *
    * @param prompt the user prompt

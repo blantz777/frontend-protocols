@@ -533,6 +533,78 @@ class OllamaServiceTest {
     }
 
     @Test
+    @DisplayName("fallback set but model is served by the fast node: streams it, no fallback")
+    void fastModelBypassesFallback() throws Exception {
+      java.lang.reflect.Field f = OllamaService.class.getDeclaredField("ollamaFallbackCategory");
+      f.setAccessible(true);
+      f.set(service, "brainiac");
+
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "fast");
+      body.put("stream", true);
+      body.putArray("messages").addObject().put("role", "user").put("content", "hi");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("hi");
+      when(adapter.extractModel(body)).thenReturn("fast");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sessFast");
+      when(mcpTools.findMcpTool("hi")).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("fast")).thenReturn(null);
+      // The "fast" alias resolves to the fast node's real model name.
+      when(dispatch.fastStreamModel("fast")).thenReturn(java.util.Optional.of("fast-model"));
+
+      org.mockito.ArgumentCaptor<com.lantz.protocol.utils.ProtocolUtils.ChunkHandler> captor =
+          org.mockito.ArgumentCaptor.forClass(
+              com.lantz.protocol.utils.ProtocolUtils.ChunkHandler.class);
+      when(protocolUtils.ollamaStream(any(ArrayNode.class), eq("fast-model"), captor.capture()))
+          .thenAnswer(
+              inv -> {
+                captor.getValue().handle("streamed", false);
+                return 1;
+              });
+
+      Object result = service.handleChat(body, request, response);
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ((StreamingResponseBody) result).writeTo(out);
+      String ndjson = out.toString(StandardCharsets.UTF_8);
+      assertAll(
+          () -> assertTrue(ndjson.contains("streamed")),
+          () -> verify(dispatch, never()).routeByCategory(anyString(), anyString(), anyString()),
+          () -> verify(protocolUtils).ollamaStream(any(ArrayNode.class), eq("fast-model"), any()));
+    }
+
+    @Test
+    @DisplayName("fallback set but model is known on another node: dispatches it, no fallback")
+    void knownModelDispatchesInsteadOfFallback() throws Exception {
+      java.lang.reflect.Field f = OllamaService.class.getDeclaredField("ollamaFallbackCategory");
+      f.setAccessible(true);
+      f.set(service, "brainiac");
+
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "big-model:70b");
+      body.put("stream", true);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("explain");
+      when(adapter.extractModel(body)).thenReturn("big-model:70b");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sessKnown");
+      when(mcpTools.findMcpTool("explain")).thenReturn(null);
+      when(dispatch.resolveSpecialistCategory("big-model:70b")).thenReturn(null);
+      when(dispatch.isKnownModel("big-model:70b")).thenReturn(true);
+      when(dispatch.dispatch("explain", "big-model:70b", "sessKnown")).thenReturn("routed answer");
+
+      Object result = service.handleChat(body, request, response);
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ((StreamingResponseBody) result).writeTo(out);
+      String ndjson = out.toString(StandardCharsets.UTF_8);
+      assertAll(
+          () -> assertTrue(ndjson.contains("routed answer")),
+          () -> assertTrue(ndjson.contains("\"done\":true")),
+          () -> verify(dispatch).dispatch("explain", "big-model:70b", "sessKnown"),
+          () -> verify(dispatch, never()).routeByCategory(anyString(), anyString(), anyString()));
+    }
+
+    @Test
     @DisplayName("blank fallback category is treated as no fallback (falls through to streaming)")
     void blankFallbackCategoryFallsThrough() throws Exception {
       // ollamaFallbackCategory non-null but blank → `!isBlank()` false branch → no fallback route;
