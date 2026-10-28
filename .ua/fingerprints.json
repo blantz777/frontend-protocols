@@ -1,18 +1,8 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "8fbdb70e17f2c8778b5c3a62f8ce353ce3fe62db",
-  "generatedAt": "2026-08-01T20:56:59.532Z",
+  "gitCommitHash": "420629010cc5ce45516ee42169901dc280333e5a",
+  "generatedAt": "2026-10-28T16:41:38.277Z",
   "files": {
-    ".ua/.understandignore": {
-      "filePath": ".ua/.understandignore",
-      "contentHash": "9f9c0c44e56d5c316713967d240c943c68b095a90a5aa29568dbf82c6389c9b4",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 67,
-      "hasStructuralAnalysis": false
-    },
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
       "contentHash": "e7e8357a05c5efdff0033816fc05c243b239e2b64de297280aab756f6de32ce0",
@@ -45,7 +35,7 @@
     },
     "documentation/Inbound_Protocol_Guide.md": {
       "filePath": "documentation/Inbound_Protocol_Guide.md",
-      "contentHash": "35845f421e80d9f11851c95eb344afa939d8f83fb736fcca0237c03e054bb371",
+      "contentHash": "eb581d6a684d5862c3113497427fafbdd5b39816425202e304460081e23800ff",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -55,7 +45,7 @@
     },
     "documentation/MCP_CLAUDE_CODE_NOTES.md": {
       "filePath": "documentation/MCP_CLAUDE_CODE_NOTES.md",
-      "contentHash": "eb2bf8a2921d4654fc1d858b685c6c51546e10af32938a34d8a35e3be67e3914",
+      "contentHash": "66c24cc82584ca02d600c0de6b03ff418b9304892130cc8b74ac24c51be9c043",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -65,7 +55,7 @@
     },
     "documentation/OLLAMA_SERVER_NOTES.md": {
       "filePath": "documentation/OLLAMA_SERVER_NOTES.md",
-      "contentHash": "1630dfa6fbf78771c6178c8b6c0d7b2d13b3501765c42974e5255828cdeed55e",
+      "contentHash": "bfb0a8252bfa6fecb5e9a8ae93834e4486e286bad7e374c84886421e948c75fd",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -115,7 +105,7 @@
     },
     "pmd-ruleset.xml": {
       "filePath": "pmd-ruleset.xml",
-      "contentHash": "87a41561bb05bac676c2ef73d25af46e4a8496d3460a5d0b8ddf8c3454698f44",
+      "contentHash": "2e059a9bc3491115e3f4414d29c9e585bb754d1df176634944aa370f46ab9498",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -1221,7 +1211,7 @@
     },
     "src/main/java/com/lantz/protocol/interfaces/DispatchService.java": {
       "filePath": "src/main/java/com/lantz/protocol/interfaces/DispatchService.java",
-      "contentHash": "4d4ae470122098e494398d9fda6e90cada0ef087cf7d0a7d36629379c82a381d",
+      "contentHash": "f7cfa6e34bb758d8fed5b92369c53d197f6c5123a429ddd4378412ab6cc15a66",
       "functions": [],
       "classes": [
         {
@@ -1230,6 +1220,8 @@
             "dispatch",
             "routeByCategory",
             "resolveSpecialistCategory",
+            "fastStreamModel",
+            "isKnownModel",
             "findMcpTool",
             "getMcpServerName",
             "getMcpTools",
@@ -1238,7 +1230,7 @@
           ],
           "properties": [],
           "exported": true,
-          "lineCount": 86
+          "lineCount": 116
         }
       ],
       "imports": [
@@ -1270,12 +1262,12 @@
       "exports": [
         "DispatchService"
       ],
-      "totalLines": 103,
+      "totalLines": 133,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java": {
       "filePath": "src/main/java/com/lantz/protocol/interfaces/LocalConfig.java",
-      "contentHash": "c85eff248b6e8e514d30c6087b8723ff8466f1bb00eaba0466d1a59c7d179665",
+      "contentHash": "64c07d71e02cadf444fa686e14993064307d8b3f7121e1689fd55f0d554fa38c",
       "functions": [],
       "classes": [
         {
@@ -1578,7 +1570,7 @@
     },
     "src/main/java/com/lantz/protocol/ollama/OllamaService.java": {
       "filePath": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
-      "contentHash": "1f3afebe21c50a76f24a66782c384c03547a44d2f66439644bd809259ec712fb",
+      "contentHash": "bea6024d3932d0efce7c4038cb9b1f804419373c3da8e91808b501f8cb1d8271",
       "functions": [
         {
           "name": "OllamaService",
@@ -1603,7 +1595,17 @@
           ],
           "returnType": "Object",
           "exported": true,
-          "lineCount": 273
+          "lineCount": 234
+        },
+        {
+          "name": "singleChunkResponse",
+          "params": [
+            "model",
+            "responder"
+          ],
+          "returnType": "StreamingResponseBody",
+          "exported": false,
+          "lineCount": 25
         },
         {
           "name": "handleMe",
@@ -1669,6 +1671,7 @@
           "methods": [
             "OllamaService",
             "handleChat",
+            "singleChunkResponse",
             "handleMe",
             "handleGenerate",
             "handleVersion",
@@ -1690,7 +1693,7 @@
             "log"
           ],
           "exported": true,
-          "lineCount": 538
+          "lineCount": 533
         }
       ],
       "imports": [
@@ -1779,9 +1782,21 @@
           ]
         },
         {
+          "source": "java.util.Optional",
+          "specifiers": [
+            "Optional"
+          ]
+        },
+        {
           "source": "java.util.UUID",
           "specifiers": [
             "UUID"
+          ]
+        },
+        {
+          "source": "java.util.function.Supplier",
+          "specifiers": [
+            "Supplier"
           ]
         },
         {
@@ -1832,7 +1847,7 @@
         "handleModelTags",
         "OllamaService"
       ],
-      "totalLines": 581,
+      "totalLines": 578,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/openai/OpenAiController.java": {
@@ -1914,7 +1929,7 @@
     },
     "src/main/java/com/lantz/protocol/openai/OpenAiService.java": {
       "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
-      "contentHash": "c19b6f13c71bb022757670a7677cbf420100897ba2b32ec22f9995ae253625f6",
+      "contentHash": "161f8caf2f3a86f72aecc664c083b9723f5aab07143295c28ce78f06b00faa8c",
       "functions": [
         {
           "name": "OpenAiService",
@@ -1936,7 +1951,17 @@
           ],
           "returnType": "Object",
           "exported": true,
-          "lineCount": 42
+          "lineCount": 53
+        },
+        {
+          "name": "detectPreviousImageEditUrl",
+          "params": [
+            "body",
+            "prompt"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 12
         },
         {
           "name": "extractPriorUserMessage",
@@ -2032,6 +2057,7 @@
           "methods": [
             "OpenAiService",
             "handleChatCompletions",
+            "detectPreviousImageEditUrl",
             "extractPriorUserMessage",
             "handleListModels",
             "streamOllamaToOpenAiSse",
@@ -2048,10 +2074,12 @@
             "sessionIdExtractor",
             "protocolUtils",
             "localConfig",
-            "mapper"
+            "mapper",
+            "IMAGE_REFERENCE_PHRASE",
+            "GENERATED_IMAGE_MARKDOWN"
           ],
           "exported": true,
-          "lineCount": 217
+          "lineCount": 264
         }
       ],
       "imports": [
@@ -2134,6 +2162,18 @@
           ]
         },
         {
+          "source": "java.util.regex.Matcher",
+          "specifiers": [
+            "Matcher"
+          ]
+        },
+        {
+          "source": "java.util.regex.Pattern",
+          "specifiers": [
+            "Pattern"
+          ]
+        },
+        {
           "source": "org.springframework.http.MediaType",
           "specifiers": [
             "MediaType"
@@ -2164,7 +2204,7 @@
         "handleListModels",
         "OpenAiService"
       ],
-      "totalLines": 252,
+      "totalLines": 301,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/utils/FormatAdapter.java": {
@@ -2347,9 +2387,71 @@
       "totalLines": 231,
       "hasStructuralAnalysis": true
     },
+    "src/main/java/com/lantz/protocol/utils/MissingToolArgumentsException.java": {
+      "filePath": "src/main/java/com/lantz/protocol/utils/MissingToolArgumentsException.java",
+      "contentHash": "50a3f588112fd596819e232683f886dc19f496e2398d7cea3385d574ababf6cf",
+      "functions": [
+        {
+          "name": "MissingToolArgumentsException",
+          "params": [
+            "toolName",
+            "missingParameters"
+          ],
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "toolName",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "missingParameters",
+          "params": [],
+          "returnType": "List<String>",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "MissingToolArgumentsException",
+          "methods": [
+            "MissingToolArgumentsException",
+            "toolName",
+            "missingParameters"
+          ],
+          "properties": [
+            "serialVersionUID",
+            "toolName",
+            "missingParameters"
+          ],
+          "exported": true,
+          "lineCount": 45
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "MissingToolArgumentsException",
+        "toolName",
+        "missingParameters",
+        "MissingToolArgumentsException"
+      ],
+      "totalLines": 61,
+      "hasStructuralAnalysis": true
+    },
     "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java": {
       "filePath": "src/main/java/com/lantz/protocol/utils/ProtocolUtils.java",
-      "contentHash": "7e078302af3281b1d872b42d3b9cba68a65fe82c09805c8fbdd8b351468d8a97",
+      "contentHash": "f7865f7a4ff3ae0679c3ec3fdb053eb5473fa96d928a02727dbffcfb3a4d1297",
       "functions": [
         {
           "name": "ProtocolUtils",
@@ -2388,7 +2490,7 @@
           ],
           "returnType": "int",
           "exported": true,
-          "lineCount": 86
+          "lineCount": 89
         },
         {
           "name": "buildToolArguments",
@@ -2400,7 +2502,17 @@
           ],
           "returnType": "ObjectNode",
           "exported": true,
-          "lineCount": 25
+          "lineCount": 35
+        },
+        {
+          "name": "buildImageToolArguments",
+          "params": [
+            "args",
+            "prompt"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 24
         },
         {
           "name": "extractTextFromToolResult",
@@ -2468,6 +2580,7 @@
             "ollamaStream",
             "ollamaStream",
             "buildToolArguments",
+            "buildImageToolArguments",
             "extractTextFromToolResult",
             "extractParamValue",
             "extractLocation",
@@ -2480,10 +2593,12 @@
             "ollamaMaxTurns",
             "ollamaNumCtx",
             "localConfig",
-            "mapper"
+            "mapper",
+            "EDIT_IMAGE_MARKER",
+            "RAW_IMAGE_URL"
           ],
           "exported": true,
-          "lineCount": 298
+          "lineCount": 363
         }
       ],
       "imports": [
@@ -2515,6 +2630,18 @@
           "source": "com.lantz.mcpserver.config.McpToolProvider",
           "specifiers": [
             "McpToolProvider"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolDefinition",
+          "specifiers": [
+            "ToolDefinition"
+          ]
+        },
+        {
+          "source": "com.lantz.mcpserver.pojo.ToolParameter",
+          "specifiers": [
+            "ToolParameter"
           ]
         },
         {
@@ -2635,7 +2762,7 @@
         "extractTextFromToolResult",
         "ProtocolUtils"
       ],
-      "totalLines": 329,
+      "totalLines": 396,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": {
@@ -4281,7 +4408,7 @@
     },
     "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java",
-      "contentHash": "4663cb8a5fb4c0aed05a8af663cd761f329fdf488989420e64d25861040dc2dd",
+      "contentHash": "32bf60bb9425b141626908a4f06b0bd161e858125bd9559bb469bd694999b47f",
       "functions": [
         {
           "name": "setUp",
@@ -4310,7 +4437,7 @@
             "mapper"
           ],
           "exported": false,
-          "lineCount": 842
+          "lineCount": 914
         }
       ],
       "imports": [
@@ -4472,7 +4599,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 873,
+      "totalLines": 945,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/openai/OpenAiControllerTest.java": {
@@ -4591,7 +4718,7 @@
     },
     "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/openai/OpenAiServiceTest.java",
-      "contentHash": "86d2f26664e4801e54f9b96be7445edf7dbeb9d2d6244fc0d14474ed4b7fff99",
+      "contentHash": "7b798d74ffa90ca536c7d1b94f4d6dc175b2ae8dedec99931b5633e550aeb383",
       "functions": [
         {
           "name": "setUp",
@@ -4618,7 +4745,7 @@
             "mapper"
           ],
           "exported": false,
-          "lineCount": 373
+          "lineCount": 544
         }
       ],
       "imports": [
@@ -4756,7 +4883,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 400,
+      "totalLines": 571,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java": {
@@ -4878,7 +5005,7 @@
     },
     "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/utils/ProtocolUtilsTest.java",
-      "contentHash": "5132c1b494c279f711e06de2d00281a5ce65ef926481a7daab1e8593ecf6fb7e",
+      "contentHash": "f45b3737660324a250e127c573903c50ad4e26d348af403081977683010edc40",
       "functions": [
         {
           "name": "startWireMock",
@@ -4918,7 +5045,7 @@
             "wireMock"
           ],
           "exported": false,
-          "lineCount": 630
+          "lineCount": 753
         }
       ],
       "imports": [
@@ -5062,7 +5189,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 658,
+      "totalLines": 781,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/utils/SessionIdExtractorTest.java": {
