@@ -70,3 +70,16 @@ wired into `check`), plus Spotless (google-java-format) and PMD.
   (`DispatchService.getMcpTools()` returns `McpToolProvider`; services use `ToolDefinition`).
 
 See [CLAUDE.md](CLAUDE.md) for the full source layout, testing approach, and rebuild workflow.
+
+## Exploring the codebase
+
+This project has an [Understand Anything](https://github.com/Egonex-AI/Understand-Anything)
+knowledge graph checked into `.ua/`, mapping its architecture, layers, and a guided tour of the
+source. To browse it, run:
+
+```bash
+npx https://github.com/Egonex-AI/Understand-Anything/releases/latest/download/understand-anything-viewer.tgz /path/to/frontend-protocols
+```
+
+This starts a local dashboard server and prints a one-time tokenized URL to open in your
+browser (the token is generated fresh per run, so there's no fixed link to bookmark here).
