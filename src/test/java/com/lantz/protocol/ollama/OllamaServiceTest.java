@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -32,7 +33,11 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @DisplayName("OllamaService")
 class OllamaServiceTest {
 
-  @Mock private DispatchService dispatch;
+  // Real default methods, so resolveStreamingCategory falls through to the stubbed
+  // resolveSpecialistCategory.
+  @Mock(answer = Answers.CALLS_REAL_METHODS)
+  private DispatchService dispatch;
+
   @Mock private FormatAdapter adapter;
   @Mock private SessionIdExtractor sessionIdExtractor;
   @Mock private LocalConfig localConfig;
@@ -499,6 +504,28 @@ class OllamaServiceTest {
           () -> assertTrue(ndjson.contains("\"done\":false")),
           () -> assertTrue(ndjson.contains("\"done\":true")),
           () -> verify(dispatch).routeByCategory("code", "sessSpec", "write a sort"));
+    }
+
+    @Test
+    @DisplayName("streaming auto: classified with the prompt, a specialist result routes to it")
+    void streamingAutoClassifiedToSpecialist() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "auto");
+      body.put("stream", true);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("What is IDIC?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sessAuto");
+      when(mcpTools.findMcpTool("What is IDIC?")).thenReturn(null);
+      when(dispatch.resolveStreamingCategory("auto", "What is IDIC?")).thenReturn("rag");
+      when(dispatch.routeByCategory("rag", "sessAuto", "What is IDIC?")).thenReturn("IDIC answer");
+
+      Object result = service.handleChat(body, request, response);
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ((StreamingResponseBody) result).writeTo(out);
+
+      assertTrue(out.toString(StandardCharsets.UTF_8).contains("IDIC answer"));
     }
 
     @Test

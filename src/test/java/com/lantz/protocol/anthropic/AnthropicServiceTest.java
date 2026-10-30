@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -33,7 +34,11 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @DisplayName("AnthropicService")
 class AnthropicServiceTest {
 
-  @Mock private DispatchService dispatch;
+  // Real default methods, so resolveStreamingCategory falls through to the stubbed
+  // resolveSpecialistCategory.
+  @Mock(answer = Answers.CALLS_REAL_METHODS)
+  private DispatchService dispatch;
+
   @Mock private FormatAdapter adapter;
   @Mock private SessionIdExtractor sessionIdExtractor;
   @Mock private AnthropicUtils utils;
@@ -104,7 +109,6 @@ class AnthropicServiceTest {
       when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC)).thenReturn("hello");
       when(utils.extractSlashCommandTool("hello")).thenReturn(null);
       when(utils.stripSystemReminders("hello")).thenReturn("hello");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("hello", "auto", "sess1")).thenReturn("hi there");
       ObjectNode wrapped = mapper.createObjectNode().put("type", "message");
       when(adapter.wrapAnthropic("hi there", "auto")).thenReturn(wrapped);
@@ -215,6 +219,54 @@ class AnthropicServiceTest {
       verify(dispatch).findMcpTool(anyString());
       // no tool match → falls through to specialist route
       verify(dispatch).routeByCategory(eq("strong"), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("streaming auto: classified with the prompt, a specialist result routes to it")
+    void streamingAutoClassifiedToSpecialist() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(request.getHeader("x-api-key")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-auto");
+      when(utils.extractToolResultText(body)).thenReturn(null);
+      when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC)).thenReturn("What is IDIC?");
+      when(utils.extractSlashCommandTool("What is IDIC?")).thenReturn(null);
+      when(utils.stripSystemReminders("What is IDIC?")).thenReturn("What is IDIC?");
+      when(dispatch.resolveStreamingCategory("auto", "What is IDIC?")).thenReturn("rag");
+      when(dispatch.findMcpTool("What is IDIC?")).thenReturn(null);
+      when(dispatch.routeByCategory(eq("rag"), anyString(), eq("What is IDIC?")))
+          .thenReturn("IDIC answer");
+
+      Object result = service.handleMessages(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch).routeByCategory(eq("rag"), anyString(), eq("What is IDIC?"));
+    }
+
+    @Test
+    @DisplayName("streaming auto with output_config: meta-request is not classified")
+    void streamingAutoOutputConfigSkipsClassification() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      body.putObject("output_config");
+
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(request.getHeader("x-api-key")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-title");
+      when(utils.extractToolResultText(body)).thenReturn(null);
+      when(adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC))
+          .thenReturn("generate a title for this conversation");
+      when(utils.extractSlashCommandTool(anyString())).thenReturn(null);
+      when(utils.stripSystemReminders(anyString()))
+          .thenReturn("generate a title for this conversation");
+
+      Object result = service.handleMessages(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch, never()).resolveStreamingCategory(anyString(), anyString());
+      verify(dispatch, never()).routeByCategory(anyString(), anyString(), anyString());
     }
 
     @Test
@@ -331,7 +383,6 @@ class AnthropicServiceTest {
               "<command-name>mcp__cluster__generate_image</command-name><command-args>a sunset</command-args>");
       when(utils.extractSlashCommandTool(anyString())).thenReturn("generate_image");
       when(utils.extractSlashCommandArgs(anyString())).thenReturn("a sunset");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch(eq("a sunset"), eq("auto"), eq("sess5"))).thenReturn("image url");
       ObjectNode wrapped = mapper.createObjectNode().put("type", "message");
       when(adapter.wrapAnthropic("image url", "auto")).thenReturn(wrapped);
@@ -358,7 +409,6 @@ class AnthropicServiceTest {
       when(utils.extractSlashCommandTool(rawPrompt)).thenReturn("generate_image");
       when(utils.extractSlashCommandArgs(rawPrompt)).thenReturn(null);
       when(utils.extractInlineSlashCommandArgs(rawPrompt)).thenReturn("a sunset over water");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch(eq("a sunset over water"), eq("auto"), eq("sess6"))).thenReturn("ok");
       ObjectNode wrapped = mapper.createObjectNode();
       when(adapter.wrapAnthropic("ok", "auto")).thenReturn(wrapped);

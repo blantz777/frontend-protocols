@@ -188,9 +188,14 @@ public class AnthropicService {
       if (slashArgs == null) slashArgs = utils.extractInlineSlashCommandArgs(rawPrompt);
     }
     String prompt = (slashArgs != null) ? slashArgs : utils.stripSystemReminders(rawPrompt);
-    String category = dispatch.resolveSpecialistCategory(model);
 
     if (stream) {
+      // Structured-output meta-requests (title generation, etc.) skip prompt classification: they
+      // belong on the fast path even when the model is "auto".
+      String category =
+          body.has("output_config")
+              ? dispatch.resolveSpecialistCategory(model)
+              : dispatch.resolveStreamingCategory(model, prompt);
       // MCP tool detection runs before specialist routing so that alias models (strong, coder,
       // planner, etc.) can still trigger tool_use just like the fast path does. Structured-output
       // meta-requests (title generation, etc.) carry an "output_config" field — for the fast path

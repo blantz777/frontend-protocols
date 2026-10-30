@@ -46,6 +46,22 @@ public interface DispatchService {
   String resolveSpecialistCategory(String modelHint);
 
   /**
+   * Resolves the route for a streaming request from its model hint and prompt, or {@code null} for
+   * the live fast stream. Lets a deployment classify a prompt-dependent hint (e.g. {@code auto})
+   * before choosing between a specialist and live streaming.
+   *
+   * <p>Default implementation ignores the prompt and returns {@link
+   * #resolveSpecialistCategory(String)}.
+   *
+   * @param modelHint optional model or alias from the request (may be {@code null})
+   * @param prompt the user prompt
+   * @return the specialist category, or {@code null} for the default (fast) path
+   */
+  default String resolveStreamingCategory(String modelHint, String prompt) {
+    return resolveSpecialistCategory(modelHint);
+  }
+
+  /**
    * Returns the model to stream live from the default (fast) node for a model hint, or {@link
    * Optional#empty()} when the hint is not served there. Aliases for the fast path (e.g. {@code
    * "fast"}, {@code "auto"}) resolve to the default model; a model the fast node itself serves

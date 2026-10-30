@@ -124,9 +124,8 @@ public class OpenAiService {
     }
     final String effectivePrompt = dispatchPrompt;
 
-    String category = dispatch.resolveSpecialistCategory(model);
-
     if (stream) {
+      String category = dispatch.resolveStreamingCategory(model, effectivePrompt);
       if (category != null) {
         String sid = sid(sessionId);
         String response = dispatch.routeByCategory(category, sid, effectivePrompt);

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -28,7 +29,11 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @DisplayName("OpenAiService")
 class OpenAiServiceTest {
 
-  @Mock private DispatchService dispatch;
+  // Real default methods, so resolveStreamingCategory falls through to the stubbed
+  // resolveSpecialistCategory.
+  @Mock(answer = Answers.CALLS_REAL_METHODS)
+  private DispatchService dispatch;
+
   @Mock private FormatAdapter adapter;
   @Mock private SessionIdExtractor sessionIdExtractor;
   @Mock private LocalConfig localConfig;
@@ -79,7 +84,6 @@ class OpenAiServiceTest {
       when(adapter.extractConversationId(body)).thenReturn(null);
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess1");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("hello", "auto", "sess1")).thenReturn("the response");
 
       ObjectNode wrapped = mapper.createObjectNode();
@@ -155,6 +159,27 @@ class OpenAiServiceTest {
       Object result = service.handleChatCompletions(body, request);
 
       assertInstanceOf(SseEmitter.class, result);
+    }
+
+    @Test
+    @DisplayName("streaming auto: classified with the prompt, a specialist result routes to it")
+    void streamingAutoClassifiedToSpecialist() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("What is IDIC?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-auto");
+      when(dispatch.resolveStreamingCategory("auto", "What is IDIC?")).thenReturn("rag");
+      when(dispatch.routeByCategory(eq("rag"), anyString(), eq("What is IDIC?")))
+          .thenReturn("Infinite Diversity in Infinite Combinations");
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch).routeByCategory(eq("rag"), anyString(), eq("What is IDIC?"));
     }
 
     @Test
@@ -363,7 +388,6 @@ class OpenAiServiceTest {
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-np");
       when(dispatch.findMcpTool("what about now?")).thenReturn(null);
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("what about now?", "auto", "sess-np")).thenReturn("some answer");
       when(adapter.wrapOpenAi("some answer", "auto"))
           .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
@@ -387,7 +411,6 @@ class OpenAiServiceTest {
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-blank");
       when(dispatch.findMcpTool("what about now?")).thenReturn(null);
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("what about now?", "auto", "sess-blank")).thenReturn("ok");
       when(adapter.wrapOpenAi("ok", "auto"))
           .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
@@ -425,7 +448,6 @@ class OpenAiServiceTest {
       when(adapter.extractConversationId(body)).thenReturn(null);
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-edit");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       String expectedPrompt =
           "[[EDIT_IMAGE_URL:http://host/images/a.png]] that image is close, but instead make it"
               + " blue";
@@ -457,7 +479,6 @@ class OpenAiServiceTest {
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-nofollow");
       when(dispatch.findMcpTool("that image, but bigger")).thenReturn(null);
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("that image, but bigger", "auto", "sess-nofollow")).thenReturn("ok");
       when(adapter.wrapOpenAi("ok", "auto"))
           .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));
@@ -489,7 +510,6 @@ class OpenAiServiceTest {
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-fresh");
       when(dispatch.findMcpTool("draw a dog now")).thenReturn("generate_image");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("draw a dog now", "auto", "sess-fresh"))
           .thenReturn("new image result");
       when(adapter.wrapOpenAi("new image result", "auto"))
@@ -530,7 +550,6 @@ class OpenAiServiceTest {
       when(adapter.extractConversationId(body)).thenReturn(null);
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-multi");
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       String expectedPrompt =
           "[[EDIT_IMAGE_URL:http://host/images/new.png]] that image, but with a hat";
       when(dispatch.dispatch(expectedPrompt, "auto", "sess-multi")).thenReturn("edited");
@@ -557,7 +576,6 @@ class OpenAiServiceTest {
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-nomsgs");
       when(dispatch.findMcpTool("that image, please")).thenReturn(null);
-      when(dispatch.resolveSpecialistCategory("auto")).thenReturn(null);
       when(dispatch.dispatch("that image, please", "auto", "sess-nomsgs")).thenReturn("ok");
       when(adapter.wrapOpenAi("ok", "auto"))
           .thenReturn(mapper.createObjectNode().put("object", "chat.completion"));

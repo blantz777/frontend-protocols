@@ -279,7 +279,7 @@ public class OllamaService {
     // {"message":{"role":"assistant","content":"..."},"done":false}
     // Specialist aliases (rag, plan, code, review, ...) run synchronously and are wrapped as a
     // single NDJSON chunk — same pattern as AnthropicService.
-    String specialistCategory = clusterService.resolveSpecialistCategory(model);
+    String specialistCategory = clusterService.resolveStreamingCategory(model, prompt);
     if (specialistCategory != null) {
       return singleChunkResponse(
           model, () -> clusterService.routeByCategory(specialistCategory, sessionId, prompt));
