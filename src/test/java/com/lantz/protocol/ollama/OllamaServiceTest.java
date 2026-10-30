@@ -529,6 +529,71 @@ class OllamaServiceTest {
     }
 
     @Test
+    @DisplayName("streaming specialist: each streamed piece becomes its own chunk, empties skipped")
+    void streamingSpecialistWritesOneChunkPerPiece() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "rag");
+      body.put("stream", true);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("What is IDIC?");
+      when(adapter.extractModel(body)).thenReturn("rag");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sessStream");
+      when(mcpTools.findMcpTool("What is IDIC?")).thenReturn(null);
+      when(dispatch.resolveStreamingCategory("rag", "What is IDIC?")).thenReturn("rag");
+      doAnswer(
+              inv -> {
+                java.util.function.Consumer<String> emit = inv.getArgument(3);
+                emit.accept("Infinite ");
+                emit.accept("");
+                emit.accept(null);
+                emit.accept("Diversity");
+                return null;
+              })
+          .when(dispatch)
+          .streamByCategory(eq("rag"), eq("sessStream"), eq("What is IDIC?"), any());
+
+      Object result = service.handleChat(body, request, response);
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ((StreamingResponseBody) result).writeTo(out);
+      String[] lines = out.toString(StandardCharsets.UTF_8).split("\n");
+
+      assertAll(
+          () -> assertEquals(3, lines.length),
+          () -> assertTrue(lines[0].contains("\"content\":\"Infinite \"")),
+          () -> assertTrue(lines[1].contains("\"content\":\"Diversity\"")),
+          () -> assertTrue(lines[2].contains("\"done\":true")));
+    }
+
+    @Test
+    @DisplayName("streaming specialist: a failed write surfaces as UncheckedIOException")
+    void streamingSpecialistWriteFailure() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("model", "rag");
+      body.put("stream", true);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA)).thenReturn("q");
+      when(adapter.extractModel(body)).thenReturn("rag");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sessFail");
+      when(mcpTools.findMcpTool("q")).thenReturn(null);
+      when(dispatch.resolveStreamingCategory("rag", "q")).thenReturn("rag");
+      when(dispatch.routeByCategory("rag", "sessFail", "q")).thenReturn("answer");
+
+      StreamingResponseBody result =
+          (StreamingResponseBody) service.handleChat(body, request, response);
+      java.io.OutputStream broken =
+          new java.io.OutputStream() {
+            @Override
+            public void write(int b) throws java.io.IOException {
+              throw new java.io.IOException("client gone");
+            }
+          };
+
+      assertThrows(java.io.UncheckedIOException.class, () -> result.writeTo(broken));
+    }
+
+    @Test
     @DisplayName("streaming with no specialist but fallback category set: routes to fallback")
     void streamingFallbackCategory() throws Exception {
       // Set the private @Value-injected fallback category that Spring would normally populate.

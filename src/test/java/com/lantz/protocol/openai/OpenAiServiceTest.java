@@ -159,6 +159,7 @@ class OpenAiServiceTest {
       Object result = service.handleChatCompletions(body, request);
 
       assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch, timeout(1000)).routeByCategory(eq("code"), anyString(), eq("write code"));
     }
 
     @Test
@@ -179,7 +180,41 @@ class OpenAiServiceTest {
       Object result = service.handleChatCompletions(body, request);
 
       assertInstanceOf(SseEmitter.class, result);
-      verify(dispatch).routeByCategory(eq("rag"), anyString(), eq("What is IDIC?"));
+      verify(dispatch, timeout(1000)).routeByCategory(eq("rag"), anyString(), eq("What is IDIC?"));
+    }
+
+    @Test
+    @DisplayName("streaming specialist: every streamed piece is handed to the SSE writer")
+    void streamingSpecialistForwardsEachPiece() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("What is IDIC?");
+      when(adapter.extractModel(body)).thenReturn("rag");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-pieces");
+      when(dispatch.resolveSpecialistCategory("rag")).thenReturn("rag");
+      java.util.List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+      java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+      doAnswer(
+              inv -> {
+                java.util.function.Consumer<String> emit = inv.getArgument(3);
+                for (String piece : new String[] {"Infinite ", "", null, "Diversity"}) {
+                  emit.accept(piece);
+                  seen.add(String.valueOf(piece));
+                }
+                done.countDown();
+                return null;
+              })
+          .when(dispatch)
+          .streamByCategory(eq("rag"), eq("sess-pieces"), eq("What is IDIC?"), any());
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      assertDoesNotThrow(() -> assertTrue(done.await(1, java.util.concurrent.TimeUnit.SECONDS)));
+      assertEquals(java.util.List.of("Infinite ", "", "null", "Diversity"), seen);
     }
 
     @Test
@@ -349,6 +384,7 @@ class OpenAiServiceTest {
 
       Object result = service.handleChatCompletions(body, request);
       assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch, timeout(1000)).routeByCategory(eq("brainiac"), anyString(), eq(combined));
     }
 
     @Test
@@ -374,6 +410,8 @@ class OpenAiServiceTest {
 
       Object result = service.handleChatCompletions(body, request);
       assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch, timeout(1000))
+          .routeByCategory(eq("brainiac"), anyString(), eq("what is the weather in miami?"));
     }
 
     @Test

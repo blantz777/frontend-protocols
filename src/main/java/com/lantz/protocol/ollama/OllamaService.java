@@ -12,10 +12,13 @@ import com.lantz.protocol.utils.FormatAdapter;
 import com.lantz.protocol.utils.ProtocolUtils;
 import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -277,12 +280,13 @@ public class OllamaService {
 
     // Streaming: NDJSON — each chunk is
     // {"message":{"role":"assistant","content":"..."},"done":false}
-    // Specialist aliases (rag, plan, code, review, ...) run synchronously and are wrapped as a
-    // single NDJSON chunk — same pattern as AnthropicService.
+    // Specialist routes write one NDJSON chunk per piece streamByCategory hands over: a route that
+    // streams (rag) shows its answer as it is written, the others arrive as a single chunk.
     String specialistCategory = clusterService.resolveStreamingCategory(model, prompt);
     if (specialistCategory != null) {
-      return singleChunkResponse(
-          model, () -> clusterService.routeByCategory(specialistCategory, sessionId, prompt));
+      return chunkedResponse(
+          model,
+          emit -> clusterService.streamByCategory(specialistCategory, sessionId, prompt, emit));
     }
 
     // fast / auto / a model on the fast node: stream it live (below). A known model on another
@@ -352,17 +356,34 @@ public class OllamaService {
    * @return a streaming body writing the two NDJSON lines
    */
   private StreamingResponseBody singleChunkResponse(String model, Supplier<String> responder) {
+    return chunkedResponse(model, emit -> emit.accept(responder.get()));
+  }
+
+  /**
+   * NDJSON response with one {@code done:false} chunk per piece {@code producer} emits (empty
+   * pieces skipped, each flushed right away), then the {@code done:true} line.
+   */
+  private StreamingResponseBody chunkedResponse(String model, Consumer<Consumer<String>> producer) {
     return out -> {
-      String response = responder.get();
-      ObjectNode msg = mapper.createObjectNode().put("role", "assistant").put("content", response);
-      ObjectNode chunk =
-          mapper
-              .createObjectNode()
-              .put("model", model)
-              .put("created_at", Instant.now().toString())
-              .put("done", false);
-      chunk.set("message", msg);
-      out.write((mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
+      producer.accept(
+          text -> {
+            if (text == null || text.isEmpty()) return;
+            ObjectNode msg =
+                mapper.createObjectNode().put("role", "assistant").put("content", text);
+            ObjectNode chunk =
+                mapper
+                    .createObjectNode()
+                    .put("model", model)
+                    .put("created_at", Instant.now().toString())
+                    .put("done", false);
+            chunk.set("message", msg);
+            try {
+              out.write((mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
+              out.flush();
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
+          });
       ObjectNode doneMsg = mapper.createObjectNode().put("role", "assistant").put("content", "");
       ObjectNode done =
           mapper

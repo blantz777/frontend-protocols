@@ -10,6 +10,7 @@ import com.lantz.protocol.utils.ProtocolUtils;
 import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -128,8 +129,8 @@ public class OpenAiService {
       String category = dispatch.resolveStreamingCategory(model, effectivePrompt);
       if (category != null) {
         String sid = sid(sessionId);
-        String response = dispatch.routeByCategory(category, sid, effectivePrompt);
-        return sseEmitter(emitter -> writeOpenAiSse(response, model, emitter));
+        return sseEmitter(
+            emitter -> streamSpecialistToOpenAiSse(category, sid, effectivePrompt, model, emitter));
       }
       return sseEmitter(emitter -> streamOllamaToOpenAiSse(effectivePrompt, model, emitter));
     }
@@ -217,16 +218,33 @@ public class OpenAiService {
     emitter.send(SseEmitter.event().data("[DONE]"));
   }
 
-  // ── Streaming — wrapping a synchronous response ───────────────────────────
+  // ── Streaming — from a specialist route ───────────────────────────────────
 
-  private void writeOpenAiSse(String response, String modelHint, SseEmitter emitter)
+  /**
+   * Streams a specialist route as OpenAI chunks: one per piece {@link
+   * DispatchService#streamByCategory} hands over (the whole answer at once for routes that don't
+   * stream).
+   */
+  private void streamSpecialistToOpenAiSse(
+      String category, String sid, String prompt, String modelHint, SseEmitter emitter)
       throws IOException {
     String chatId = chatId();
     String display = display(modelHint);
     long created = Instant.now().getEpochSecond();
 
     emitChunk(emitter, chatId, display, created, "assistant", "", null);
-    emitChunk(emitter, chatId, display, created, null, response, null);
+    dispatch.streamByCategory(
+        category,
+        sid,
+        prompt,
+        text -> {
+          if (text == null || text.isEmpty()) return;
+          try {
+            emitChunk(emitter, chatId, display, created, null, text, null);
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+        });
     emitChunk(emitter, chatId, display, created, null, "", "stop");
     emitter.send(SseEmitter.event().data("[DONE]"));
   }

@@ -3,6 +3,7 @@ package com.lantz.protocol.interfaces;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.lantz.mcpserver.config.McpToolProvider;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
 
 /**
@@ -36,6 +37,24 @@ public interface DispatchService {
    * @return the agent's text response
    */
   String routeByCategory(String category, String sessionId, String prompt);
+
+  /**
+   * Routes a prompt to a specialist category like {@link #routeByCategory}, handing the answer to
+   * {@code onText} as it is generated so a streaming protocol can forward each piece right away.
+   * Returns once the answer is complete.
+   *
+   * <p>Default implementation calls {@link #routeByCategory} and passes the whole answer as one
+   * piece; deployments override it for categories whose agent can stream.
+   *
+   * @param category the specialist category (e.g. {@code rag}, {@code plan}, {@code code})
+   * @param sessionId optional session identifier for memory continuity
+   * @param prompt the user prompt
+   * @param onText receives each piece of the answer, in order
+   */
+  default void streamByCategory(
+      String category, String sessionId, String prompt, Consumer<String> onText) {
+    onText.accept(routeByCategory(category, sessionId, prompt));
+  }
 
   /**
    * Resolves a model hint to a specialist category, or {@code null} if it maps to no specialist.
