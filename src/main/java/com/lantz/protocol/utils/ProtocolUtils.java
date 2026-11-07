@@ -54,6 +54,41 @@ public class ProtocolUtils {
     this.localConfig = localConfig;
   }
 
+  // ── Tool-result narration ─────────────────────────────────────────────────
+
+  /**
+   * Builds the prompt that has the fast model turn an MCP tool result into an answer. Shared by
+   * every narration path (Ollama and Anthropic here, and the router's keyword-dispatch path) so
+   * they all word answers the same way.
+   *
+   * <p>The earlier wording ("provide a concise, conversational response based on this data") made
+   * qwen3.5:4b open every answer with "Based on the search results…", and on most paths never
+   * showed it the question, so it summarized the results instead of answering. Tested 2026-11-07 on
+   * real SearXNG results: this wording removed the opener in every run and still said so plainly
+   * when the results lacked the answer.
+   *
+   * @param question the user's question, or {@code null}/blank when there is none (e.g. a tool run
+   *     after a "yes" confirmation)
+   * @param toolText the tool's text result
+   * @return the narration prompt
+   */
+  public static String narrationPrompt(String question, String toolText) {
+    boolean hasQuestion = question != null && !question.isBlank();
+    return (hasQuestion
+            ? "Question: " + question + "\n\nInformation to answer it from:"
+            : "Information:")
+        + "\n\n"
+        + toolText
+        + "\n\n"
+        + (hasQuestion
+            ? "Answer the question concisely and conversationally using only this information."
+            : "Present this information concisely and conversationally.")
+        + " Lead with the answer itself, stated plainly as fact. Do not open with a phrase like"
+        + " \"Based on the search results\" or \"According to the information\", and do not"
+        + " mention that a search or tool was run. If the information does not answer the"
+        + " question, say so explicitly rather than guessing.";
+  }
+
   // ── Ollama streaming ──────────────────────────────────────────────────────
 
   /** Token-stream callback passed to {@link #ollamaStream}. */

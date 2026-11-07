@@ -19,8 +19,9 @@ import org.springframework.stereotype.Component;
  *       SHA-256(apiKey + ":" + hourBucket)} and uses the first 16 hex characters. Falls back to the
  *       client's remote IP when the key is the conventional placeholder {@code "local"}.
  *   <li><strong>React / React Native apps</strong> — reads the {@code X-Session-Id} request header.
- *   <li><strong>Continue.dev</strong> — returns {@code null}; Continue sends full message history
- *       in every request body so no server-side session memory is needed.
+ *   <li><strong>Continue.dev and other OpenAI clients without a session</strong> — {@link #extract}
+ *       returns {@code null}; {@code OpenAiService} then derives one from the conversation with
+ *       {@link #fromConversation}.
  * </ul>
  */
 @Component
@@ -72,6 +73,26 @@ public class SessionIdExtractor {
     // Continue.dev sends the full message history in each request body — no server-side memory
     // needed
     return null;
+  }
+
+  /**
+   * Derives a session ID for an OpenAI-format client that sent none (no {@code X-Session-Id}, no
+   * body {@code id}) from its conversation: the client's IP plus the conversation's first user
+   * message. Such clients (the router's own {@code /chat} page, Continue.dev) resend the whole
+   * conversation every turn, so the first user message stays the same for the life of a
+   * conversation. Without this, every turn got a new random session and the agents' chat memory
+   * (RAG, brainiac, …) started empty each time.
+   *
+   * <p>Two conversations from one machine that open with the same message share a session until it
+   * goes idle; that costs a little stray history, not a wrong route.
+   *
+   * @param req the incoming HTTP request
+   * @param firstUserMessage the text of the conversation's first user message
+   * @return {@code "openai:"} plus 16 hex characters, or {@code null} if there's no message
+   */
+  public String fromConversation(HttpServletRequest req, String firstUserMessage) {
+    if (firstUserMessage == null || firstUserMessage.isBlank()) return null;
+    return "openai:" + sha256(req.getRemoteAddr() + "\n" + firstUserMessage).substring(0, 16);
   }
 
   /**

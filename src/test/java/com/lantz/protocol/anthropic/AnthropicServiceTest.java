@@ -733,7 +733,7 @@ class AnthropicServiceTest {
     void withQuestion() throws Exception {
       String result = invoke("What is the temperature?", "temp data");
       assertAll(
-          () -> assertTrue(result.contains("The user asked: What is the temperature?")),
+          () -> assertTrue(result.contains("Question: What is the temperature?")),
           () -> assertTrue(result.contains("temp data")));
     }
 
@@ -742,7 +742,7 @@ class AnthropicServiceTest {
     void nullQuestion() throws Exception {
       String result = invoke(null, "some data");
       assertAll(
-          () -> assertFalse(result.contains("The user asked:")),
+          () -> assertFalse(result.contains("Question:")),
           () -> assertTrue(result.contains("some data")));
     }
 
@@ -750,14 +750,14 @@ class AnthropicServiceTest {
     @DisplayName("strips leading slash command from question")
     void stripsSlashCommand() throws Exception {
       String result = invoke("/mcp__cluster__generate_image a sunset", "url");
-      assertTrue(result.contains("The user asked: a sunset"));
+      assertTrue(result.contains("Question: a sunset"));
     }
 
     @Test
     @DisplayName("prepends 'What is the weather in' when weather result and no weather context")
     void prefixesWeatherQuestion() throws Exception {
       String result = invoke("New York", "# Weather for New York\nsome data");
-      assertTrue(result.contains("The user asked: What is the weather in New York?"));
+      assertTrue(result.contains("Question: What is the weather in New York?"));
     }
 
     @Test
@@ -766,7 +766,7 @@ class AnthropicServiceTest {
     void weatherKeywordKeepsOriginal() throws Exception {
       String result = invoke("weather in Tampa?", "# Weather for Tampa\nsome data");
       assertAll(
-          () -> assertTrue(result.contains("The user asked: weather in Tampa?")),
+          () -> assertTrue(result.contains("Question: weather in Tampa?")),
           () -> assertFalse(result.contains("What is the weather in weather in Tampa?")));
     }
 
@@ -776,7 +776,7 @@ class AnthropicServiceTest {
       // Regex requires trailing whitespace after tool name; trailing space leaves "" after strip
       String result = invoke("mcp__cluster__generate_image ", "tool result data");
       assertFalse(
-          result.contains("The user asked:"),
+          result.contains("Question:"),
           "Empty-after-strip question should produce no question line");
     }
 
@@ -786,7 +786,7 @@ class AnthropicServiceTest {
       // toolResult is null → condition skips weather context check
       String result = invoke("Tampa", null);
       // Should still include question, but no weather wrapping since toolResult is null
-      assertTrue(result.contains("The user asked: Tampa"));
+      assertTrue(result.contains("Question: Tampa"));
     }
 
     // Each keyword below short-circuits a distinct arm of the hasWeatherContext OR-chain
@@ -797,7 +797,7 @@ class AnthropicServiceTest {
     void forecastKeyword() throws Exception {
       String result = invoke("forecast for Tampa", "# Weather for Tampa\ndata");
       assertAll(
-          () -> assertTrue(result.contains("The user asked: forecast for Tampa")),
+          () -> assertTrue(result.contains("Question: forecast for Tampa")),
           () -> assertFalse(result.contains("What is the weather in forecast")));
     }
 

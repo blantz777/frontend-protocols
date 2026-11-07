@@ -777,4 +777,42 @@ class ProtocolUtilsTest {
       assertEquals("some input", args.path("input").asText());
     }
   }
+
+  // ── narrationPrompt ───────────────────────────────────────────────────────
+
+  @Nested
+  @DisplayName("narrationPrompt")
+  class NarrationPrompt {
+
+    @Test
+    @DisplayName("carries the question and forbids a \"Based on…\" opener")
+    void withQuestion() {
+      String prompt = ProtocolUtils.narrationPrompt("Who stars in VisionQuest?", "Paul Bettany");
+      assertAll(
+          () -> assertTrue(prompt.startsWith("Question: Who stars in VisionQuest?")),
+          () -> assertTrue(prompt.contains("Paul Bettany")),
+          () -> assertTrue(prompt.contains("Answer the question")),
+          () -> assertTrue(prompt.contains("Do not open with a phrase like")),
+          () -> assertTrue(prompt.contains("say so explicitly rather than guessing")),
+          () -> assertFalse(prompt.contains("based on this data")));
+    }
+
+    @Test
+    @DisplayName("null question → plain presentation prompt")
+    void nullQuestion() {
+      String prompt = ProtocolUtils.narrationPrompt(null, "Comment posted.");
+      assertAll(
+          () -> assertTrue(prompt.startsWith("Information:")),
+          () -> assertFalse(prompt.contains("Question:")),
+          () -> assertTrue(prompt.contains("Present this information")),
+          () -> assertTrue(prompt.contains("Do not open with a phrase like")));
+    }
+
+    @Test
+    @DisplayName("blank question → plain presentation prompt")
+    void blankQuestion() {
+      String prompt = ProtocolUtils.narrationPrompt("   ", "Comment posted.");
+      assertTrue(prompt.startsWith("Information:"));
+    }
+  }
 }

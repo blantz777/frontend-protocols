@@ -168,4 +168,40 @@ class SessionIdExtractorTest {
       assertEquals("gemini:10.0.0.6", extractor.extractGemini(request));
     }
   }
+
+  @Nested
+  @DisplayName("fromConversation")
+  class FromConversation {
+
+    @Test
+    @DisplayName("same IP and first message → same session; different IP → different")
+    void stableAndPerClient() {
+      when(request.getRemoteAddr()).thenReturn("10.0.0.247", "10.0.0.247", "10.0.0.9");
+      String a = extractor.fromConversation(request, "What is the Kessel Run?");
+      String b = extractor.fromConversation(request, "What is the Kessel Run?");
+      String c = extractor.fromConversation(request, "What is the Kessel Run?");
+      assertAll(
+          () -> assertTrue(a.startsWith("openai:")),
+          () -> assertEquals(23, a.length()),
+          () -> assertEquals(a, b),
+          () -> assertNotEquals(a, c));
+    }
+
+    @Test
+    @DisplayName("a different first message → a different session")
+    void perConversation() {
+      when(request.getRemoteAddr()).thenReturn("10.0.0.247");
+      assertNotEquals(
+          extractor.fromConversation(request, "What is JPA?"),
+          extractor.fromConversation(request, "What is the Kessel Run?"));
+    }
+
+    @Test
+    @DisplayName("no first message → null")
+    void noMessage() {
+      assertAll(
+          () -> assertNull(extractor.fromConversation(request, null)),
+          () -> assertNull(extractor.fromConversation(request, " ")));
+    }
+  }
 }

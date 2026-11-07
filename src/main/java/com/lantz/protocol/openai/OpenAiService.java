@@ -2,7 +2,9 @@ package com.lantz.protocol.openai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.protocol.interfaces.ChatTurn;
 import com.lantz.protocol.interfaces.DispatchService;
 import com.lantz.protocol.interfaces.LocalConfig;
 import com.lantz.protocol.utils.FormatAdapter;
@@ -12,6 +14,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
@@ -100,6 +104,17 @@ public class OpenAiService {
     String convId = adapter.extractConversationId(body);
     String apiKey = req.getHeader("Authorization");
     String sessionId = sessionIdExtractor.extract(req, convId, apiKey);
+    boolean derived = false;
+    if (sessionId == null) {
+      sessionId = sessionIdExtractor.fromConversation(req, firstUserMessage(body));
+      derived = sessionId != null;
+    }
+    // A derived session is keyed by the conversation's first message, so a new conversation that
+    // opens the same way reuses it: its first turn hands over an empty history, which clears it.
+    List<ChatTurn> history = priorTurns(body);
+    if (sessionId != null && (derived || !history.isEmpty())) {
+      dispatch.useClientHistory(sessionId, history);
+    }
     boolean stream = body.path("stream").asBoolean(false);
 
     // "That previous image, but instead..." follow-ups: Spock (and any other OpenAI-compatible
@@ -126,13 +141,19 @@ public class OpenAiService {
     final String effectivePrompt = dispatchPrompt;
 
     if (stream) {
-      String category = dispatch.resolveStreamingCategory(model, effectivePrompt);
+      String resolved = dispatch.resolveStreamingCategory(model, effectivePrompt, sessionId);
+      // The fast stream goes straight to Ollama and would skip MCP tools ("what's the weather in
+      // Boston?" answered from the model's weights). A tool match goes through dispatch instead,
+      // which runs the tool first, as the Ollama-format and non-streaming paths already do.
+      if (resolved == null && dispatch.findMcpTool(effectivePrompt) != null) resolved = "fast";
+      final String category = resolved;
       if (category != null) {
         String sid = sid(sessionId);
         return sseEmitter(
             emitter -> streamSpecialistToOpenAiSse(category, sid, effectivePrompt, model, emitter));
       }
-      return sseEmitter(emitter -> streamOllamaToOpenAiSse(effectivePrompt, model, emitter));
+      ArrayNode conversation = conversation(history, effectivePrompt);
+      return sseEmitter(emitter -> streamOllamaToOpenAiSse(conversation, model, emitter));
     }
 
     return ResponseEntity.ok(
@@ -189,6 +210,76 @@ public class OpenAiService {
   }
 
   /**
+   * Builds the message list for the live fast stream: the router's system message, the earlier
+   * turns the client sent, then the current prompt. OpenAI clients resend the whole conversation
+   * every turn; before 2026-11-07 the fast stream sent Ollama only the current prompt, so a
+   * follow-up like "summarize that course" had nothing to refer back to. The client's own system
+   * message is dropped (the router's applies) and image parts reduce to their text. {@link
+   * ProtocolUtils#ollamaStream(ArrayNode, ProtocolUtils.ChunkHandler)} keeps the most recent turns.
+   *
+   * @param history the earlier turns, from {@link #priorTurns}
+   * @param prompt the current prompt (the final user message, already extracted)
+   * @return the messages to stream
+   */
+  private ArrayNode conversation(List<ChatTurn> history, String prompt) {
+    ArrayNode out = mapper.createArrayNode();
+    out.addObject().put("role", "system").put("content", localConfig.getSystemMessage());
+    for (ChatTurn turn : history) {
+      out.addObject().put("role", turn.role()).put("content", turn.text());
+    }
+    out.addObject().put("role", "user").put("content", prompt);
+    return out;
+  }
+
+  /**
+   * Returns the user and assistant turns before the request's final user message, oldest first.
+   * System and tool messages and blank turns are skipped; image parts reduce to their text.
+   */
+  private static List<ChatTurn> priorTurns(JsonNode body) {
+    List<ChatTurn> turns = new ArrayList<>();
+    JsonNode messages = body.path("messages");
+    int current = -1;
+    if (messages.isArray()) {
+      for (int i = messages.size() - 1; i >= 0; i--) {
+        if ("user".equals(messages.get(i).path("role").asText(""))) {
+          current = i;
+          break;
+        }
+      }
+    }
+    for (int i = 0; i < current; i++) {
+      JsonNode msg = messages.get(i);
+      String role = msg.path("role").asText("");
+      String text = text(msg.path("content"));
+      if (("user".equals(role) || "assistant".equals(role)) && !text.isBlank()) {
+        turns.add(new ChatTurn(role, text));
+      }
+    }
+    return turns;
+  }
+
+  /** Returns the text of the conversation's first user message, or {@code null} if none. */
+  private static String firstUserMessage(JsonNode body) {
+    for (JsonNode msg : body.path("messages")) {
+      if ("user".equals(msg.path("role").asText(""))) return text(msg.path("content"));
+    }
+    return null;
+  }
+
+  /** Returns a message's text: a plain string, or the text parts of a multimodal content array. */
+  private static String text(JsonNode content) {
+    if (!content.isArray()) return content.asText("");
+    StringBuilder sb = new StringBuilder();
+    for (JsonNode part : content) {
+      if ("text".equals(part.path("type").asText(""))) {
+        if (!sb.isEmpty()) sb.append('\n');
+        sb.append(part.path("text").asText(""));
+      }
+    }
+    return sb.toString();
+  }
+
+  /**
    * Handles {@code GET /v1/models}.
    *
    * @return the cluster model catalogue wrapped in an OpenAI-format {@code "list"} response
@@ -199,7 +290,7 @@ public class OpenAiService {
 
   // ── Streaming — from Ollama ───────────────────────────────────────────────
 
-  private void streamOllamaToOpenAiSse(String prompt, String modelHint, SseEmitter emitter)
+  private void streamOllamaToOpenAiSse(ArrayNode messages, String modelHint, SseEmitter emitter)
       throws Exception {
     String chatId = chatId();
     String display = display(modelHint);
@@ -208,7 +299,7 @@ public class OpenAiService {
     emitChunk(emitter, chatId, display, created, "assistant", "", null);
 
     protocolUtils.ollamaStream(
-        prompt,
+        messages,
         (text, done) -> {
           if (!done && !text.isEmpty())
             emitChunk(emitter, chatId, display, created, null, text, null);

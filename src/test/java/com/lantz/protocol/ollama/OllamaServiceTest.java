@@ -292,6 +292,10 @@ class OllamaServiceTest {
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       ((StreamingResponseBody) result).writeTo(out);
       assertTrue(out.toString(StandardCharsets.UTF_8).contains("\"done\":true"));
+      verify(protocolUtils)
+          .ollamaStream(
+              startsWith("Question: what is the weather in Tampa?"),
+              any(com.lantz.protocol.utils.ProtocolUtils.ChunkHandler.class));
     }
   }
 

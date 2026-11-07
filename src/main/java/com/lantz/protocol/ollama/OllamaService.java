@@ -213,10 +213,7 @@ public class OllamaService {
                     (mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
                 out.flush();
               } else {
-                String narration =
-                    "The following information was retrieved:\n\n"
-                        + toolText
-                        + "\n\nPlease provide a concise, conversational response based on this data.";
+                String narration = ProtocolUtils.narrationPrompt(prompt, toolText);
                 StringBuilder narrationAccumulator = new StringBuilder();
                 protocolUtils.ollamaStream(
                     narration,

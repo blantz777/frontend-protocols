@@ -2,6 +2,7 @@ package com.lantz.protocol.interfaces;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.lantz.mcpserver.config.McpToolProvider;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
@@ -79,6 +80,34 @@ public interface DispatchService {
   default String resolveStreamingCategory(String modelHint, String prompt) {
     return resolveSpecialistCategory(modelHint);
   }
+
+  /**
+   * Session-aware {@link #resolveStreamingCategory(String, String)}: a deployment can read the
+   * session's history, e.g. to route a follow-up ("what does its symbol look like?") by the
+   * question it refers back to.
+   *
+   * <p>Default implementation ignores the session.
+   *
+   * @param modelHint optional model or alias from the request (may be {@code null})
+   * @param prompt the user prompt
+   * @param sessionId the session, or {@code null}
+   * @return the specialist category, or {@code null} for the default (fast) path
+   */
+  default String resolveStreamingCategory(String modelHint, String prompt, String sessionId) {
+    return resolveStreamingCategory(modelHint, prompt);
+  }
+
+  /**
+   * Hands over the earlier turns a client sent with this request (OpenAI clients resend the whole
+   * conversation every turn), so every route — not only the live fast stream — answers with the
+   * conversation in view. Called before routing; the current prompt is not included.
+   *
+   * <p>Default implementation does nothing.
+   *
+   * @param sessionId the session the turns belong to
+   * @param turns the earlier turns, oldest first
+   */
+  default void useClientHistory(String sessionId, List<ChatTurn> turns) {}
 
   /**
    * Returns the model to stream live from the default (fast) node for a model hint, or {@link

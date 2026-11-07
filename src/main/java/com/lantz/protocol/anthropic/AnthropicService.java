@@ -698,12 +698,7 @@ public class AnthropicService {
       if (!hasWeatherContext) question = "What is the weather in " + question + "?";
     }
 
-    String questionLine =
-        (question != null && !question.isBlank()) ? "The user asked: " + question + "\n\n" : "";
-    return questionLine
-        + "The following information was retrieved:\n\n"
-        + toolResult
-        + "\n\nPlease provide a concise, conversational response based on this data.";
+    return ProtocolUtils.narrationPrompt(question, toolResult);
   }
 
   private static String extractToolUseId(JsonNode body) {

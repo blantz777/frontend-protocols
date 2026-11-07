@@ -142,6 +142,30 @@ class OpenAiServiceTest {
     }
 
     @Test
+    @DisplayName("stream=true, fast route, tool match: goes through dispatch so the tool runs")
+    void streamingFastToolMatchRoutesThroughDispatch() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      String prompt = "What's the weather forecast for Boston, MA this week?";
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn(prompt);
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-wx");
+      when(dispatch.resolveStreamingCategory("auto", prompt, "sess-wx")).thenReturn(null);
+      when(dispatch.findMcpTool(prompt)).thenReturn("get_weather_forecast");
+      when(dispatch.routeByCategory("fast", "sess-wx", prompt)).thenReturn("Sunny all week.");
+
+      Object result = service.handleChatCompletions(body, request);
+
+      assertInstanceOf(SseEmitter.class, result);
+      verify(dispatch, timeout(1000)).routeByCategory("fast", "sess-wx", prompt);
+      verify(protocolUtils, never())
+          .ollamaStream(anyString(), any(ProtocolUtils.ChunkHandler.class));
+    }
+
+    @Test
     @DisplayName("returns SseEmitter when stream=true with specialist category")
     void streamingSpecialistPath() {
       ObjectNode body = mapper.createObjectNode();
@@ -173,7 +197,8 @@ class OpenAiServiceTest {
       when(adapter.extractConversationId(body)).thenReturn(null);
       when(request.getHeader("Authorization")).thenReturn(null);
       when(sessionIdExtractor.extract(request, null, null)).thenReturn("sess-auto");
-      when(dispatch.resolveStreamingCategory("auto", "What is IDIC?")).thenReturn("rag");
+      when(dispatch.resolveStreamingCategory("auto", "What is IDIC?", "sess-auto"))
+          .thenReturn("rag");
       when(dispatch.routeByCategory(eq("rag"), anyString(), eq("What is IDIC?")))
           .thenReturn("Infinite Diversity in Infinite Combinations");
 
@@ -257,7 +282,8 @@ class OpenAiServiceTest {
       org.mockito.ArgumentCaptor<com.lantz.protocol.utils.ProtocolUtils.ChunkHandler> captor =
           org.mockito.ArgumentCaptor.forClass(
               com.lantz.protocol.utils.ProtocolUtils.ChunkHandler.class);
-      when(protocolUtils.ollamaStream(eq("hello"), captor.capture()))
+      when(protocolUtils.ollamaStream(
+              any(com.fasterxml.jackson.databind.node.ArrayNode.class), captor.capture()))
           .thenAnswer(
               inv -> {
                 captor.getValue().handle("token", false);
@@ -268,9 +294,181 @@ class OpenAiServiceTest {
 
       SseEmitter result = (SseEmitter) service.handleChatCompletions(body, request);
 
+      org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.node.ArrayNode> sent =
+          org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.node.ArrayNode.class);
+      verify(protocolUtils, timeout(1000))
+          .ollamaStream(sent.capture(), any(ProtocolUtils.ChunkHandler.class));
       assertAll(
-          () -> verify(protocolUtils, timeout(1000)).ollamaStream(eq("hello"), any()),
-          () -> assertNotNull(result));
+          () -> assertNotNull(result),
+          () -> assertEquals(2, sent.getValue().size()),
+          () -> assertEquals("system", sent.getValue().get(0).path("role").asText()),
+          () -> assertEquals("hello", sent.getValue().get(1).path("content").asText()));
+    }
+
+    @Test
+    @DisplayName("fast stream sends the earlier turns the client sent, then the current prompt")
+    void streamingFastSendsConversationHistory() throws Exception {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "system").put("content", "client system prompt");
+      messages.addObject().put("role", "user").put("content", "How does Baeldung describe JPA?");
+      messages
+          .addObject()
+          .put("role", "assistant")
+          .put("content", "Through its course Learn Spring Data JPA.");
+      messages.addObject().put("role", "assistant").put("content", "  ");
+      messages.addObject().put("role", "tool").put("content", "tool output");
+      com.fasterxml.jackson.databind.node.ArrayNode parts =
+          messages.addObject().put("role", "user").putArray("content");
+      parts.addObject().put("type", "text").put("text", "What is this");
+      parts.addObject().put("type", "image_url").putObject("image_url").put("url", "data:x");
+      parts.addObject().put("type", "text").put("text", "picture?");
+      messages.addObject().put("role", "assistant").put("content", "A diagram.");
+      messages.addObject().put("role", "user").put("content", "Summarize that course");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("Summarize that course");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn(null);
+      when(localConfig.getSystemMessage()).thenReturn("router system");
+      when(localConfig.getDefaultModelTimeoutMs()).thenReturn(5000L);
+
+      service.handleChatCompletions(body, request);
+
+      org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.node.ArrayNode> sent =
+          org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.node.ArrayNode.class);
+      verify(protocolUtils, timeout(1000))
+          .ollamaStream(sent.capture(), any(ProtocolUtils.ChunkHandler.class));
+      com.fasterxml.jackson.databind.node.ArrayNode m = sent.getValue();
+      assertAll(
+          () -> assertEquals(6, m.size()),
+          () -> assertEquals("Summarize that course", m.get(5).path("content").asText()),
+          () -> assertEquals("router system", m.get(0).path("content").asText()),
+          () -> assertEquals("How does Baeldung describe JPA?", m.get(1).path("content").asText()),
+          () -> assertEquals("assistant", m.get(2).path("role").asText()),
+          () -> assertEquals("What is this\npicture?", m.get(3).path("content").asText()),
+          () -> assertEquals("A diagram.", m.get(4).path("content").asText()),
+          () -> assertFalse(m.toString().contains("client system prompt")),
+          () -> assertFalse(m.toString().contains("tool output")));
+      verify(sessionIdExtractor).fromConversation(request, "How does Baeldung describe JPA?");
+    }
+
+    @Test
+    @DisplayName("no session from the client: one derived from the conversation is used")
+    void derivedSessionUsedForSpecialistRoute() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", false);
+      body.putArray("messages").addObject().put("role", "user").put("content", "What is IDIC?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("What is IDIC?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn(null);
+      when(sessionIdExtractor.fromConversation(request, "What is IDIC?"))
+          .thenReturn("openai:abc123");
+      when(dispatch.dispatch("What is IDIC?", "auto", "openai:abc123")).thenReturn("answer");
+      when(adapter.wrapOpenAi("answer", "auto")).thenReturn(mapper.createObjectNode());
+
+      service.handleChatCompletions(body, request);
+
+      verify(dispatch).dispatch("What is IDIC?", "auto", "openai:abc123");
+    }
+
+    @Test
+    @DisplayName("earlier turns are handed to dispatch, and routing gets the session")
+    void clientHistoryHandedToDispatch() {
+      ObjectNode body = mapper.createObjectNode();
+      body.put("stream", true);
+      com.fasterxml.jackson.databind.node.ArrayNode messages = body.putArray("messages");
+      messages.addObject().put("role", "user").put("content", "What does IDIC stand for?");
+      messages.addObject().put("role", "assistant").put("content", "Infinite Diversity.");
+      messages.addObject().put("role", "user").put("content", "What does its symbol look like?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI))
+          .thenReturn("What does its symbol look like?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn(null);
+      when(sessionIdExtractor.fromConversation(request, "What does IDIC stand for?"))
+          .thenReturn("openai:idic");
+      when(dispatch.resolveStreamingCategory(
+              "auto", "What does its symbol look like?", "openai:idic"))
+          .thenReturn("rag");
+
+      service.handleChatCompletions(body, request);
+
+      verify(dispatch)
+          .useClientHistory(
+              "openai:idic",
+              java.util.List.of(
+                  new com.lantz.protocol.interfaces.ChatTurn("user", "What does IDIC stand for?"),
+                  new com.lantz.protocol.interfaces.ChatTurn("assistant", "Infinite Diversity.")));
+      verify(dispatch, timeout(1000))
+          .streamByCategory(
+              eq("rag"), eq("openai:idic"), eq("What does its symbol look like?"), any());
+    }
+
+    @Test
+    @DisplayName("first turn (no earlier turns) hands over no history")
+    void noHistoryNotHandedOver() {
+      ObjectNode body = mapper.createObjectNode();
+      body.putArray("messages").addObject().put("role", "user").put("content", "hello there");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("hello there");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("react:y");
+      when(dispatch.dispatch("hello there", "auto", "react:y")).thenReturn("hi");
+      when(adapter.wrapOpenAi("hi", "auto")).thenReturn(mapper.createObjectNode());
+
+      service.handleChatCompletions(body, request);
+
+      verify(dispatch, never()).useClientHistory(any(), any());
+    }
+
+    @Test
+    @DisplayName("first turn with a derived session hands over an empty history (clears it)")
+    void derivedFirstTurnClearsSession() {
+      ObjectNode body = mapper.createObjectNode();
+      body.putArray("messages").addObject().put("role", "user").put("content", "What is IDIC?");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("What is IDIC?");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn(null);
+      when(sessionIdExtractor.fromConversation(request, "What is IDIC?")).thenReturn("openai:x");
+      when(dispatch.dispatch("What is IDIC?", "auto", "openai:x")).thenReturn("answer");
+      when(adapter.wrapOpenAi("answer", "auto")).thenReturn(mapper.createObjectNode());
+
+      service.handleChatCompletions(body, request);
+
+      verify(dispatch).useClientHistory("openai:x", java.util.List.of());
+    }
+
+    @Test
+    @DisplayName("a session the client sent wins; nothing is derived")
+    void clientSessionNotReplaced() {
+      ObjectNode body = mapper.createObjectNode();
+      body.putArray("messages").addObject().put("role", "user").put("content", "hi there");
+
+      when(adapter.extractPrompt(body, FormatAdapter.Format.OPENAI)).thenReturn("hi there");
+      when(adapter.extractModel(body)).thenReturn("auto");
+      when(adapter.extractConversationId(body)).thenReturn(null);
+      when(request.getHeader("Authorization")).thenReturn(null);
+      when(sessionIdExtractor.extract(request, null, null)).thenReturn("react:x");
+      when(dispatch.dispatch("hi there", "auto", "react:x")).thenReturn("hello");
+      when(adapter.wrapOpenAi("hello", "auto")).thenReturn(mapper.createObjectNode());
+
+      service.handleChatCompletions(body, request);
+
+      verify(sessionIdExtractor, never()).fromConversation(any(), any());
     }
   }
 
