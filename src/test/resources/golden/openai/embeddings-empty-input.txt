@@ -1,0 +1,4 @@
+HTTP 400
+Content-Type: application/json
+
+{"error":{"message":"'input' must be a non-empty string or array","type":"invalid_request_error","param":null,"code":null}}

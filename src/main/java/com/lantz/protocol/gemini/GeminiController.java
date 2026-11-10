@@ -43,7 +43,7 @@ public class GeminiController {
    */
   @PostMapping("/v1beta/models/{model}:generateContent")
   public GeminiResponse generate(
-      @PathVariable final String model,
+      @PathVariable("model") final String model,
       @RequestBody final GeminiRequest body,
       final HttpServletRequest httpReq) {
     return geminiService.generate(model, body, httpReq);
@@ -67,7 +67,7 @@ public class GeminiController {
       value = "/v1beta/models/{model}:streamGenerateContent",
       produces = "text/event-stream")
   public void stream(
-      @PathVariable final String model,
+      @PathVariable("model") final String model,
       @RequestBody final GeminiRequest body,
       final HttpServletRequest httpReq,
       final HttpServletResponse httpResp)

@@ -3,8 +3,9 @@
 *How to connect clients and test all four wire formats the router accepts.*
 
 The `com.lantz.protocol` package supports four inbound wire formats. Each has its own
-controller, but all four funnel into the same `DispatchService.dispatch()` call and share
-the same agent pool, session memory, and MCP tooling.
+controller and service, but every service decodes its wire format into a `ChatRequest` and
+hands it to the same `ChatBackend` (`com.lantz.protocol.backend`; in Ai-router,
+`ClusterService`), so all four share the router's agents, session memory, and MCP tooling.
 
 | Protocol | Controller | Base path | Primary clients |
 |---|---|---|---|
@@ -378,7 +379,7 @@ until the final chunk where `"done": true`.
 export OLLAMA_HOST=defiant.blantz.net:8080
 
 ollama list                         # calls GET /api/tags
-ollama run auto                     # general chat via FastAgent
+ollama run auto                     # general chat; the router's classifier picks the route
 ollama run coder                    # routes to CoderAgent
 ollama run planner                  # routes to PlannerAgent
 ollama run rag                      # routes to RagAgent + Qdrant
@@ -437,11 +438,11 @@ curl -s http://defiant.blantz.net:8080/api/version | jq .
 
 ### 3.5 Special behaviours
 
-- **MCP tool detection** — `OllamaService` checks the prompt against
-  `ClusterMcpTools.findMcpTool()` and dispatches tool calls without Anthropic-style
-  `tool_use` blocks.
-- **FastAgent streaming** — uses real-time Ollama token proxying; tokens appear as they are
-  generated.
+- **Tool calls** — `OllamaService` holds no tool logic; the router's `ChatBackend` matches the
+  prompt to a tool (keyword or semantic) and runs it server-side, so the answer arrives as plain
+  text without Anthropic-style `tool_use` blocks.
+- **Streaming** — `NdjsonWriter` writes each `ChatEvent.Text` as it arrives; on the fast path the
+  router streams the model's tokens live.
 - **Session identity** — reads `X-Session-Id` header if present; otherwise `null`.
 
 ---
@@ -454,7 +455,7 @@ curl -s http://defiant.blantz.net:8080/api/version | jq .
 
 ```
 POST /v1beta/models/{model}:generateContent        ← synchronous
-POST /v1beta/models/{model}:streamGenerateContent  ← streaming (Phase 1: single buffered response)
+POST /v1beta/models/{model}:streamGenerateContent  ← "streaming": one SSE event with the whole answer
 ```
 
 The model name is in the URL path, not the request body.
@@ -552,7 +553,7 @@ curl -s http://defiant.blantz.net:8080/v1beta/models/coder:generateContent \
     "contents": [{"role": "user", "parts": [{"text": "Write a Java bubble sort."}]}]
   }' | jq '.candidates[0].content.parts[0].text'
 
-# Streaming endpoint (returns single buffered JSON in Phase 1)
+# Streaming endpoint (the whole answer in a single SSE event)
 curl -s "http://defiant.blantz.net:8080/v1beta/models/gemini-2.0-flash:streamGenerateContent" \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer local" \
@@ -579,33 +580,42 @@ curl -s http://defiant.blantz.net:8080/v1beta/models/gemini-2.0-flash:generateCo
   header; falls back to `"gemini:<client-IP>"`. Gemini CLI does not send a session token.
 - **Multi-turn history** — the full conversation is passed in `contents[]` by the client.
   `GeminiAdapter.toPrompt()` flattens all parts into a single prompt string.
-- **`streamGenerateContent` (Phase 1)** — returns a single complete JSON object. Gemini
-  clients handle this correctly; progressive streaming is deferred until `DispatchService`
-  streaming is available.
+- **`streamGenerateContent`** — the backend's whole answer is written as a single SSE `data:`
+  event (`text/event-stream`), straight to the `HttpServletResponse`; progressive streaming is
+  not implemented for Gemini. Gemini clients handle this correctly.
 
 ---
 
 ## 5. Routing Table
 
-All four protocols share the same routing logic. The model name (from the body, or from the
-URL path for Gemini) selects the agent:
+All four protocols share the same routing logic, which lives in Ai-router (`RouteResolver`), not
+in this library. The model name (from the body, or from the URL path for Gemini) selects the
+route. The fixed aliases (`RouteResolver.SHORT_ALIASES`) are:
 
-| Model name | Agent | Node |
+| Model name | Route | Backend role |
 |---|---|---|
-| `auto`, `fast`, `qwen2.5:7b`, `llama3.2:8b`, any `claude-*` | FastAgent | M1 Ultra 128GB — qwen3.5:4b |
-| `planner`, `llama3:70b` | PlannerAgent | Mac Pro — llama3:70b |
-| `coder`, `qwen2.5-coder:32b` | CoderAgent | 2018 Mac Mini — qwen2.5-coder:32b |
-| `review`, `critic`, `mistral:7b`, `deepseek-coder:6.7b` | Critics (parallel) | Intel Minis |
-| `rag`, `documents` | RagAgent | M1 Ultra 128GB — qwen3.5:4b + Qdrant |
-| `gemini-2.0-flash`, `gemini-2.5-pro` (unrecognised names) | FastAgent (default) | M1 Ultra 128GB |
+| `auto` | `PromptClassifier` (or the semantic router) picks the route per prompt | — |
+| `fast` | FastAgent | `fast` |
+| `brainiac` | StrongAgent (or the cloud provider `cluster.brainiac.provider` selects) | `brainiac` |
+| `planner` | PlannerAgent | `plan` |
+| `coder` | CoderAgent | `code` |
+| `review`, `critic` | Critics (parallel) | `review` |
+| `rag`, `documents` | RagAgent + Qdrant | `fast` (RagAgent shares the fast model) |
+| `vision` | vision-capable passthrough | `vision` |
+| `groq`, `gemini`, `anthropic` | the named cloud provider | — |
 
-Any model name not matched by the specialist table falls through to `FastAgent`.
+Any other name that a backend serves (see `GET /v1/models`) is resolved by Ai-router's
+`BackendRegistry` to that backend; an unrecognised name — including Claude Code's `claude-*`
+names and Gemini CLI's `gemini-2.x-*` names — falls through to FastAgent. The host and model behind
+each role are set in `~/git/ai/cluster-build/config/cluster.properties` (referenced from Ai-router's
+`backends.properties`).
 
 ---
 
 ## 6. Session Memory
 
-All four protocols share the same `SessionMemoryStore` (30-minute idle eviction).
+All four protocols share Ai-router's `SessionMemoryStore` (idle eviction after
+`memory.session-timeout-minutes`, 30 by default).
 
 | Protocol | Session ID source |
 |---|---|
@@ -655,8 +665,9 @@ curl -s "$ROUTER/v1beta/models/gemini-2.0-flash:generateContent" \
   | jq -r '.candidates[0].content.parts[0].text'
 ```
 
-All four should return `4`. Check the router log if any request fails:
+All four should return `4`. Check the router log if any request fails (`run.sh` writes the
+JVM's output to `router.log` in the router's install directory, `~/ai-env/router`):
 
 ```bash
-ssh brian@defiant.blantz.net 'tail -50 ~/nohup.out'
+ssh brian@defiant.blantz.net 'tail -50 ~/ai-env/router/router.log'
 ```

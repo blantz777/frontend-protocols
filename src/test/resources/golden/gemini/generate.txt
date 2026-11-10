@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"candidates":[{"content":{"role":"model","parts":[{"text":"5"}]},"finishReason":"STOP","index":0}],"usageMetadata":{"promptTokenCount":0,"candidatesTokenCount":1,"totalTokenCount":1}}

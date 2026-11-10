@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"id":"chatcmpl-<id>","object":"chat.completion","created":<ts>,"model":"auto","choices":[{"index":0,"message":{"role":"assistant","content":"Dallas is 80F."},"finish_reason":"stop"}],"usage":{"prompt_tokens":0,"completion_tokens":0,"total_tokens":0}}

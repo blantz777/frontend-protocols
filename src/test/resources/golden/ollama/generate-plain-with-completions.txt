@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"model":"m","created_at":"<ts>","response":"chat","done":true,"done_reason":"stop"}

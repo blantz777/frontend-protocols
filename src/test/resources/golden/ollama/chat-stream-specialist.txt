@@ -1,0 +1,6 @@
+HTTP 200
+Content-Type: application/x-ndjson
+
+{"model":"rag","created_at":"<ts>","done":false,"message":{"role":"assistant","content":"A"}}
+{"model":"rag","created_at":"<ts>","done":false,"message":{"role":"assistant","content":"B"}}
+{"model":"rag","created_at":"<ts>","done":true,"done_reason":"stop","message":{"role":"assistant","content":""}}

@@ -227,11 +227,11 @@ updated JAR must be deployed and the router restarted **before** restarting Clau
 
 ## 12. Natural Language vs. Slash Command Narration
 
-When the router narrates a tool result back to the user via qwen2.5:7b, the
-"original question" extracted from the conversation may be:
+When the router narrates a tool result back to the user via its fast model (observed with
+qwen2.5:7b), the "original question" extracted from the conversation may be:
 
 - A natural-language question ("What is the weather in Tampa?") — well-suited for narration
-- A bare location ("Tampa, FL") — qwen2.5:7b may ask for clarification instead of narrating
+- A bare location ("Tampa, FL") — the model may ask for clarification instead of narrating
 - A slash-command line ("/mcp__...__get_weather_forecast Tampa, FL") — confusing without cleanup
 
 Required handling:

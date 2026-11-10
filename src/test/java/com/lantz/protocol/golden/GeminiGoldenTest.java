@@ -1,0 +1,59 @@
+package com.lantz.protocol.golden;
+
+import static com.lantz.protocol.golden.Transcript.assertGolden;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.lantz.protocol.backend.ChatRequest;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** Golden wire transcripts for the Gemini endpoints (Gemini CLI). */
+class GeminiGoldenTest {
+
+  private final GoldenFixture f = new GoldenFixture();
+
+  private static final String BODY =
+      """
+      {"systemInstruction":{"parts":[{"text":"You are a scorer"}]},
+       "contents":[{"role":"user","parts":[{"text":"Rate this"}]}]}""";
+
+  private static MockHttpServletRequestBuilder call(final String method) {
+    return post("/v1beta/models/gemini-2.5-pro:" + method)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(BODY);
+  }
+
+  @Test
+  void generate() {
+    f.answer("5");
+    assertGolden("gemini/generate", f.mvc(), call("generateContent"));
+    assertEquals(List.of("You are a scorer\nRate this"), f.answeredPrompts);
+    assertTrue(f.requests.get(0).has(ChatRequest.Flag.AUXILIARY), "scorer calls are auxiliary");
+    assertEquals(List.of("gemini:127.0.0.1"), f.sessions);
+  }
+
+  @Test
+  void stream() {
+    f.answer("Gemini answer.");
+    assertGolden("gemini/stream", f.mvc(), call("streamGenerateContent"));
+    assertEquals(List.of("Rate this"), f.answeredPrompts);
+    assertFalse(f.requests.get(0).has(ChatRequest.Flag.AUXILIARY));
+  }
+
+  @Test
+  void generateError() {
+    f.fails(new IllegalStateException("backend down"));
+    assertGolden("gemini/generate-error", f.mvc(), call("generateContent"));
+  }
+
+  @Test
+  void streamError() {
+    f.fails(new IllegalStateException("backend down"));
+    assertGolden("gemini/stream-error", f.mvc(), call("streamGenerateContent"));
+  }
+}

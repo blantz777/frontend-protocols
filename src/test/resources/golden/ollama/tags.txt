@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"models":[{"name":"fast","model":"fast","modified_at":"<ts>","size":0,"digest":"0000000000000000000000000000000000000000000000000000000000000000","details":{"parent_model":"","format":"","family":"","parameter_size":"","quantization_level":"","families":[]}},{"name":"qwen-fast","model":"qwen-fast","modified_at":"<ts>","size":0,"digest":"0000000000000000000000000000000000000000000000000000000000000000","details":{"parent_model":"","format":"","family":"","parameter_size":"","quantization_level":"","families":[]}}]}

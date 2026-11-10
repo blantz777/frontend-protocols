@@ -3,10 +3,10 @@ package com.lantz.protocol;
 import com.lantz.protocol.anthropic.AnthropicService;
 import com.lantz.protocol.openai.OpenAiService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * is used unconditionally.
  *
  * <p>Enabled whenever at least one of the Anthropic or OpenAI controllers is active. Both service
- * dependencies are optional ({@code required = false}) so the controller boots cleanly in any
+ * dependencies are optional ({@code @Nullable}) so the controller boots cleanly in any
  * single-protocol configuration.
  *
  * <p>Registered whenever a wire protocol is enabled. Do NOT add
@@ -34,16 +34,24 @@ import org.springframework.web.bind.annotation.RestController;
     "${wire.enable.anthropic.controller:false} || ${wire.enable.openai.controller:false}")
 public class SharedController {
 
-  /** Creates a {@code SharedController}; service dependencies are injected by Spring. */
-  public SharedController() {}
-
   /** Present when {@code wire.enable.anthropic.controller=true}. */
-  @Autowired(required = false)
-  private AnthropicService anthropicService;
+  private final AnthropicService anthropicService;
 
   /** Present when {@code wire.enable.openai.controller=true}. */
-  @Autowired(required = false)
-  private OpenAiService openAiService;
+  private final OpenAiService openAiService;
+
+  /**
+   * Creates a {@code SharedController}.
+   *
+   * @param anthropicService the Anthropic service, or {@code null} when that protocol is disabled
+   * @param openAiService the OpenAI service, or {@code null} when that protocol is disabled
+   */
+  public SharedController(
+      @Nullable final AnthropicService anthropicService,
+      @Nullable final OpenAiService openAiService) {
+    this.anthropicService = anthropicService;
+    this.openAiService = openAiService;
+  }
 
   /**
    * Returns the cluster model catalogue.

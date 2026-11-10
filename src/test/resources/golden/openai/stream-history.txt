@@ -1,0 +1,11 @@
+HTTP 200
+Content-Type: text/event-stream
+
+data:{"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data:{"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"content":"Summary."},"finish_reason":null}]}
+
+data:{"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"content":""},"finish_reason":"stop"}]}
+
+data:[DONE]
+

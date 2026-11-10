@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"object":"list","data":[{"id":"fast","object":"model","created":0,"owned_by":"private-cluster","description":"fast"},{"id":"qwen-fast","object":"model","created":0,"owned_by":"private-cluster","description":"qwen-fast"}]}

@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"data":[{"type":"model","id":"claude-fast","display_name":"fast","created_at":"<ts>"},{"type":"model","id":"claude-qwen-fast","display_name":"qwen-fast","created_at":"<ts>"}],"has_more":false,"first_id":"claude-fast","last_id":"claude-qwen-fast"}

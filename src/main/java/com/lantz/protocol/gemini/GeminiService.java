@@ -1,7 +1,10 @@
 package com.lantz.protocol.gemini;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lantz.protocol.interfaces.DispatchService;
+import com.lantz.protocol.backend.ChatBackend;
+import com.lantz.protocol.backend.ChatRequest;
+import com.lantz.protocol.backend.Protocol;
+import com.lantz.protocol.stream.Streams;
 import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,7 +18,7 @@ public class GeminiService {
 
   private static final Logger log = LoggerFactory.getLogger(GeminiService.class);
 
-  private final DispatchService dispatch;
+  private final ChatBackend backend;
   private final GeminiAdapter adapter;
   private final SessionIdExtractor sessionIds;
   private final ObjectMapper objectMapper;
@@ -23,26 +26,26 @@ public class GeminiService {
   /**
    * Creates a {@code GeminiService} with all required collaborators injected by Spring.
    *
-   * @param dispatch the cluster router
+   * @param backend answers the chats
    * @param adapter Gemini wire-format translation utility
    * @param sessionIds per-client session ID strategy
    * @param objectMapper shared Jackson mapper
    */
   public GeminiService(
-      final DispatchService dispatch,
+      final ChatBackend backend,
       final GeminiAdapter adapter,
       final SessionIdExtractor sessionIds,
       final ObjectMapper objectMapper) {
-    this.dispatch = dispatch;
+    this.backend = backend;
     this.adapter = adapter;
     this.sessionIds = sessionIds;
     this.objectMapper = objectMapper;
   }
 
   /**
-   * Synchronous generation — used by the Gemini CLI's internal complexity scorer. Routes to a
-   * scorer-specific session to prevent scorer exchanges from polluting the user's conversation
-   * memory.
+   * Synchronous generation — used by the Gemini CLI's internal complexity scorer. The request is
+   * flagged {@link ChatRequest.Flag#AUXILIARY} so the backend keeps scorer exchanges out of the
+   * user's conversation memory, and includes the system instruction (the scoring rubric).
    *
    * @param model Gemini model name from the path
    * @param body the parsed Gemini request body
@@ -51,18 +54,25 @@ public class GeminiService {
    */
   public GeminiResponse generate(
       final String model, final GeminiRequest body, final HttpServletRequest httpReq) {
-    final String sessionId = sessionIds.extractGemini(httpReq) + ":scorer";
+    final String sessionId = sessionIds.extractGemini(httpReq);
     final String prompt = adapter.toPrompt(body);
     log.info(
         "GeminiService: model={} sessionId={} prompt={} chars", model, sessionId, prompt.length());
-    final String reply = dispatch.dispatch(prompt, model, sessionId);
-    return adapter.toResponse(reply);
+    final ChatRequest request =
+        ChatRequest.builder(Protocol.GEMINI, prompt)
+            .model(model)
+            .sessionId(sessionId)
+            .flag(ChatRequest.Flag.AUXILIARY)
+            .build();
+    return adapter.toResponse(Streams.collect(backend, request).text());
   }
 
   /**
-   * Streaming variant — checks MCP tool predicates first (same as Ollama/Anthropic paths), then
-   * falls back to FastAgent. Writes directly to {@link HttpServletResponse} to avoid any async
-   * emitter buffering issues that cause the Gemini CLI SDK to reject the response.
+   * Streaming variant: the backend answers in one piece (the system instruction — the CLI's 30 KB
+   * agent prompt — is left out), written as a single SSE event directly to {@link
+   * HttpServletResponse}. Async emitters caused buffering/header-ordering issues that made the
+   * Gemini CLI SDK reject valid responses. A failure, which happens before anything is written,
+   * reaches {@link GeminiErrorAdvice}.
    *
    * @param model the Gemini model name from the path
    * @param body the parsed Gemini request body
@@ -84,7 +94,9 @@ public class GeminiService {
         sessionId,
         prompt.length());
 
-    final String reply = dispatch.dispatch(prompt, model, sessionId);
+    final ChatRequest request =
+        ChatRequest.builder(Protocol.GEMINI, prompt).model(model).sessionId(sessionId).build();
+    final String reply = Streams.collect(backend, request).text();
 
     log.debug("GeminiService SSE dispatch complete: {} chars", reply.length());
 

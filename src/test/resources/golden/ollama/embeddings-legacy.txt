@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"embedding":[0.5,0.75]}

@@ -1,0 +1,111 @@
+package com.lantz.protocol.openai;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.protocol.backend.ChatEvent;
+import com.lantz.protocol.backend.ToolCall;
+import com.lantz.protocol.stream.EventWriter;
+import com.lantz.protocol.tools.ClientToolCodec;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+/**
+ * Writes an answer as OpenAI {@code chat.completion.chunk} SSE events: a role chunk, one chunk per
+ * piece of text, a {@code finish_reason: "stop"} chunk and {@code [DONE]}. Progress goes out as an
+ * SSE comment (keeps the connection alive, invisible to clients); a failure as an {@code error}
+ * event followed by {@code [DONE]}.
+ */
+final class OpenAiSseWriter extends EventWriter {
+
+  private final SseEmitter emitter;
+  private final ObjectMapper mapper;
+  private final String model;
+  private final String chatId =
+      "chatcmpl-" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
+  private final long created = Instant.now().getEpochSecond();
+
+  OpenAiSseWriter(final SseEmitter emitter, final ObjectMapper mapper, final String model) {
+    super();
+    this.emitter = emitter;
+    this.mapper = mapper;
+    this.model = model;
+  }
+
+  @Override
+  protected void open() throws IOException {
+    chunk("assistant", "", null);
+  }
+
+  @Override
+  protected void writeText(final String text) throws IOException {
+    chunk(null, text, null);
+  }
+
+  @Override
+  protected void writeProgress(final String message) throws IOException {
+    emitter.send(SseEmitter.event().comment(message));
+  }
+
+  @Override
+  protected void writeToolUse(final ChatEvent.ToolUse toolUse) throws IOException {
+    writeError("Tool '" + toolUse.name() + "' cannot be run by this client");
+  }
+
+  /** One delta carrying every {@code tool_calls} entry, then {@code finish_reason: tool_calls}. */
+  @Override
+  protected void writeToolCalls(final List<ToolCall> calls) throws IOException {
+    final ObjectNode delta = mapper.createObjectNode();
+    delta.set("tool_calls", ClientToolCodec.openAiToolCalls(calls, true));
+    send(chunk(delta, null));
+    send(chunk(mapper.createObjectNode(), "tool_calls"));
+    emitter.send(SseEmitter.event().data("[DONE]"));
+  }
+
+  @Override
+  protected void writeError(final String message) throws IOException {
+    final ObjectNode root = mapper.createObjectNode();
+    root.set("error", OpenAiErrorAdvice.error(mapper, message, "server_error"));
+    send(root);
+    emitter.send(SseEmitter.event().data("[DONE]"));
+  }
+
+  @Override
+  protected void writeEnd() throws IOException {
+    chunk(null, "", "stop");
+    emitter.send(SseEmitter.event().data("[DONE]"));
+  }
+
+  private void chunk(final String role, final String content, final String finishReason)
+      throws IOException {
+    final ObjectNode delta = mapper.createObjectNode();
+    if (role != null) delta.put("role", role);
+    delta.put("content", content);
+    send(chunk(delta, finishReason));
+  }
+
+  private ObjectNode chunk(final ObjectNode delta, final String finishReason) {
+    final ObjectNode choice = mapper.createObjectNode().put("index", 0);
+    choice.set("delta", delta);
+    if (finishReason != null) choice.put("finish_reason", finishReason);
+    else choice.putNull("finish_reason");
+
+    final ObjectNode chunk =
+        mapper
+            .createObjectNode()
+            .put("id", chatId)
+            .put("object", "chat.completion.chunk")
+            .put("created", created)
+            .put("model", model);
+    chunk.putArray("choices").add(choice);
+    return chunk;
+  }
+
+  private void send(final ObjectNode data) throws IOException {
+    emitter.send(
+        SseEmitter.event().data(mapper.writeValueAsString(data), MediaType.APPLICATION_JSON));
+  }
+}

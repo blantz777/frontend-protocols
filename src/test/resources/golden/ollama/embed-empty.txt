@@ -1,0 +1,4 @@
+HTTP 400
+Content-Type: application/json
+
+{"error":"'input' must be a non-empty string or array"}

@@ -4,6 +4,12 @@ This router exposes an Ollama-compatible API so that any client that speaks to
 Ollama (the CLI, OpenWebUI, Continue.dev in Ollama mode, etc.) can be pointed at
 the cluster router instead of a real Ollama instance.
 
+> Much of this was learned on the 2.x implementation, when the Ollama controller itself ran tools
+> and narration. Since 3.0 `OllamaService` only translates the wire format: it decodes a
+> `ChatRequest`, calls the consuming app's `ChatBackend` (Ai-router's `ClusterService`) and writes
+> the `ChatEvent`s as NDJSON via `NdjsonWriter`. Tool matching, execution and narration — and the
+> model that narrates — live in Ai-router. The client-facing findings below still apply.
+
 ---
 
 ## Client Configuration
@@ -171,9 +177,10 @@ Spring MVC's default async request timeout is 30 seconds.  MCP tool calls — es
 image generation via Flux (60–90 s) — exceed this, causing
 `AsyncRequestTimeoutException` and an abrupt connection close.
 
-**Fix:** set `spring.mvc.async.request-timeout=330000` (5.5 minutes) in
-`application.properties`.  This exceeds the longest tool timeout
-(`cluster.image.timeout=300s`) with a 30-second buffer.
+**Fix:** raise `spring.mvc.async.request-timeout` in the consuming app's
+`application.properties` above the longest tool timeout (`cluster.image.timeout=300s`).
+Ai-router sets it to `3600000` (1 hour); this library's own `wire.stream.timeout-ms`
+(default 600 000) bounds each SSE/NDJSON stream.
 
 ### Keepalive pings — tried and removed
 
@@ -187,33 +194,34 @@ setting alone is sufficient to hold the connection, the keepalive pings were rem
 
 ## MCP Tool Integration
 
-When a user prompt matches a tool predicate (`mcpTools.findMcpTool(prompt)`), the Ollama
-`/api/chat` handler executes the tool inline within the `StreamingResponseBody` callback
-rather than using the Anthropic `tool_use` / `tool_result` roundtrip (which requires a
-three-request cycle that the Ollama CLI does not support).
+Ollama clients get tools run server-side rather than through the Anthropic `tool_use` /
+`tool_result` roundtrip (a three-request cycle the Ollama CLI does not support). In 2.x the
+`/api/chat` handler did this itself; since 3.0 the router's `ChatBackend` matches the prompt to a
+tool, runs it, narrates the result where the tool asks for it, and sends the text back as
+`ChatEvent`s that `NdjsonWriter` streams to the CLI. The flow used to be:
 
 ```
 user prompt → findMcpTool() → match
     → buildToolArguments()         (extract location, code, path, etc.)
     → mcpTools.dispatchToolCall()  (runs in CompletableFuture; main thread blocks on join())
     → extractTextFromToolResult()
-    → ollamaUtils.ollamaStream()   (narrate result via qwen2.5:7b)
+    → ollamaUtils.ollamaStream()   (narrate result via the then fast model, qwen2.5:7b)
     → stream NDJSON chunks back to CLI
 ```
 
 ### Image generation narration
 
 For image generation, the tool result contains a URL to the generated PNG.  Passing
-this to qwen2.5:7b for narration causes hallucination — the model has no way to see
+this to the narrating model causes hallucination — the model has no way to see
 the image and invents a description.  The URL is instead streamed directly:
 
 ```
 Image generated successfully.
-View it at: http://defiant.blantz.net:8080/images/generated_<uuid>.png
+View it at: http://<router-host>:8080/images/generated_<uuid>.png
 ```
 
-For all other tools (weather, code review, etc.) the result text is passed to
-qwen2.5:7b for a conversational narration before streaming.
+For other tools that need it (`needsNarration()`), the result text is passed to the fast model
+for a conversational narration before streaming.
 
 ---
 

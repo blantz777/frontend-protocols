@@ -1,0 +1,9 @@
+HTTP 200
+Content-Type: text/event-stream
+
+data:{"id":"cmpl-<id>","object":"text_completion","created":<ts>,"model":"autocomplete","choices":[{"text":"a + b + c","index":0,"logprobs":null,"finish_reason":null}]}
+
+data:{"id":"cmpl-<id>","object":"text_completion","created":<ts>,"model":"autocomplete","choices":[{"text":"","index":0,"logprobs":null,"finish_reason":"length"}]}
+
+data:[DONE]
+

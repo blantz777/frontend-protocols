@@ -82,6 +82,28 @@ public class OllamaController {
   }
 
   /**
+   * Handles {@code POST /api/embed} — embeddings for one or more inputs.
+   *
+   * @param body the request body
+   * @return the embeddings
+   */
+  @PostMapping(value = "/api/embed", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<ObjectNode> embed(@RequestBody final JsonNode body) {
+    return service.handleEmbed(body);
+  }
+
+  /**
+   * Handles the older {@code POST /api/embeddings} — one embedding.
+   *
+   * @param body the request body
+   * @return the embedding
+   */
+  @PostMapping(value = "/api/embeddings", consumes = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<ObjectNode> embeddings(@RequestBody final JsonNode body) {
+    return service.handleEmbeddings(body);
+  }
+
+  /**
    * Handles {@code GET /api/tags} — returns the model catalogue.
    *
    * @return the model list response

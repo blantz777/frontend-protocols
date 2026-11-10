@@ -1,0 +1,4 @@
+HTTP 404
+Content-Type: application/json
+
+{"error":"This server has no embedding model"}

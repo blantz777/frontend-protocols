@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"model":"fast","created_at":"<ts>","response":"Because.","done":true,"done_reason":"stop"}

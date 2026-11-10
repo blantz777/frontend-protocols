@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"id":"vision-1","choices":[]}

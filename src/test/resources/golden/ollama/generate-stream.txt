@@ -1,0 +1,6 @@
+HTTP 200
+Content-Type: application/x-ndjson
+
+{"model":"fast","created_at":"<ts>","response":"Rayleigh","done":false}
+{"model":"fast","created_at":"<ts>","response":" scattering.","done":false}
+{"model":"fast","created_at":"<ts>","response":"","done":true,"done_reason":"stop"}

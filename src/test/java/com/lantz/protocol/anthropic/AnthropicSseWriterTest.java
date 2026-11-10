@@ -1,0 +1,56 @@
+package com.lantz.protocol.anthropic;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.lantz.protocol.backend.ChatEvent;
+import com.lantz.protocol.testutil.CapturingEmitter;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("AnthropicSseWriter")
+class AnthropicSseWriterTest {
+
+  private final CapturingEmitter emitter = new CapturingEmitter();
+  private final AnthropicSseWriter writer =
+      new AnthropicSseWriter(emitter, new ObjectMapper(), "m", name -> "toolu_1");
+
+  @Test
+  @DisplayName("text then a tool call: the text block closes and the tool block is the next index")
+  void textThenToolUse() {
+    writer.accept(new ChatEvent.Text("Let me check."));
+    writer.accept(
+        new ChatEvent.ToolUse("mcp__s__t", JsonNodeFactory.instance.objectNode().put("a", 1)));
+    final String sent = emitter.sent();
+    assertAll(
+        () -> assertTrue(sent.contains("{\"type\":\"content_block_stop\",\"index\":0}")),
+        () ->
+            assertTrue(
+                sent.contains(
+                    "{\"type\":\"content_block_start\",\"index\":1,\"content_block\":"
+                        + "{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"mcp__s__t\"")),
+        () -> assertTrue(sent.contains("\"partial_json\":\"{\\\"a\\\":1}\"")),
+        () -> assertTrue(sent.contains("\"stop_reason\":\"tool_use\"")));
+  }
+
+  @Test
+  @DisplayName("progress is a ping")
+  void progress() {
+    writer.accept(new ChatEvent.Progress("working"));
+    assertTrue(emitter.sent().startsWith("event:ping"));
+  }
+
+  @Test
+  @DisplayName("an error is an error event")
+  void error() {
+    writer.accept(new ChatEvent.Error("bad"));
+    assertTrue(
+        emitter
+            .sent()
+            .contains(
+                "event:error\ndata:{\"type\":\"error\",\"error\":{\"type\":\"api_error\","
+                    + "\"message\":\"bad\"}}"));
+  }
+}

@@ -1,0 +1,4 @@
+HTTP 500
+Content-Type: application/json
+
+{"error":{"message":"backend down","type":"server_error","param":null,"code":null}}

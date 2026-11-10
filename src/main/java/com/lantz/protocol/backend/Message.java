@@ -1,0 +1,87 @@
+package com.lantz.protocol.backend;
+
+import java.util.List;
+
+/**
+ * One message of the full conversation a tool-using client sends ({@link ChatRequest#messages()}):
+ * unlike {@link ChatTurn}, it keeps the system prompt, the assistant's tool calls and the tool
+ * results, which a model needs to carry on an agent loop.
+ *
+ * @param role who wrote it
+ * @param text the message text (for {@link Role#TOOL}, the tool's result); never {@code null}
+ * @param images base64 images attached to it, never {@code null}
+ * @param toolCalls the tool calls an assistant message made, never {@code null}
+ * @param toolCallId for a {@link Role#TOOL} message, the id of the call it answers, or {@code null}
+ * @param toolName for a {@link Role#TOOL} message, the name of the tool that ran, or {@code null}
+ */
+public record Message(
+    Role role,
+    String text,
+    List<String> images,
+    List<ToolCall> toolCalls,
+    String toolCallId,
+    String toolName) {
+
+  /** Who wrote a message. */
+  public enum Role {
+    /** The client's system prompt. */
+    SYSTEM,
+    /** The user. */
+    USER,
+    /** The model. */
+    ASSISTANT,
+    /** A tool result the client reports. */
+    TOOL
+  }
+
+  /** Defensive copies; {@code null} text and collections become empty. */
+  public Message {
+    text = text == null ? "" : text; // NOPMD - UnusedAssignment
+    images = images == null ? List.of() : List.copyOf(images); // NOPMD - UnusedAssignment
+    toolCalls = toolCalls == null ? List.of() : List.copyOf(toolCalls); // NOPMD - UnusedAssignment
+  }
+
+  /**
+   * A system message.
+   *
+   * @param text the system prompt
+   * @return the message
+   */
+  public static Message system(final String text) {
+    return new Message(Role.SYSTEM, text, null, null, null, null);
+  }
+
+  /**
+   * A user message.
+   *
+   * @param text the text
+   * @param images base64 images, or {@code null}
+   * @return the message
+   */
+  public static Message user(final String text, final List<String> images) {
+    return new Message(Role.USER, text, images, null, null, null);
+  }
+
+  /**
+   * An assistant message.
+   *
+   * @param text the text
+   * @param toolCalls the tool calls it made, or {@code null}
+   * @return the message
+   */
+  public static Message assistant(final String text, final List<ToolCall> toolCalls) {
+    return new Message(Role.ASSISTANT, text, null, toolCalls, null, null);
+  }
+
+  /**
+   * A tool result.
+   *
+   * @param toolCallId the id of the call it answers, or {@code null}
+   * @param toolName the tool's name, or {@code null}
+   * @param text the result
+   * @return the message
+   */
+  public static Message tool(final String toolCallId, final String toolName, final String text) {
+    return new Message(Role.TOOL, text, null, null, toolCallId, toolName);
+  }
+}

@@ -1,0 +1,195 @@
+package com.lantz.protocol.stream;
+
+import com.lantz.protocol.backend.ChatBackend;
+import com.lantz.protocol.backend.ChatEvent;
+import com.lantz.protocol.backend.ChatException;
+import com.lantz.protocol.backend.ChatRequest;
+import com.lantz.protocol.backend.ToolCall;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Function;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+
+/**
+ * Runs a backend call as a streamed response — SSE (OpenAI, Anthropic) or NDJSON (Ollama) — or
+ * collects it whole for a non-streaming one.
+ */
+public final class Streams {
+
+  /** Virtual threads: each stream blocks on a model for up to minutes. */
+  private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+
+  private Streams() {}
+
+  /** Writes one SSE response. */
+  @FunctionalInterface
+  public interface SseTask {
+    /**
+     * Writes the response.
+     *
+     * @param emitter the emitter
+     * @throws IOException if the client is gone
+     */
+    void run(SseEmitter emitter) throws IOException;
+  }
+
+  /**
+   * Streams the backend's answer as SSE, written by the writer {@code writers} makes for the
+   * emitter.
+   *
+   * @param timeoutMs the emitter timeout
+   * @param writers makes the format's writer for the emitter
+   * @param backend the backend
+   * @param request the request
+   * @return the emitter to return from the controller
+   */
+  public static SseEmitter sse(
+      final long timeoutMs,
+      final Function<SseEmitter, EventWriter> writers,
+      final ChatBackend backend,
+      final ChatRequest request) {
+    return sse(timeoutMs, writers, sink -> backend.chat(request, sink));
+  }
+
+  /**
+   * Streams any backend call's answer as SSE, written by the writer {@code writers} makes.
+   *
+   * @param timeoutMs the emitter timeout
+   * @param writers makes the format's writer for the emitter
+   * @param call the backend call
+   * @return the emitter to return from the controller
+   */
+  public static SseEmitter sse(
+      final long timeoutMs,
+      final Function<SseEmitter, EventWriter> writers,
+      final BackendCall call) {
+    return sse(timeoutMs, emitter -> writers.apply(emitter).run(call));
+  }
+
+  /**
+   * Runs an SSE task on its own (virtual) thread and completes the emitter when it returns. A
+   * failed write means the client is gone; the emitter is completed either way.
+   *
+   * @param timeoutMs the emitter timeout
+   * @param task writes the response
+   * @return the emitter to return from the controller
+   */
+  public static SseEmitter sse(final long timeoutMs, final SseTask task) {
+    final SseEmitter emitter = new SseEmitter(timeoutMs);
+    EXECUTOR.execute(
+        () -> {
+          try {
+            task.run(emitter);
+          } catch (IOException | IllegalStateException e) {
+            // The client went away (or the emitter timed out); nothing left to write.
+          }
+          emitter.complete();
+        });
+    return emitter;
+  }
+
+  /**
+   * Streams the backend's answer as NDJSON on Spring's async response thread.
+   *
+   * @param writers makes the format's writer for the response stream
+   * @param backend the backend
+   * @param request the request
+   * @return the body to return from the controller
+   */
+  public static StreamingResponseBody ndjson(
+      final Function<OutputStream, EventWriter> writers,
+      final ChatBackend backend,
+      final ChatRequest request) {
+    return ndjson(writers, sink -> backend.chat(request, sink));
+  }
+
+  /**
+   * Streams any backend call's answer as NDJSON on Spring's async response thread.
+   *
+   * @param writers makes the format's writer for the response stream
+   * @param call the backend call
+   * @return the body to return from the controller
+   */
+  public static StreamingResponseBody ndjson(
+      final Function<OutputStream, EventWriter> writers, final BackendCall call) {
+    return out -> writers.apply(out).run(call);
+  }
+
+  /**
+   * A complete, non-streamed answer.
+   *
+   * @param text the answer text
+   * @param outputTokens the backend's token count, or {@code null}
+   * @param toolCalls the model's calls of the client's own tools (native tool calling), never
+   *     {@code null}; empty for a plain answer
+   */
+  public record Reply(String text, Integer outputTokens, List<ToolCall> toolCalls) {
+
+    /** Defensive copy; {@code null} tool calls become empty. */
+    public Reply {
+      toolCalls = toolCalls == null ? List.of() : List.copyOf(toolCalls); // NOPMD
+    }
+
+    /**
+     * A plain answer, with no tool calls.
+     *
+     * @param text the answer text
+     * @param outputTokens the backend's token count, or {@code null}
+     */
+    public Reply(final String text, final Integer outputTokens) {
+      this(text, outputTokens, List.of());
+    }
+  }
+
+  /**
+   * Runs the backend and collects its whole answer, with any native tool calls. Progress is
+   * dropped; an {@link ChatEvent.Error}, or a client tool call (which needs a streaming client),
+   * fails the call with {@link ChatException}, which the protocol's error handler reports.
+   *
+   * @param backend the backend
+   * @param request the request
+   * @return the answer
+   */
+  public static Reply collect(final ChatBackend backend, final ChatRequest request) {
+    return collect(sink -> backend.chat(request, sink));
+  }
+
+  /**
+   * Runs any backend call and collects its whole answer, as {@link #collect(ChatBackend,
+   * ChatRequest)} does for a chat.
+   *
+   * @param call the backend call
+   * @return the answer
+   */
+  public static Reply collect(final BackendCall call) {
+    final StringBuilder text = new StringBuilder();
+    final Integer[] tokens = {null};
+    final boolean[] ended = {false};
+    final List<ToolCall> calls = new ArrayList<>();
+    call.call(
+        event -> {
+          if (ended[0]) return;
+          if (event instanceof ChatEvent.Text t) {
+            if (t.text() != null) text.append(t.text());
+          } else if (event instanceof ChatEvent.ToolUse u) {
+            throw new ChatException("Tool '" + u.name() + "' needs a streaming client");
+          } else if (event instanceof ChatEvent.ToolCalls c) {
+            ended[0] = true;
+            calls.addAll(c.calls());
+            tokens[0] = c.outputTokens();
+          } else if (event instanceof ChatEvent.Error e) {
+            throw new ChatException(e.message());
+          } else if (event instanceof ChatEvent.Done d) {
+            ended[0] = true;
+            tokens[0] = d.outputTokens();
+          }
+          // Progress is not part of the answer.
+        });
+    return new Reply(text.toString(), tokens[0], calls);
+  }
+}

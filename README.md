@@ -2,10 +2,11 @@
 
 A reusable Spring Boot library providing the generic chat **wire-format protocol layer** — the
 Anthropic, OpenAI, Ollama, and Gemini controllers and services — extracted from the Ai-router
-project. Each protocol controller translates its client wire format to/from a common shape and
-routes prompts through a `DispatchService` implementation supplied by the consuming application.
+project. Each protocol service decodes its client wire format into a `ChatRequest`, has a `ChatBackend`
+supplied by the consuming application answer it, and encodes the answer's `ChatEvent`s back into
+that wire format. The library makes no LLM calls and holds no routing or tool policy.
 
-- **Artifact:** `com.lantz:frontend-protocols:1.0.0`
+- **Artifact:** `com.lantz:frontend-protocols:3.0.0`
 - **Package root:** `com.lantz.protocol`
 - **Java:** 21 (`java-library`)
 
@@ -20,23 +21,31 @@ routes prompts through a `DispatchService` implementation supplied by the consum
 | `POST /v1beta/.../generateContent` | Gemini | `GeminiController` |
 | `GET /v1/models` | header-selected | `SharedController` |
 
-## The two seams (implement in the consuming app)
+## The seam (implement in the consuming app)
 
-| Interface | Purpose |
-|---|---|
-| `interfaces/DispatchService` | Route a prompt → agent; resolve specialist categories; expose the MCP tool provider |
-| `interfaces/LocalConfig` | Deployment-specific config: model catalogue, prompt messages |
+One interface, `backend/ChatBackend`:
 
-The protocol beans depend only on these interfaces, so the library carries no deployment-specific
-code. In Ai-router, `ClusterService` implements `DispatchService` and `ClusterConfig` implements
-`LocalConfig`.
+```java
+void chat(ChatRequest request, ChatSink sink);   // blocking; the sink throws on client disconnect
+List<ModelInfo> models();                        // GET /v1/models, GET /api/tags
+String defaultModel();                           // the model named when a request names none
+default Optional<JsonNode> passthrough(ChatRequest request);  // raw multimodal passthrough
+```
+
+The backend hands the sink `ChatEvent`s — `Text`, `Progress`, `ToolUse` (a client-executed tool,
+e.g. Claude Code's `tool_use`), `Error`, `Done` — and the protocol writes each one in its format.
+Failures follow one contract per protocol: before the response is committed, a
+`@RestControllerAdvice` returns that protocol's error body; once a stream has started, the
+protocol's stream writer emits its in-band error. In Ai-router, `ClusterService` implements
+`ChatBackend`.
 
 ## Use it
 
-`mavenLocal()` plus:
+In the `~/git/ai/cluster-build` composite the dependency resolves to this repo's source; a
+standalone build needs `mavenLocal()` (after `./gradlew publishToMavenLocal`) plus:
 
 ```groovy
-implementation 'com.lantz:frontend-protocols:1.0.0'
+implementation 'com.lantz:frontend-protocols:3.0.0'
 ```
 
 Include the package in component scanning (the controllers are `@RestController`s in
@@ -56,8 +65,10 @@ controller — do **not** add `@ConditionalOnMissingBean`, which self-suppresses
 
 ```bash
 ./gradlew build                  # compile, spotless, test, PMD, JaCoCo
-./gradlew publishToMavenLocal    # install to ~/.m2
+./gradlew publishToMavenLocal    # install to ~/.m2 (standalone consumers only)
 ```
+
+Within the cluster workspace: `cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols`.
 
 The build enforces **LINE ≥ 0.95 AND BRANCH ≥ 0.95** covered ratio (`jacocoTestCoverageVerification`,
 wired into `check`), plus Spotless (google-java-format) and PMD.
@@ -66,8 +77,8 @@ wired into `check`), plus Spotless (google-java-format) and PMD.
 
 - `compileOnly` Spring (context, web, webmvc, boot-autoconfigure), slf4j, jakarta servlet/annotation
   — provided by the consuming Spring Boot app; exposed to tests via `testImplementation.extendsFrom compileOnly`.
-- `api` `jackson-databind` (appears in public signatures) and `com.lantz:mcpserver:1.6.0`
-  (`DispatchService.getMcpTools()` returns `McpToolProvider`; services use `ToolDefinition`).
+- `api` `jackson-databind` (appears in public signatures). No other runtime dependency (3.0
+  dropped `com.lantz:mcpserver`: tools are the backend's business).
 
 See [CLAUDE.md](CLAUDE.md) for the full source layout, testing approach, and rebuild workflow.
 

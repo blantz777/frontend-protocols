@@ -1,0 +1,7 @@
+HTTP 200
+Content-Type: text/event-stream;charset=UTF-8
+Cache-Control: no-cache
+X-Accel-Buffering: no
+
+data: {"candidates":[{"content":{"role":"model","parts":[{"text":"Gemini answer."}]},"finishReason":"STOP","index":0}],"usageMetadata":{"promptTokenCount":0,"candidatesTokenCount":3,"totalTokenCount":3}}
+

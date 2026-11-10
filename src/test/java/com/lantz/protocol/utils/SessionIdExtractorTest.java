@@ -204,4 +204,99 @@ class SessionIdExtractorTest {
           () -> assertNull(extractor.fromConversation(request, " ")));
     }
   }
+
+  @Nested
+  @DisplayName("claudeCodeSession")
+  class ClaudeCodeSession {
+
+    private final com.fasterxml.jackson.databind.ObjectMapper mapper =
+        new com.fasterxml.jackson.databind.ObjectMapper();
+
+    private String expected(String session) throws Exception {
+      byte[] hash =
+          java.security.MessageDigest.getInstance("SHA-256")
+              .digest(session.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      return "claude:" + java.util.HexFormat.of().formatHex(hash).substring(0, 16);
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode bodyWithUserId(String userId) {
+      com.fasterxml.jackson.databind.node.ObjectNode body = mapper.createObjectNode();
+      body.putObject("metadata").put("user_id", userId);
+      return body;
+    }
+
+    @Test
+    @DisplayName("X-Claude-Code-Session-Id header wins over the body")
+    void headerWins() throws Exception {
+      when(request.getHeader("X-Claude-Code-Session-Id")).thenReturn("abc-session");
+      String id =
+          extractor.claudeCodeSession(
+              request, bodyWithUserId("user_x_session_11111111-2222-3333-4444-555555555555"));
+      assertAll(
+          () -> assertEquals(expected("abc-session"), id), () -> assertEquals(23, id.length()));
+    }
+
+    @Test
+    @DisplayName("blank header falls back to session_<uuid> in metadata.user_id")
+    void blankHeaderUsesUserIdSession() throws Exception {
+      when(request.getHeader("X-Claude-Code-Session-Id")).thenReturn(" ");
+      String uuid = "0a1b2c3d-4e5f-6789-abcd-ef0123456789";
+      String id =
+          extractor.claudeCodeSession(
+              request, bodyWithUserId("user_deadbeef_account_xyz_session_" + uuid));
+      assertEquals(expected(uuid), id);
+    }
+
+    @Test
+    @DisplayName("JSON user_id with a session_id field (newer Claude Code)")
+    void jsonUserIdSessionId() throws Exception {
+      String userId = "{\"device_id\":\"d1\",\"session_id\":\"s-42\"}";
+      String id = extractor.claudeCodeSession(request, bodyWithUserId(userId));
+      assertEquals(expected("s-42"), id);
+    }
+
+    @Test
+    @DisplayName("different sessions give different ids; the same session the same id")
+    void distinctPerSession() {
+      String a = extractor.claudeCodeSession(request, bodyWithUserId("{\"session_id\":\"a\"}"));
+      String a2 = extractor.claudeCodeSession(request, bodyWithUserId("{\"session_id\":\"a\"}"));
+      String b = extractor.claudeCodeSession(request, bodyWithUserId("{\"session_id\":\"b\"}"));
+      assertAll(() -> assertEquals(a, a2), () -> assertNotEquals(a, b));
+    }
+
+    @Test
+    @DisplayName("invalid JSON user_id → null")
+    void invalidJsonUserId() {
+      assertNull(extractor.claudeCodeSession(request, bodyWithUserId("{not json")));
+    }
+
+    @Test
+    @DisplayName("JSON user_id without session_id, or with a blank one → null")
+    void jsonWithoutSessionId() {
+      assertAll(
+          () ->
+              assertNull(
+                  extractor.claudeCodeSession(request, bodyWithUserId("{\"device_id\":\"d\"}"))),
+          () ->
+              assertNull(
+                  extractor.claudeCodeSession(request, bodyWithUserId("{\"session_id\":\"\"}"))));
+    }
+
+    @Test
+    @DisplayName("plain user_id with no session part → null")
+    void plainUserIdNoSession() {
+      assertAll(
+          () -> assertNull(extractor.claudeCodeSession(request, bodyWithUserId("user_abc"))),
+          // too short to be a session id (fewer than 8 hex/dash chars)
+          () -> assertNull(extractor.claudeCodeSession(request, bodyWithUserId("session_abc"))));
+    }
+
+    @Test
+    @DisplayName("no header, no metadata, or a null body → null")
+    void nothingToGoOn() {
+      assertAll(
+          () -> assertNull(extractor.claudeCodeSession(request, mapper.createObjectNode())),
+          () -> assertNull(extractor.claudeCodeSession(request, null)));
+    }
+  }
 }

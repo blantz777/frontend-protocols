@@ -1,34 +1,26 @@
 package com.lantz.protocol.utils;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.protocol.interfaces.LocalConfig;
+import com.lantz.protocol.backend.ModelInfo;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
-@ExtendWith(MockitoExtension.class)
 @DisplayName("FormatAdapter")
 class FormatAdapterTest {
-
-  @Mock private LocalConfig localConfig;
 
   private FormatAdapter adapter;
   private final ObjectMapper mapper = new ObjectMapper();
 
   @BeforeEach
   void setUp() {
-    adapter = new FormatAdapter(localConfig);
-    ReflectionTestUtils.setField(adapter, "serverName", "private-cluster");
+    adapter = new FormatAdapter("private-cluster");
   }
 
   // ── extractPrompt ─────────────────────────────────────────────────────────
@@ -261,32 +253,6 @@ class FormatAdapterTest {
     }
   }
 
-  // ── wrapOllama ────────────────────────────────────────────────────────────
-
-  @Nested
-  @DisplayName("wrapOllama")
-  class WrapOllama {
-
-    @Test
-    @DisplayName("wraps response text in Ollama format")
-    void withModel() {
-      ObjectNode result = adapter.wrapOllama("ollama reply", "qwen2.5:7b");
-      assertAll(
-          () -> assertEquals("qwen2.5:7b", result.path("model").asText()),
-          () -> assertEquals("assistant", result.path("message").path("role").asText()),
-          () -> assertEquals("ollama reply", result.path("message").path("content").asText()),
-          () -> assertTrue(result.path("done").asBoolean()),
-          () -> assertEquals("stop", result.path("done_reason").asText()));
-    }
-
-    @Test
-    @DisplayName("uses serverName when model is null")
-    void nullModelUsesServerName() {
-      ObjectNode result = adapter.wrapOllama("hi", null);
-      assertEquals("private-cluster", result.path("model").asText());
-    }
-  }
-
   // ── buildModelsList ───────────────────────────────────────────────────────
 
   @Nested
@@ -296,13 +262,11 @@ class FormatAdapterTest {
     @Test
     @DisplayName("returns list object with data array")
     void returnsList() {
-      when(localConfig.getModelsList())
-          .thenReturn(
-              new String[][] {
-                {"auto", "General-purpose fast agent"},
-                {"coder", "Code specialist"}
-              });
-      ObjectNode result = adapter.buildModelsList();
+      ObjectNode result =
+          adapter.buildModelsList(
+              List.of(
+                  new ModelInfo("auto", "General-purpose fast agent"),
+                  new ModelInfo("coder", "Code specialist")));
       assertAll(
           () -> assertEquals("list", result.path("object").asText()),
           () -> assertEquals(2, result.path("data").size()),
@@ -316,8 +280,7 @@ class FormatAdapterTest {
     @Test
     @DisplayName("returns empty data array when models list is empty")
     void emptyModelsList() {
-      when(localConfig.getModelsList()).thenReturn(new String[][] {});
-      ObjectNode result = adapter.buildModelsList();
+      ObjectNode result = adapter.buildModelsList(List.of());
       assertEquals(0, result.path("data").size());
     }
   }

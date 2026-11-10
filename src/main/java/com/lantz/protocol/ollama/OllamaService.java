@@ -4,396 +4,322 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.mcpserver.config.McpToolProvider;
-import com.lantz.protocol.interfaces.DispatchService;
-import com.lantz.protocol.interfaces.LocalConfig;
-import com.lantz.protocol.interfaces.ProgressContext;
+import com.lantz.protocol.backend.ChatBackend;
+import com.lantz.protocol.backend.ChatRequest;
+import com.lantz.protocol.backend.ChatTurn;
+import com.lantz.protocol.backend.CompletionBackend;
+import com.lantz.protocol.backend.CompletionRequest;
+import com.lantz.protocol.backend.EmbeddingBackend;
+import com.lantz.protocol.backend.Embeddings;
+import com.lantz.protocol.backend.ModelInfo;
+import com.lantz.protocol.backend.Protocol;
+import com.lantz.protocol.stream.Streams;
+import com.lantz.protocol.tools.ClientToolCodec;
 import com.lantz.protocol.utils.FormatAdapter;
-import com.lantz.protocol.utils.ProtocolUtils;
 import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 /**
- * Business logic for the Ollama API wire format.
+ * The Ollama API wire format exposed by {@link OllamaController}: {@code /api/chat} and {@code
+ * /api/generate} decode into a {@link ChatRequest} for the {@link ChatBackend} and stream its
+ * answer as NDJSON ({@link NdjsonWriter}); {@code /api/tags} lists the backend's models; the rest
+ * are the stubs the Ollama CLI and OpenWebUI need for their handshakes.
  *
- * <p>Handles the full Ollama protocol surface exposed by {@link OllamaController}:
+ * <p>When the application has a {@link CompletionBackend}, an {@code /api/generate} request with a
+ * {@code suffix} (fill-in-the-middle autocomplete) or {@code raw: true} goes to it instead of the
+ * chat backend; with an {@link EmbeddingBackend}, {@code /api/embed} and the older {@code
+ * /api/embeddings} return vectors (else 404).
  *
- * <ul>
- *   <li>{@code POST /api/chat} — streaming and non-streaming NDJSON chat; includes MCP tool
- *       detection and keepalive-ping infrastructure
- *   <li>{@code POST /api/generate} — text-generation endpoint used by the Ollama CLI
- *   <li>{@code GET /api/tags} — returns the cluster's model catalogue in Ollama format
- *   <li>{@code GET /api/version} — server version handshake
- *   <li>{@code GET /api/ps} — running-models stub (returns empty list)
- *   <li>{@code POST /api/show} — model metadata stub
- *   <li>{@code POST /api/me} — auth stub (returns empty object)
- * </ul>
- *
- * <p>{@link OllamaController} is a thin HTTP delegate; all logic lives here.
+ * <p>Ollama clients resend the whole conversation every turn, so a chat's earlier messages travel
+ * as the request's authoritative history (images included).
  */
 @Service
 public class OllamaService {
 
-  @Value("${ollama.fallback-category:}")
-  private String ollamaFallbackCategory;
+  /** NDJSON, which the Ollama CLI expects even for a non-streaming chat. */
+  static final MediaType NDJSON = MediaType.parseMediaType("application/x-ndjson");
 
-  private final DispatchService dispatch;
-  private final DispatchService clusterService;
+  private final ChatBackend backend;
+  private final Optional<CompletionBackend> completions;
+  private final Optional<EmbeddingBackend> embeddings;
   private final FormatAdapter adapter;
   private final SessionIdExtractor sessionIdExtractor;
-  private final LocalConfig localConfig;
-  private final ProtocolUtils protocolUtils;
-  private final McpToolProvider mcpTools;
   private final ObjectMapper mapper = new ObjectMapper();
-  private static final Logger log = LoggerFactory.getLogger(OllamaService.class);
 
   /**
-   * Creates an {@code OllamaService} with all required collaborators.
+   * Creates an {@code OllamaService}.
    *
-   * @param dispatch the cluster router
-   * @param clusterService the cluster router used for specialist-category routing
+   * @param backend answers the chats
    * @param adapter wire-format translation utility
    * @param sessionIdExtractor per-client session ID strategy
-   * @param localConfig deployment-specific configuration
-   * @param protocolUtils shared streaming and MCP tool helpers
-   * @param mcpTools MCP tool provider for tool detection and dispatch
    */
   public OllamaService(
-      DispatchService dispatch,
-      DispatchService clusterService,
-      FormatAdapter adapter,
-      SessionIdExtractor sessionIdExtractor,
-      LocalConfig localConfig,
-      ProtocolUtils protocolUtils,
-      McpToolProvider mcpTools) {
-    this.dispatch = dispatch;
-    this.clusterService = clusterService;
+      final ChatBackend backend,
+      final FormatAdapter adapter,
+      final SessionIdExtractor sessionIdExtractor) {
+    this(backend, Optional.empty(), Optional.empty(), adapter, sessionIdExtractor);
+  }
+
+  /**
+   * Creates an {@code OllamaService} with the optional completion and embedding backends.
+   *
+   * @param backend answers the chats
+   * @param completions answers FIM and raw {@code /api/generate} requests, if present
+   * @param embeddings answers {@code /api/embed} and {@code /api/embeddings}, if present
+   * @param adapter wire-format translation utility
+   * @param sessionIdExtractor per-client session ID strategy
+   */
+  @Autowired
+  public OllamaService(
+      final ChatBackend backend,
+      final Optional<CompletionBackend> completions,
+      final Optional<EmbeddingBackend> embeddings,
+      final FormatAdapter adapter,
+      final SessionIdExtractor sessionIdExtractor) {
+    this.backend = backend;
+    this.completions = completions;
+    this.embeddings = embeddings;
     this.adapter = adapter;
     this.sessionIdExtractor = sessionIdExtractor;
-    this.localConfig = localConfig;
-    this.protocolUtils = protocolUtils;
-    this.mcpTools = mcpTools;
   }
 
   // ── Entry points ──────────────────────────────────────────────────────────
 
   /**
-   * Handles {@code POST /api/chat}.
-   *
-   * <p>Response is always {@code application/x-ndjson} regardless of the {@code stream} flag — the
-   * Ollama CLI sets {@code Accept: application/x-ndjson} unconditionally.
-   *
-   * <p>Processing order:
-   *
-   * <ol>
-   *   <li>MCP tool detection — if the prompt matches a tool predicate, the tool is executed in a
-   *       background thread and the result is streamed back as NDJSON.
-   *   <li>Non-streaming dispatch — a single NDJSON line with {@code done:true}.
-   *   <li>Streaming dispatch — token-by-token from {@link ProtocolUtils#ollamaStream}.
-   * </ol>
+   * Handles {@code POST /api/chat}. The response is always {@code application/x-ndjson} — the
+   * Ollama CLI sets {@code Accept: application/x-ndjson} whatever the {@code stream} flag says: one
+   * {@code done:true} line when not streaming, else a line per piece then the {@code done} line.
    *
    * @param body the parsed JSON request body
    * @param req the incoming HTTP request (used for session ID extraction)
-   * @param res the HTTP response (used to set the content-type header)
-   * @return a {@link StreamingResponseBody} that writes NDJSON to the response output stream
+   * @param res the HTTP response (its content type is set for the stream)
+   * @return a {@link StreamingResponseBody}, or the single-line {@link ResponseEntity}
    */
   public Object handleChat(
-      JsonNode body, HttpServletRequest req, jakarta.servlet.http.HttpServletResponse res) {
-    String prompt = adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA);
-    String model = adapter.extractModel(body);
-    String convId = adapter.extractConversationId(body);
-    String rawSessionId = sessionIdExtractor.extract(req, convId, null);
-    String sessionId = (rawSessionId != null) ? rawSessionId : UUID.randomUUID().toString();
-    boolean stream = body.path("stream").asBoolean(false);
-    com.fasterxml.jackson.databind.node.ArrayNode messages =
-        body.path("messages").isArray()
-            ? (com.fasterxml.jackson.databind.node.ArrayNode) body.path("messages")
-            : mapper.createArrayNode();
-
-    // Always respond as NDJSON — the CLI sends Accept: application/x-ndjson regardless of stream
-    // flag.
-    res.setContentType("application/x-ndjson");
-
-    // ── MCP tool detection ────────────────────────────────────────────────
-    log.info("OllamaService.handleChat: prompt='{}' messages.size={}", prompt, messages.size());
-    String detectedTool = mcpTools.findMcpTool(prompt);
-    if (detectedTool == null) {
-      detectedTool = findMcpToolInMessageHistory(prompt, messages);
+      final JsonNode body,
+      final HttpServletRequest req,
+      final jakarta.servlet.http.HttpServletResponse res) {
+    final ChatRequest request = decodeChat(body, req);
+    final String model = request.model();
+    if (!request.stream()) {
+      final Streams.Reply reply = Streams.collect(backend, request);
+      final ObjectNode done = NdjsonWriter.chatDone(mapper, model, reply.text());
+      if (!reply.toolCalls().isEmpty()) {
+        ((ObjectNode) done.get("message"))
+            .set("tool_calls", ClientToolCodec.ollamaToolCalls(reply.toolCalls()));
+      }
+      return ndjsonLine(done);
     }
-    log.info("OllamaService.handleChat: detectedTool={}", detectedTool);
-    final String toolName = detectedTool;
-    if (toolName != null) {
-      return (StreamingResponseBody)
-          out -> {
-            try {
-              ObjectNode args =
-                  protocolUtils.buildToolArguments(mapper, mcpTools, toolName, prompt);
-
-              // Bind a progress sink before invoking the tool so that long-running
-              // implementations (e.g. review_directory) can emit per-chunk status
-              // messages back to the client while waiting.
-              //
-              // The tool MUST run on this thread (not in supplyAsync) so the
-              // ThreadLocal is visible inside dispatchToolCall().  StreamingResponseBody
-              // already runs on a dedicated async thread, so blocking here is safe.
-              ProgressContext.set(
-                  progressMsg -> {
-                    try {
-                      ObjectNode msg =
-                          mapper
-                              .createObjectNode()
-                              .put("role", "assistant")
-                              .put("content", progressMsg);
-                      ObjectNode chunk =
-                          mapper
-                              .createObjectNode()
-                              .put("model", model)
-                              .put("created_at", Instant.now().toString())
-                              .put("done", false);
-                      chunk.set("message", msg);
-                      out.write(
-                          (mapper.writeValueAsString(chunk) + "\n")
-                              .getBytes(StandardCharsets.UTF_8));
-                      out.flush();
-                    } catch (Exception ignored) {
-                      /* best-effort */
-                    }
-                  });
-
-              // Run the tool synchronously on this StreamingResponseBody thread so the
-              // ProgressContext ThreadLocal is visible inside dispatchToolCall().
-              // Checked exceptions are wrapped as RuntimeException for the outer catch.
-              ArrayNode resultArray;
-              try {
-                resultArray = mcpTools.dispatchToolCall(toolName, args, sessionId);
-              } catch (Exception e) {
-                throw new RuntimeException(e);
-              } finally {
-                ProgressContext.clear();
-              }
-
-              String toolText = protocolUtils.extractTextFromToolResult(resultArray);
-
-              if (toolText.contains("Image generated successfully")) {
-                // Extract and display the URL directly — do not narrate, since
-                // qwen2.5:7b has no way to see the image and will hallucinate a description.
-                String url = "";
-                for (String line : toolText.split("\n")) {
-                  if (line.startsWith("URL:")) {
-                    url = line.substring(4).strip();
-                    break;
-                  }
-                }
-                String display =
-                    url.isBlank() ? toolText : "Image generated successfully.\nView it at: " + url;
-                ObjectNode msg =
-                    mapper.createObjectNode().put("role", "assistant").put("content", display);
-                ObjectNode chunk =
-                    mapper
-                        .createObjectNode()
-                        .put("model", model)
-                        .put("created_at", Instant.now().toString())
-                        .put("done", false);
-                chunk.set("message", msg);
-                out.write(
-                    (mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
-                out.flush();
-              } else {
-                String narration = ProtocolUtils.narrationPrompt(prompt, toolText);
-                StringBuilder narrationAccumulator = new StringBuilder();
-                protocolUtils.ollamaStream(
-                    narration,
-                    (text, done) -> {
-                      if (!done && !text.isEmpty()) {
-                        narrationAccumulator.append(text);
-                        ObjectNode msg =
-                            mapper.createObjectNode().put("role", "assistant").put("content", text);
-                        ObjectNode chunk =
-                            mapper
-                                .createObjectNode()
-                                .put("model", model)
-                                .put("created_at", Instant.now().toString())
-                                .put("done", false);
-                        chunk.set("message", msg);
-                        out.write(
-                            (mapper.writeValueAsString(chunk) + "\n")
-                                .getBytes(StandardCharsets.UTF_8));
-                        out.flush();
-                      }
-                    });
-                dispatch.recordToMemory(prompt, narrationAccumulator.toString(), sessionId);
-              }
-            } catch (Exception e) {
-              // best-effort; fall through to done marker
-            }
-            ObjectNode doneMsg =
-                mapper.createObjectNode().put("role", "assistant").put("content", "");
-            ObjectNode done =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", true)
-                    .put("done_reason", "stop");
-            done.set("message", doneMsg);
-            out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-            out.flush();
-          };
-    }
-
-    if (!stream) {
-      // Non-streaming: single NDJSON line with the complete response and done:true
-      return (StreamingResponseBody)
-          out -> {
-            String response = dispatch.dispatch(prompt, model, sessionId);
-            ObjectNode msg =
-                mapper.createObjectNode().put("role", "assistant").put("content", response);
-            ObjectNode done =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", true)
-                    .put("done_reason", "stop");
-            done.set("message", msg);
-            out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-            out.flush();
-          };
-    }
-
-    // Streaming: NDJSON — each chunk is
-    // {"message":{"role":"assistant","content":"..."},"done":false}
-    // Specialist routes write one NDJSON chunk per piece streamByCategory hands over: a route that
-    // streams (rag) shows its answer as it is written, the others arrive as a single chunk.
-    String specialistCategory = clusterService.resolveStreamingCategory(model, prompt);
-    if (specialistCategory != null) {
-      return chunkedResponse(
-          model,
-          emit -> clusterService.streamByCategory(specialistCategory, sessionId, prompt, emit));
-    }
-
-    // fast / auto / a model on the fast node: stream it live (below). A known model on another
-    // node goes through normal dispatch. Only an unrecognised model — a client that can't choose
-    // one, e.g. Reins — gets the configured fallback category.
-    Optional<String> fastModel = clusterService.fastStreamModel(model);
-    if (fastModel.isEmpty() && clusterService.isKnownModel(model)) {
-      return singleChunkResponse(model, () -> dispatch.dispatch(prompt, model, sessionId));
-    }
-    if (fastModel.isEmpty()
-        && ollamaFallbackCategory != null
-        && !ollamaFallbackCategory.isBlank()) {
-      final String fallback = ollamaFallbackCategory;
-      return singleChunkResponse(
-          model, () -> clusterService.routeByCategory(fallback, sessionId, prompt));
-    }
-    final String streamModel = fastModel.orElse(model);
-
-    // Pass the full messages array so the model retains conversation history.
-    res.setContentType("application/x-ndjson");
-    return (StreamingResponseBody)
-        out -> {
-          try {
-            protocolUtils.ollamaStream(
-                messages,
-                streamModel,
-                (text, done) -> {
-                  if (!done && !text.isEmpty()) {
-                    ObjectNode message =
-                        mapper.createObjectNode().put("role", "assistant").put("content", text);
-                    ObjectNode chunk =
-                        mapper
-                            .createObjectNode()
-                            .put("model", model)
-                            .put("created_at", Instant.now().toString())
-                            .put("done", false);
-                    chunk.set("message", message);
-                    out.write(
-                        (mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
-                    out.flush();
-                  }
-                });
-          } catch (Exception e) {
-            // best-effort; fall through to done marker
-          }
-          ObjectNode doneMsg =
-              mapper.createObjectNode().put("role", "assistant").put("content", "");
-          ObjectNode done =
-              mapper
-                  .createObjectNode()
-                  .put("model", model)
-                  .put("created_at", Instant.now().toString())
-                  .put("done", true)
-                  .put("done_reason", "stop");
-          done.set("message", doneMsg);
-          out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-          out.flush();
-        };
+    res.setContentType(NDJSON.toString());
+    return Streams.ndjson(out -> new NdjsonWriter(out, mapper, model, false), backend, request);
   }
 
   /**
-   * Runs {@code responder} on the response thread and writes its result as one NDJSON content chunk
-   * followed by the {@code done} marker — used for routes that answer synchronously.
+   * Handles {@code POST /api/generate} — the Ollama text-generation endpoint. Streams NDJSON {@code
+   * {"model","created_at","response","done"}} lines by default; {@code "stream": false} returns one
+   * JSON object.
    *
-   * @param model the model name echoed back in each NDJSON line
-   * @param responder produces the complete response text
-   * @return a streaming body writing the two NDJSON lines
+   * @param body the request body containing {@code model}, {@code prompt}, and {@code stream}
+   * @param res the HTTP response used to set {@code Content-Type} for NDJSON streams
+   * @return a {@code StreamingResponseBody} or a single-shot {@code ResponseEntity}
    */
-  private StreamingResponseBody singleChunkResponse(String model, Supplier<String> responder) {
-    return chunkedResponse(model, emit -> emit.accept(responder.get()));
+  public Object handleGenerate(
+      final JsonNode body, final jakarta.servlet.http.HttpServletResponse res) {
+    final String model = body.path("model").asText("");
+    if (completions.isPresent() && (body.has("suffix") || body.path("raw").asBoolean(false))) {
+      return complete(completions.get(), decodeCompletion(body), res);
+    }
+    final ChatRequest request =
+        ChatRequest.builder(Protocol.OLLAMA, body.path("prompt").asText(""))
+            .model(model)
+            .sessionId(UUID.randomUUID().toString())
+            .stream(body.path("stream").asBoolean(true))
+            .rawBody(body)
+            .build();
+    if (!request.stream()) {
+      return generated(model, Streams.collect(backend, request).text());
+    }
+    // Return StreamingResponseBody directly (not wrapped in ResponseEntity) so Spring's
+    // StreamingResponseBodyReturnValueHandler picks it up; set Content-Type on the response.
+    res.setContentType(NDJSON.toString());
+    return Streams.ndjson(out -> new NdjsonWriter(out, mapper, model, true), backend, request);
+  }
+
+  private Object complete(
+      final CompletionBackend completion,
+      final CompletionRequest request,
+      final jakarta.servlet.http.HttpServletResponse res) {
+    if (!request.stream()) {
+      return generated(
+          request.model(), Streams.collect(sink -> completion.complete(request, sink)).text());
+    }
+    res.setContentType(NDJSON.toString());
+    return Streams.ndjson(
+        out -> new NdjsonWriter(out, mapper, request.model(), true),
+        sink -> completion.complete(request, sink));
+  }
+
+  private ResponseEntity<ObjectNode> generated(final String model, final String response) {
+    return ResponseEntity.ok(
+        mapper
+            .createObjectNode()
+            .put("model", model)
+            .put("created_at", Instant.now().toString())
+            .put("response", response)
+            .put("done", true)
+            .put("done_reason", "stop"));
   }
 
   /**
-   * NDJSON response with one {@code done:false} chunk per piece {@code producer} emits (empty
-   * pieces skipped, each flushed right away), then the {@code done:true} line.
+   * Decodes an {@code /api/generate} body for the completion backend: {@code prompt}, {@code
+   * suffix}, {@code raw}, {@code stream} (default {@code true}) and the {@code num_predict}, {@code
+   * temperature} and {@code stop} options.
+   *
+   * @param body the body
+   * @return the request
    */
-  private StreamingResponseBody chunkedResponse(String model, Consumer<Consumer<String>> producer) {
-    return out -> {
-      producer.accept(
-          text -> {
-            if (text == null || text.isEmpty()) return;
-            ObjectNode msg =
-                mapper.createObjectNode().put("role", "assistant").put("content", text);
-            ObjectNode chunk =
-                mapper
-                    .createObjectNode()
-                    .put("model", model)
-                    .put("created_at", Instant.now().toString())
-                    .put("done", false);
-            chunk.set("message", msg);
-            try {
-              out.write((mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
-              out.flush();
-            } catch (IOException e) {
-              throw new UncheckedIOException(e);
-            }
-          });
-      ObjectNode doneMsg = mapper.createObjectNode().put("role", "assistant").put("content", "");
-      ObjectNode done =
-          mapper
-              .createObjectNode()
-              .put("model", model)
-              .put("created_at", Instant.now().toString())
-              .put("done", true)
-              .put("done_reason", "stop");
-      done.set("message", doneMsg);
-      out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-      out.flush();
-    };
+  CompletionRequest decodeCompletion(final JsonNode body) {
+    final JsonNode options = body.path("options");
+    final JsonNode suffix = body.get("suffix");
+    final List<String> stop = new ArrayList<>();
+    for (final JsonNode s : options.path("stop")) stop.add(s.asText());
+    return new CompletionRequest(
+        Protocol.OLLAMA,
+        body.path("model").asText(""),
+        body.path("prompt").asText(""),
+        suffix == null || suffix.isNull() ? null : suffix.asText(),
+        options.hasNonNull("num_predict") ? options.get("num_predict").asInt() : null,
+        options.hasNonNull("temperature") ? options.get("temperature").asDouble() : null,
+        stop,
+        body.path("stream").asBoolean(true),
+        body.path("raw").asBoolean(false));
   }
+
+  /**
+   * Handles {@code POST /api/embed}: {@code input} a string or an array of strings, answered with
+   * {@code {"model", "embeddings": [[…]], "prompt_eval_count"}}.
+   *
+   * @param body the request body
+   * @return the embeddings
+   */
+  public ResponseEntity<ObjectNode> handleEmbed(final JsonNode body) {
+    final JsonNode input = body.path("input");
+    final List<String> inputs = new ArrayList<>();
+    if (input.isTextual()) inputs.add(input.asText());
+    for (final JsonNode item : input) inputs.add(item.asText());
+    if (inputs.isEmpty()) throw badRequest("'input' must be a non-empty string or array");
+    final Embeddings result = embedder().embed(body.path("model").asText(""), inputs);
+    final ObjectNode root = mapper.createObjectNode().put("model", result.model());
+    final ArrayNode vectors = root.putArray("embeddings");
+    for (final float[] vector : result.vectors()) vectors.add(values(vector));
+    root.put("prompt_eval_count", result.promptTokens());
+    return ResponseEntity.ok(root);
+  }
+
+  /**
+   * Handles the older {@code POST /api/embeddings}: one {@code prompt}, answered with {@code
+   * {"embedding": […]}}.
+   *
+   * @param body the request body
+   * @return the embedding
+   */
+  public ResponseEntity<ObjectNode> handleEmbeddings(final JsonNode body) {
+    final String prompt = body.path("prompt").asText("");
+    if (prompt.isEmpty()) throw badRequest("'prompt' is required");
+    final Embeddings result = embedder().embed(body.path("model").asText(""), List.of(prompt));
+    final ObjectNode root = mapper.createObjectNode();
+    root.set("embedding", values(result.vectors().get(0)));
+    return ResponseEntity.ok(root);
+  }
+
+  private EmbeddingBackend embedder() {
+    return embeddings.orElseThrow(
+        () ->
+            new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "This server has no embedding model"));
+  }
+
+  private ArrayNode values(final float... vector) {
+    final ArrayNode values = mapper.createArrayNode();
+    for (final float v : vector) values.add(v);
+    return values;
+  }
+
+  private static ResponseStatusException badRequest(final String reason) {
+    return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
+  }
+
+  /**
+   * Decodes an {@code /api/chat} body: the last user message is the prompt (with its images), the
+   * messages before it the history. The client's system messages are dropped — the backend applies
+   * its own.
+   *
+   * @param body the body
+   * @param req the HTTP request
+   * @return the request
+   */
+  ChatRequest decodeChat(final JsonNode body, final HttpServletRequest req) {
+    final String sessionId =
+        sessionIdExtractor.extract(req, adapter.extractConversationId(body), null);
+    final JsonNode messages = body.path("messages");
+    int current = -1;
+    for (int i = messages.size() - 1; i >= 0; i--) {
+      if ("user".equals(messages.get(i).path("role").asText(""))) {
+        current = i;
+        break;
+      }
+    }
+    final List<ChatTurn> history = new ArrayList<>();
+    for (int i = 0; i < current; i++) {
+      final JsonNode msg = messages.get(i);
+      final String role = msg.path("role").asText("");
+      if (!"system".equals(role)) {
+        history.add(new ChatTurn(role, msg.path("content").asText(""), images(msg)));
+      }
+    }
+    final ClientToolCodec.Decoded clientTools = ClientToolCodec.ollama(body);
+    return ChatRequest.builder(
+            Protocol.OLLAMA, adapter.extractPrompt(body, FormatAdapter.Format.OLLAMA))
+        .model(adapter.extractModel(body))
+        .sessionId(sessionId != null ? sessionId : UUID.randomUUID().toString())
+        .images(current >= 0 ? images(messages.get(current)) : List.of())
+        .history(history, !history.isEmpty())
+        .stream(body.path("stream").asBoolean(false))
+        .rawBody(body)
+        .clientTools(clientTools.tools(), clientTools.messages())
+        .build();
+  }
+
+  private static List<String> images(final JsonNode message) {
+    final List<String> images = new ArrayList<>();
+    for (final JsonNode image : message.path("images")) images.add(image.asText());
+    return images;
+  }
+
+  private ResponseEntity<byte[]> ndjsonLine(final ObjectNode json) {
+    try {
+      return ResponseEntity.ok()
+          .contentType(NDJSON)
+          .body((mapper.writeValueAsString(json) + "\n").getBytes(StandardCharsets.UTF_8));
+    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  // ── Handshake stubs ───────────────────────────────────────────────────────
 
   /**
    * Returns an empty user object for {@code POST /api/me} (auth endpoint used by interactive mode).
@@ -402,73 +328,6 @@ public class OllamaService {
    */
   public ResponseEntity<ObjectNode> handleMe() {
     return ResponseEntity.ok(mapper.createObjectNode());
-  }
-
-  /**
-   * Handles {@code POST /api/generate} — the Ollama text-generation endpoint used by the CLI chat
-   * mode. Returns NDJSON (one JSON object per line) when streaming. Each chunk is {@code
-   * {"model":"...","created_at":"...","response":"...","done":false}}, with a final line where
-   * {@code "done": true}.
-   *
-   * @param body the request body containing {@code model}, {@code prompt}, and {@code stream}
-   * @param res the HTTP response used to set {@code Content-Type} for NDJSON streams
-   * @return a streaming {@code StreamingResponseBody} or a single-shot {@code ResponseEntity}
-   */
-  public Object handleGenerate(JsonNode body, jakarta.servlet.http.HttpServletResponse res) {
-    String model = body.path("model").asText("");
-    String prompt = body.path("prompt").asText("");
-    boolean stream = body.path("stream").asBoolean(true);
-    String sid = UUID.randomUUID().toString();
-
-    if (!stream) {
-      String response = dispatch.dispatch(prompt, model, sid);
-      ObjectNode result =
-          mapper
-              .createObjectNode()
-              .put("model", model)
-              .put("created_at", Instant.now().toString())
-              .put("response", response)
-              .put("done", true)
-              .put("done_reason", "stop");
-      return ResponseEntity.ok(result);
-    }
-
-    // Return StreamingResponseBody directly (not wrapped in ResponseEntity) so Spring's
-    // StreamingResponseBodyReturnValueHandler picks it up; set Content-Type on the response.
-    res.setContentType("application/x-ndjson");
-    return (StreamingResponseBody)
-        out -> {
-          try {
-            protocolUtils.ollamaStream(
-                prompt,
-                (text, done) -> {
-                  if (!done && !text.isEmpty()) {
-                    ObjectNode chunk =
-                        mapper
-                            .createObjectNode()
-                            .put("model", model)
-                            .put("created_at", Instant.now().toString())
-                            .put("response", text)
-                            .put("done", false);
-                    out.write(
-                        (mapper.writeValueAsString(chunk) + "\n").getBytes(StandardCharsets.UTF_8));
-                    out.flush();
-                  }
-                });
-          } catch (Exception e) {
-            // best-effort; fall through to done marker
-          }
-          ObjectNode done =
-              mapper
-                  .createObjectNode()
-                  .put("model", model)
-                  .put("created_at", Instant.now().toString())
-                  .put("response", "")
-                  .put("done", true)
-                  .put("done_reason", "stop");
-          out.write((mapper.writeValueAsString(done) + "\n").getBytes(StandardCharsets.UTF_8));
-          out.flush();
-        };
   }
 
   /**
@@ -489,7 +348,7 @@ public class OllamaService {
    * @return {@code {"models":[]}}
    */
   public ResponseEntity<ObjectNode> handlePs() {
-    ObjectNode root = mapper.createObjectNode();
+    final ObjectNode root = mapper.createObjectNode();
     root.putArray("models");
     return ResponseEntity.ok(root);
   }
@@ -501,8 +360,44 @@ public class OllamaService {
    * @param body the request body containing the model name
    * @return a minimal model metadata response
    */
-  public ResponseEntity<ObjectNode> handleShow(JsonNode body) {
-    ObjectNode details =
+  public ResponseEntity<ObjectNode> handleShow(final JsonNode body) {
+    final ObjectNode root =
+        mapper
+            .createObjectNode()
+            .put("license", "")
+            .put("modelfile", "")
+            .put("parameters", "")
+            .put("template", "");
+    root.set("details", details());
+    return ResponseEntity.ok(root);
+  }
+
+  /**
+   * Handles {@code GET /api/tags}: the backend's models in Ollama format, so OpenWebUI and the
+   * Ollama CLI can enumerate them. Each entry carries a 64-character placeholder digest (the CLI
+   * slices {@code digest[:12]} for display and panics on an empty string).
+   *
+   * @return an Ollama-format model-list response
+   */
+  public ResponseEntity<ObjectNode> handleModelTags() {
+    final ObjectNode root = mapper.createObjectNode();
+    final ArrayNode models = root.putArray("models");
+    final String now = Instant.now().toString();
+    for (final ModelInfo entry : backend.models()) {
+      final ObjectNode model = models.addObject();
+      model
+          .put("name", entry.id())
+          .put("model", entry.id())
+          .put("modified_at", now)
+          .put("size", 0L)
+          .put("digest", "0".repeat(64));
+      model.set("details", details());
+    }
+    return ResponseEntity.ok(root);
+  }
+
+  private ObjectNode details() {
+    final ObjectNode details =
         mapper
             .createObjectNode()
             .put("parent_model", "")
@@ -510,86 +405,7 @@ public class OllamaService {
             .put("family", "")
             .put("parameter_size", "")
             .put("quantization_level", "");
-    details.putArray("families");
-
-    ObjectNode root =
-        mapper
-            .createObjectNode()
-            .put("license", "")
-            .put("modelfile", "")
-            .put("parameters", "")
-            .put("template", "");
-    root.set("details", details);
-    return ResponseEntity.ok(root);
-  }
-
-  /**
-   * Handles {@code GET /api/tags}.
-   *
-   * <p>Returns the cluster's model catalogue in Ollama {@code /api/tags} format so that OpenWebUI
-   * and the Ollama CLI can enumerate available models. Each entry includes a 64-character
-   * placeholder digest (the CLI slices {@code digest[:12]} for display and panics on an empty
-   * string).
-   *
-   * @return an Ollama-format model-list response
-   */
-  public ResponseEntity<ObjectNode> handleModelTags() {
-    ObjectNode root = mapper.createObjectNode();
-    ArrayNode models = mapper.createArrayNode();
-    String now = Instant.now().toString();
-    for (String[] entry : localConfig.getModelsList()) {
-      ObjectNode details =
-          mapper
-              .createObjectNode()
-              .put("parent_model", "")
-              .put("format", "")
-              .put("family", "")
-              .put("parameter_size", "")
-              .put("quantization_level", "");
-      details.putArray("families"); // empty array, not null
-
-      // digest must be ≥ 12 chars — the CLI slices [:12] for display and panics on "".
-      // Use a deterministic placeholder (64 zeros, SHA256-length) for routing aliases
-      // that don't correspond to actual Ollama model files.
-      ObjectNode model = mapper.createObjectNode();
-      model
-          .put("name", entry[0])
-          .put("model", entry[0])
-          .put("modified_at", now)
-          .put("size", 0L)
-          .put("digest", "0".repeat(64));
-      model.set("details", details);
-      models.add(model);
-    }
-    root.set("models", models);
-    return ResponseEntity.ok(root);
-  }
-
-  /**
-   * Tries to match an MCP tool using the prior user message from the client-supplied message
-   * history. Covers follow-up prompts like "what about in Tampa?" after a prior weather exchange —
-   * the bare prompt has no tool keywords, but combined with the prior user turn it matches.
-   */
-  private String findMcpToolInMessageHistory(
-      String prompt, com.fasterxml.jackson.databind.node.ArrayNode messages) {
-    // Walk backwards to find the most recent prior user turn
-    for (int i = messages.size() - 2; i >= 0; i--) {
-      JsonNode msg = messages.get(i);
-      String role = msg.path("role").asText("");
-      if ("user".equals(role)) {
-        String priorText = msg.path("content").asText("");
-        log.info("findMcpToolInMessageHistory: i={} role={} priorText='{}'", i, role, priorText);
-        if (!priorText.isBlank()) {
-          String combined = priorText + "\n" + prompt;
-          String toolName = mcpTools.findMcpTool(combined);
-          log.info("findMcpToolInMessageHistory: combined='{}' → tool={}", combined, toolName);
-          if (toolName != null) {
-            return toolName;
-          }
-        }
-        break;
-      }
-    }
-    return null;
+    details.putArray("families"); // empty array, not null
+    return details;
   }
 }

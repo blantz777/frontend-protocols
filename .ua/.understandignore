@@ -67,3 +67,6 @@
 
 # --- Understand-Anything analysis data (this tool's own output; committed to git) ---
 .ua/
+
+# --- Golden wire-transcript test fixtures (45 data files; skipped as data) ---
+src/test/resources/golden/

@@ -1,0 +1,160 @@
+package com.lantz.protocol.stream;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.lantz.protocol.backend.ChatBackend;
+import com.lantz.protocol.backend.ChatEvent;
+import com.lantz.protocol.backend.ChatException;
+import com.lantz.protocol.backend.ChatRequest;
+import com.lantz.protocol.backend.ChatSink;
+import com.lantz.protocol.backend.ModelInfo;
+import com.lantz.protocol.backend.Protocol;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+@DisplayName("Streams")
+class StreamsTest {
+
+  private static final ChatRequest REQUEST = ChatRequest.builder(Protocol.OLLAMA, "hi").build();
+
+  private static ChatBackend backend(final Consumer<ChatSink> answer) {
+    return new ChatBackend() {
+      @Override
+      public void chat(final ChatRequest request, final ChatSink sink) {
+        answer.accept(sink);
+      }
+
+      @Override
+      public List<ModelInfo> models() {
+        return List.of();
+      }
+
+      @Override
+      public String defaultModel() {
+        return "m";
+      }
+    };
+  }
+
+  @Test
+  @DisplayName("collect joins the text, drops progress and stops at Done")
+  void collect() {
+    final Streams.Reply reply =
+        Streams.collect(
+            backend(
+                s -> {
+                  s.text("a");
+                  s.accept(new ChatEvent.Text(null));
+                  s.progress("working");
+                  s.text("b");
+                  s.accept(new ChatEvent.Done(3));
+                  s.text("late");
+                }),
+            REQUEST);
+    assertAll(() -> assertEquals("ab", reply.text()), () -> assertEquals(3, reply.outputTokens()));
+  }
+
+  @Test
+  @DisplayName("collect without Done has no token count")
+  void collectNoDone() {
+    assertNull(Streams.collect(backend(s -> s.text("a")), REQUEST).outputTokens());
+  }
+
+  @Test
+  @DisplayName("collect fails on an Error event or a client tool call")
+  void collectFailures() {
+    assertAll(
+        () ->
+            assertEquals(
+                "bad",
+                assertThrows(
+                        ChatException.class,
+                        () ->
+                            Streams.collect(
+                                backend(s -> s.accept(new ChatEvent.Error("bad"))), REQUEST))
+                    .getMessage()),
+        () ->
+            assertThrows(
+                ChatException.class,
+                () ->
+                    Streams.collect(
+                        backend(
+                            s ->
+                                s.accept(
+                                    new ChatEvent.ToolUse(
+                                        "t", JsonNodeFactory.instance.objectNode()))),
+                        REQUEST)));
+  }
+
+  @Test
+  @DisplayName("an SSE task that hits a gone client still completes the emitter")
+  void sseTaskFailure() throws Exception {
+    final CountDownLatch done = new CountDownLatch(1);
+    final SseEmitter emitter =
+        Streams.sse(
+            1_000,
+            e -> {
+              done.countDown();
+              throw new IOException("gone");
+            });
+    assertEquals(true, done.await(5, TimeUnit.SECONDS));
+    assertEquals(1_000L, emitter.getTimeout());
+  }
+
+  @Test
+  @DisplayName("ndjson runs the writer on the response stream")
+  void ndjson() throws IOException {
+    final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    Streams.ndjson(
+            o ->
+                new EventWriter() {
+                  @Override
+                  protected void open() {}
+
+                  @Override
+                  protected void writeText(final String text) throws IOException {
+                    o.write(text.getBytes());
+                  }
+
+                  @Override
+                  protected void writeProgress(final String message) {}
+
+                  @Override
+                  protected void writeToolUse(final ChatEvent.ToolUse toolUse) {}
+
+                  @Override
+                  protected void writeToolCalls(
+                      final java.util.List<com.lantz.protocol.backend.ToolCall> calls) {}
+
+                  @Override
+                  protected void writeError(final String message) {}
+
+                  @Override
+                  protected void writeEnd() throws IOException {
+                    o.write('.');
+                  }
+                },
+            backend(s -> s.text("hi")),
+            REQUEST)
+        .writeTo(out);
+    assertEquals("hi.", out.toString());
+  }
+
+  @Test
+  @DisplayName("the backend's default passthrough is empty")
+  void defaultPassthrough() {
+    assertEquals(Optional.empty(), backend(s -> {}).passthrough(REQUEST));
+  }
+}

@@ -1,12 +1,16 @@
 package com.lantz.protocol.utils;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,7 +29,6 @@ import org.springframework.stereotype.Component;
  * </ul>
  */
 @Component
-@ConditionalOnMissingClass("com.lantz.protocol.SessionIdExtractor")
 public class SessionIdExtractor {
 
   /** Creates a {@code SessionIdExtractor}. */
@@ -73,6 +76,43 @@ public class SessionIdExtractor {
     // Continue.dev sends the full message history in each request body — no server-side memory
     // needed
     return null;
+  }
+
+  /**
+   * Claude Code's own session, when the request carries one: the {@code X-Claude-Code-Session-Id}
+   * header, else the {@code session_<uuid>} part of the body's {@code metadata.user_id} (older
+   * releases), else a {@code session_id} field when {@code user_id} is itself JSON (newer ones).
+   *
+   * <p>Each Claude Code window has its own session, so two windows on one machine no longer share
+   * memory — or, through the specialist dedup, receive each other's answers — as they did with the
+   * API-key/IP-plus-hour id {@link #extract} falls back to.
+   *
+   * @param req the incoming HTTP request
+   * @param body the Anthropic request body
+   * @return {@code "claude:"} plus 16 hex characters, or {@code null} when there is no session
+   */
+  public String claudeCodeSession(HttpServletRequest req, JsonNode body) {
+    String session = req.getHeader("X-Claude-Code-Session-Id");
+    if (session == null || session.isBlank()) {
+      String userId = body == null ? "" : body.path("metadata").path("user_id").asText("");
+      Matcher m = CLAUDE_SESSION.matcher(userId);
+      session = m.find() ? m.group(1) : jsonSessionId(userId);
+    }
+    return session == null || session.isBlank()
+        ? null
+        : "claude:" + sha256(session).substring(0, 16);
+  }
+
+  private static final Pattern CLAUDE_SESSION = Pattern.compile("session_([0-9a-fA-F-]{8,})");
+  private static final ObjectMapper MAPPER = new ObjectMapper();
+
+  private static String jsonSessionId(String userId) {
+    if (!userId.startsWith("{")) return null;
+    try {
+      return MAPPER.readTree(userId).path("session_id").asText(null);
+    } catch (JsonProcessingException e) {
+      return null;
+    }
   }
 
   /**

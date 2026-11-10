@@ -8,8 +8,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.protocol.anthropic.AnthropicService;
 import com.lantz.protocol.openai.OpenAiService;
 import jakarta.servlet.http.HttpServletRequest;
-import java.lang.reflect.Field;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,19 +31,8 @@ class SharedControllerTest {
   private final ObjectMapper mapper = new ObjectMapper();
   private SharedController controller;
 
-  @BeforeEach
-  void setUp() {
-    controller = new SharedController();
-  }
-
-  /** Injects the package-private/{@code @Autowired(required=false)} fields via reflection. */
-  private void inject(AnthropicService anthropic, OpenAiService openai) throws Exception {
-    Field a = SharedController.class.getDeclaredField("anthropicService");
-    a.setAccessible(true);
-    a.set(controller, anthropic);
-    Field o = SharedController.class.getDeclaredField("openAiService");
-    o.setAccessible(true);
-    o.set(controller, openai);
+  private void inject(AnthropicService anthropic, OpenAiService openai) {
+    controller = new SharedController(anthropic, openai);
   }
 
   private ResponseEntity<ObjectNode> anthropicModels() {

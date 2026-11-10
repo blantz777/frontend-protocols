@@ -1,0 +1,6 @@
+HTTP 200
+Content-Type: application/x-ndjson
+
+{"model":"autocomplete","created_at":"<ts>","response":"a + ","done":false}
+{"model":"autocomplete","created_at":"<ts>","response":"b","done":false}
+{"model":"autocomplete","created_at":"<ts>","response":"","done":true,"done_reason":"stop"}

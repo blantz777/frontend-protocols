@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/x-ndjson
+
+{"model":"coder","created_at":"<ts>","done":true,"done_reason":"stop","message":{"role":"assistant","content":"","tool_calls":[{"id":"call_1","function":{"index":0,"name":"Read","arguments":{"file_path":"src/App.java"}}}]}}

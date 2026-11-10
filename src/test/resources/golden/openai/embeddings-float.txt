@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"object":"list","data":[{"object":"embedding","index":0,"embedding":[0.5,-0.25]},{"object":"embedding","index":1,"embedding":[1.0,0.0]}],"model":"all-minilm-l6-v2","usage":{"prompt_tokens":7,"total_tokens":7}}

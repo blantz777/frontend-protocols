@@ -4,108 +4,91 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.mcpserver.pojo.ToolDefinition;
-import com.lantz.protocol.interfaces.DispatchService;
-import com.lantz.protocol.interfaces.LocalConfig;
+import com.lantz.protocol.backend.ChatBackend;
+import com.lantz.protocol.backend.ChatRequest;
+import com.lantz.protocol.backend.ModelInfo;
+import com.lantz.protocol.backend.Protocol;
+import com.lantz.protocol.stream.Streams;
+import com.lantz.protocol.tools.ClientToolCodec;
 import com.lantz.protocol.utils.FormatAdapter;
-import com.lantz.protocol.utils.ProtocolUtils;
 import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
-import java.io.IOException;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * Business logic for the Anthropic Messages API wire format.
+ * The Anthropic Messages wire format, as Claude Code speaks it: decodes {@code POST /v1/messages}
+ * into a {@link ChatRequest} — the user text without Claude Code's meta-content, a slash-command
+ * tool, a {@code tool_result} follow-up — has the {@link ChatBackend} answer it, and encodes the
+ * answer as a {@code message} (non-streaming) or Anthropic SSE ({@link AnthropicSseWriter}).
  *
- * <p>Handles streaming and non-streaming responses, MCP {@code tool_use} detection and
- * deduplication, tool-result narration, and all Anthropic SSE event formatting.
+ * <p>A streaming request carries {@link ChatRequest.Flag#CLIENT_TOOLS}: Claude Code runs MCP tools
+ * itself, so the backend answers a tool request with a {@link
+ * com.lantz.protocol.backend.ChatEvent.ToolUse}, which goes out as a {@code tool_use} block.
  *
- * <p>{@link AnthropicController} is a thin HTTP delegate that maps {@code POST /v1/messages} and
- * calls {@link #handleMessages}.
+ * <p><b>Duplicate requests.</b> Claude Code routinely sends two parallel {@code /v1/messages}
+ * requests for one prompt. Two wire-level consequences are handled here, because both are about ids
+ * only the wire format has: both {@code tool_use} answers must carry the <em>same</em> id (Claude
+ * Code deduplicates by id and calls the tool once), and a duplicate {@code tool_result} follow-up
+ * (same {@code tool_use_id}) gets an empty message instead of a second answer. Keeping a duplicate
+ * specialist request from answering twice is the backend's business: it depends on the route, and
+ * protects the backend's memory.
  */
 @Service
 public class AnthropicService {
 
   private static final Logger log = LoggerFactory.getLogger(AnthropicService.class);
 
-  private final DispatchService dispatch;
+  /** How long a {@code tool_use} id or a {@code tool_result} id is remembered for duplicates. */
+  static final long DEDUP_WINDOW_MS = 30_000;
+
+  private record Seen(long timestamp, String toolId) {}
+
+  private final ChatBackend backend;
   private final FormatAdapter adapter;
   private final SessionIdExtractor sessionIdExtractor;
   private final AnthropicUtils utils;
-  private final ProtocolUtils protocolUtils;
-  private final LocalConfig localConfig;
+  private final long streamTimeoutMs;
   private final ObjectMapper mapper = new ObjectMapper();
+  private final Map<String, Seen> recent = new ConcurrentHashMap<>();
+  private LongSupplier clock = System::currentTimeMillis;
 
   /**
-   * Tracks recently-emitted tool_use blocks to deduplicate concurrent requests.
+   * Creates an {@code AnthropicService}.
    *
-   * <p>Claude Code routinely sends two parallel /v1/messages requests for the same prompt. Both
-   * must return the <em>same</em> {@code tool_use} block with the <em>same</em> {@code tool_id}.
-   * Claude Code deduplicates by {@code tool_id} and only calls the MCP server once. A different
-   * {@code stop_reason} on the duplicate would suppress the tool call entirely.
-   *
-   * <p>Key: {@code sessionId + ":" + toolName}.<br>
-   * Value: a {@link PendingToolUse} carrying the timestamp and the {@code tool_id} emitted to the
-   * first request. Entries older than {@link #TOOL_USE_DEDUP_WINDOW_MS} are evicted lazily.
-   */
-  private record PendingToolUse(long timestamp, String toolId) {}
-
-  private final java.util.concurrent.ConcurrentHashMap<String, PendingToolUse> recentToolUses =
-      new java.util.concurrent.ConcurrentHashMap<>();
-  private static final long TOOL_USE_DEDUP_WINDOW_MS = 30_000;
-
-  /**
-   * Deduplicates parallel specialist (strong, plan, code, etc.) requests.
-   *
-   * <p>Claude Code routinely sends two parallel /v1/messages requests for the same prompt. For the
-   * streaming fast path this is harmless — both get independent Ollama streams. For the specialist
-   * path ({@link #routeByCategory}), both requests would call the same {@code @AiService} with the
-   * same session ID, causing each turn's user and AI messages to be appended twice to the
-   * LangChain4j {@code ChatMemory}. With a 6-message window, the duplicates halve the effective
-   * context depth and produce incoherent conversation history.
-   *
-   * <p>Key: {@code sid + ":" + category + ":" + promptHash}. Value: the response text with its
-   * timestamp. The second parallel request returns the cached response without calling the agent.
-   * Entries are evicted lazily after {@link #SPECIALIST_DEDUP_WINDOW_MS}.
-   */
-  private record PendingSpecialistResponse(
-      long timestamp, java.util.concurrent.CompletableFuture<String> future) {}
-
-  private final java.util.concurrent.ConcurrentHashMap<String, PendingSpecialistResponse>
-      recentSpecialistResponses = new java.util.concurrent.ConcurrentHashMap<>();
-  private static final long SPECIALIST_DEDUP_WINDOW_MS = 3_000;
-
-  /**
-   * Creates an {@code AnthropicService} with all required collaborators injected by Spring.
-   *
-   * @param dispatch the cluster router
-   * @param protocolUtils SSE/streaming helpers
-   * @param localConfig deployment-specific configuration
+   * @param backend answers the chats
    * @param adapter wire-format translation utility
    * @param sessionIdExtractor per-client session ID strategy
-   * @param utils Anthropic-specific prompt parsing helpers
+   * @param utils Claude Code prompt parsing helpers
+   * @param streamTimeoutMs how long a streamed answer may take ({@code wire.stream.timeout-ms},
+   *     default 10 minutes)
    */
   public AnthropicService(
-      DispatchService dispatch,
-      ProtocolUtils protocolUtils,
-      LocalConfig localConfig,
-      FormatAdapter adapter,
-      SessionIdExtractor sessionIdExtractor,
-      AnthropicUtils utils) {
-    this.dispatch = dispatch;
+      final ChatBackend backend,
+      final FormatAdapter adapter,
+      final SessionIdExtractor sessionIdExtractor,
+      final AnthropicUtils utils,
+      @Value("${wire.stream.timeout-ms:600000}") final long streamTimeoutMs) {
+    this.backend = backend;
     this.adapter = adapter;
     this.sessionIdExtractor = sessionIdExtractor;
     this.utils = utils;
-    this.protocolUtils = protocolUtils;
-    this.localConfig = localConfig;
+    this.streamTimeoutMs = streamTimeoutMs;
+  }
+
+  /** Replaces the millisecond clock the duplicate windows run on (for tests). */
+  void useClock(final LongSupplier millis) {
+    this.clock = millis;
   }
 
   // ── Entry point ───────────────────────────────────────────────────────────
@@ -113,169 +96,118 @@ public class AnthropicService {
   /**
    * Handles {@code POST /v1/messages}.
    *
-   * <p>Processing order:
-   *
-   * <ol>
-   *   <li><strong>Tool-result follow-up</strong> — if the body contains a {@code tool_result}
-   *       content block (Claude Code's response to a prior {@code tool_use}), the result text is
-   *       narrated through the fast model and returned as a final assistant turn.
-   *   <li><strong>MCP tool detection</strong> — if the sanitised prompt matches a tool predicate, a
-   *       synthetic {@code tool_use} SSE sequence is emitted and the tool ID is recorded in the
-   *       dedup map to ensure both parallel Claude Code requests return the same {@code tool_id}.
-   *   <li><strong>Streaming specialist dispatch</strong> — if {@code stream=true} and the model
-   *       maps to a specialist category, the synchronous agent result is wrapped as a single SSE
-   *       text event sequence.
-   *   <li><strong>Streaming Ollama pass-through</strong> — all other streaming requests are proxied
-   *       token-by-token from the Ollama {@code /api/chat} stream.
-   *   <li><strong>Non-streaming</strong> — dispatches synchronously and returns an Anthropic
-   *       messages response wrapped in a {@link ResponseEntity}.
-   * </ol>
-   *
    * @param body the parsed JSON request body
    * @param req the incoming HTTP request (used for session ID and API-key extraction)
    * @return a {@link ResponseEntity} for non-streaming, or an {@link SseEmitter} for streaming
    */
-  // Reference identity (winner == newEntry) is intentional: it detects whether THIS thread's
-  // instance won the atomic computeIfAbsent race; equals() would be semantically wrong here.
-  @SuppressWarnings("PMD.CompareObjectsWithEquals")
-  public Object handleMessages(JsonNode body, HttpServletRequest req) {
-    String model = stripClaudePrefix(adapter.extractModel(body));
-    String apiKey = req.getHeader("x-api-key");
-    String sessionId = sessionIdExtractor.extract(req, null, apiKey);
-    boolean stream = body.path("stream").asBoolean(false);
+  public Object handleMessages(final JsonNode body, final HttpServletRequest req) {
+    final ChatRequest request = decode(body, req);
+    final String display = display(request.model());
 
-    // ── tool_result follow-up ─────────────────────────────────────────────
-    String toolResult = utils.extractToolResultText(body);
-    if (toolResult != null) {
-      String toolUseId = extractToolUseId(body);
-      if (toolUseId != null) {
-        String resultDedupKey = sessionId + ":result:" + toolUseId;
-        long now = System.currentTimeMillis();
-        PendingToolUse existing = recentToolUses.get(resultDedupKey);
-        if (existing != null && now - existing.timestamp() < TOOL_USE_DEDUP_WINDOW_MS) {
-          log.info(
-              "AnthropicService: dedup — suppressing duplicate tool_result for id={}", toolUseId);
-          return sseEmitter(out -> emitEmptyMessage(msgId(), display(model), out));
-        }
-        recentToolUses.put(resultDedupKey, new PendingToolUse(now, toolUseId));
-      }
-
-      if (needsNarration(body)) {
-        String originalQuestion = extractMostRecentUserQuestion(body);
-        if (originalQuestion != null) {
-          String stripped = originalQuestion.replaceFirst("(?i)^Use [\\w_]+:\\s*", "").strip();
-          if (!stripped.isEmpty()) originalQuestion = stripped;
-        }
-        String narrationPrompt = buildNarrationPrompt(originalQuestion, toolResult);
-        log.info("AnthropicService: received tool_result — narrating via ollamaStream");
-        String sid = sid(sessionId);
-        if (stream) return sseEmitter(out -> streamNarration(narrationPrompt, model, out));
-        return ResponseEntity.ok(
-            adapter.wrapAnthropic(dispatch.dispatch(narrationPrompt, model, sid), model));
-      }
-      log.info("AnthropicService: received tool_result — passing through verbatim");
-      final String verbatim = toolResult;
-      if (stream) return sseEmitter(out -> writeAnthropicSse(verbatim, model, out));
-      return ResponseEntity.ok(adapter.wrapAnthropic(verbatim, model));
+    if (request.toolResult() != null && isDuplicateToolResult(body, request.sessionId())) {
+      return Streams.sse(
+          streamTimeoutMs, emitter -> writer(emitter, display, request.sessionId()).writeEmpty());
     }
-
-    // ── Normal prompt ─────────────────────────────────────────────────────
-    String rawPrompt = adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC);
-    String slashTool = utils.extractSlashCommandTool(rawPrompt);
-    String slashArgs = null;
-    if (slashTool != null) {
-      slashArgs = utils.extractSlashCommandArgs(rawPrompt);
-      if (slashArgs == null) slashArgs = utils.extractInlineSlashCommandArgs(rawPrompt);
+    if (request.stream()) {
+      return Streams.sse(
+          streamTimeoutMs,
+          emitter -> writer(emitter, display, request.sessionId()),
+          backend,
+          request);
     }
-    String prompt = (slashArgs != null) ? slashArgs : utils.stripSystemReminders(rawPrompt);
-
-    if (stream) {
-      // Structured-output meta-requests (title generation, etc.) skip prompt classification: they
-      // belong on the fast path even when the model is "auto".
-      String category =
-          body.has("output_config")
-              ? dispatch.resolveSpecialistCategory(model)
-              : dispatch.resolveStreamingCategory(model, prompt);
-      // MCP tool detection runs before specialist routing so that alias models (strong, coder,
-      // planner, etc.) can still trigger tool_use just like the fast path does. Structured-output
-      // meta-requests (title generation, etc.) carry an "output_config" field — for the fast path
-      // those are skipped here (streamOllamaToAnthropicSse has a secondary findMcpTool check
-      // as a fallback). For specialist models there is no such fallback, so tool detection always
-      // runs regardless of output_config.
-      if (!body.has("output_config") || category != null) {
-        String toolForAlias = (slashTool != null) ? slashTool : dispatch.findMcpTool(prompt);
-        if (toolForAlias != null && category != null) {
-          // Specialist model matched a tool — emit tool_use instead of routing to the agent.
-          final String resolvedTool = toolForAlias;
-          String sid = sid(sessionId);
-          return sseEmitter(
-              out -> streamOllamaToAnthropicSse(prompt, resolvedTool, model, sid, out));
-        }
-      }
-
-      if (category != null) {
-        String sid = sid(sessionId);
-        // Key on session+category only — prompt hash is unreliable because Claude Code's two
-        // parallel requests carry slightly different message histories/system-reminder blocks.
-        String dedupKey = sid + ":" + category;
-        long now = System.currentTimeMillis();
-        // Evict stale entries so a fresh request always creates a new future.
-        recentSpecialistResponses
-            .entrySet()
-            .removeIf(e -> now - e.getValue().timestamp() > SPECIALIST_DEDUP_WINDOW_MS);
-        java.util.concurrent.CompletableFuture<String> newFuture =
-            new java.util.concurrent.CompletableFuture<>();
-        PendingSpecialistResponse newEntry = new PendingSpecialistResponse(now, newFuture);
-        // computeIfAbsent is atomic — exactly one thread inserts newEntry.
-        PendingSpecialistResponse winner =
-            recentSpecialistResponses.computeIfAbsent(dedupKey, k -> newEntry);
-        final String response;
-        if (winner == newEntry) {
-          // This thread won — do the real work.
-          try {
-            response = dispatch.routeByCategory(category, sid, prompt);
-            newFuture.complete(response);
-          } catch (Exception e) {
-            newFuture.completeExceptionally(e);
-            throw e;
-          } finally {
-            // Always evict on completion so the next real request gets a fresh future.
-            recentSpecialistResponses.remove(dedupKey, newEntry);
-          }
-        } else {
-          // Duplicate in-flight request — return the SseEmitter immediately so the Tomcat
-          // thread is freed, but wait for the winner inside the async SSE task so this
-          // connection still receives the real response when exec-8 finishes.
-          log.info(
-              "AnthropicService: dedup — waiting on in-flight specialist '{}' for session={}",
-              category,
-              sid);
-          final String finalModel = model;
-          final PendingSpecialistResponse finalWinner = winner;
-          return sseEmitter(
-              out -> {
-                try {
-                  String resp =
-                      finalWinner.future().get(300, java.util.concurrent.TimeUnit.SECONDS);
-                  writeAnthropicSse(resp, finalModel, out);
-                } catch (Exception e) {
-                  log.warn(
-                      "AnthropicService: dedup wait timed out for specialist '{}' session={} — returning empty",
-                      category,
-                      sid);
-                  emitEmptyMessage(msgId(), display(finalModel), out);
-                }
-              },
-              310_000L);
-        }
-        return sseEmitter(out -> writeAnthropicSse(response, model, out));
-      }
-      String sid = sid(sessionId);
-      return sseEmitter(out -> streamOllamaToAnthropicSse(prompt, slashTool, model, sid, out));
-    }
-
+    final Streams.Reply reply = Streams.collect(backend, request);
     return ResponseEntity.ok(
-        adapter.wrapAnthropic(dispatch.dispatch(prompt, model, sessionId), model));
+        adapter.wrapAnthropic(reply.text(), request.model(), reply.toolCalls()));
+  }
+
+  /**
+   * Decodes a Messages body. Claude Code's history (tool-heavy, often hundreds of KB) is not
+   * forwarded: the backend keeps the session's memory itself.
+   *
+   * @param body the body
+   * @param req the HTTP request
+   * @return the request
+   */
+  ChatRequest decode(final JsonNode body, final HttpServletRequest req) {
+    final String claudeSession = sessionIdExtractor.claudeCodeSession(req, body);
+    final String sessionId =
+        claudeSession != null
+            ? claudeSession
+            : sessionIdExtractor.extract(req, null, req.getHeader("x-api-key"));
+    final boolean stream = body.path("stream").asBoolean(false);
+
+    final String toolResult = utils.extractToolResultText(body);
+    final String rawPrompt = adapter.extractPrompt(body, FormatAdapter.Format.ANTHROPIC);
+    String slashTool = null;
+    String prompt = utils.stripSystemReminders(rawPrompt);
+    if (toolResult == null) {
+      slashTool = utils.extractSlashCommandTool(rawPrompt);
+      if (slashTool != null) {
+        String slashArgs = utils.extractSlashCommandArgs(rawPrompt);
+        if (slashArgs == null) slashArgs = utils.extractInlineSlashCommandArgs(rawPrompt);
+        if (slashArgs != null) prompt = slashArgs;
+      }
+    }
+    final ChatRequest.Builder builder =
+        ChatRequest.builder(Protocol.ANTHROPIC, prompt)
+            .model(stripClaudePrefix(adapter.extractModel(body)))
+            .sessionId(sessionId != null ? sessionId : UUID.randomUUID().toString())
+            .stream(stream)
+            .rawBody(body)
+            .slashTool(slashTool);
+    if (toolResult != null) {
+      builder.toolResult(
+          new ChatRequest.ToolResult(
+              extractCalledToolName(body), toolResult, extractMostRecentUserQuestion(body)));
+    }
+    final ClientToolCodec.Decoded clientTools = ClientToolCodec.anthropic(body);
+    if (!clientTools.tools().isEmpty()) {
+      builder.clientTools(clientTools.tools(), clientTools.messages());
+    }
+    // output_config also carries settings such as {"effort":"high"} on every Claude Code request;
+    // only a format (a JSON schema, e.g. the title request) makes it structured output.
+    if (body.path("output_config").has("format")) builder.flag(ChatRequest.Flag.STRUCTURED_OUTPUT);
+    if (stream) builder.flag(ChatRequest.Flag.CLIENT_TOOLS);
+    return builder.build();
+  }
+
+  private AnthropicSseWriter writer(
+      final SseEmitter emitter, final String display, final String sessionId) {
+    return new AnthropicSseWriter(emitter, mapper, display, name -> toolUseId(sessionId, name));
+  }
+
+  /**
+   * The id for a {@code tool_use} block: the one already sent for this session and tool within the
+   * window (a parallel duplicate request), else a new one.
+   */
+  private String toolUseId(final String sessionId, final String toolName) {
+    final long now = clock.getAsLong();
+    final String key = sessionId + ":" + toolName;
+    final Seen pending = recent.get(key);
+    if (pending != null && now - pending.timestamp() < DEDUP_WINDOW_MS) {
+      log.info(
+          "AnthropicService: dedup — replaying tool_use '{}' id={}", toolName, pending.toolId());
+      return pending.toolId();
+    }
+    recent.values().removeIf(e -> now - e.timestamp() > DEDUP_WINDOW_MS);
+    final String toolId = "toolu_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
+    recent.put(key, new Seen(now, toolId));
+    return toolId;
+  }
+
+  /** Whether this {@code tool_result} id was already answered within the window. */
+  private boolean isDuplicateToolResult(final JsonNode body, final String sessionId) {
+    final String toolUseId = extractToolUseId(body);
+    if (toolUseId == null) return false;
+    final String key = sessionId + ":result:" + toolUseId;
+    final long now = clock.getAsLong();
+    final Seen existing = recent.get(key);
+    if (existing != null && now - existing.timestamp() < DEDUP_WINDOW_MS) {
+      log.info("AnthropicService: dedup — suppressing duplicate tool_result for id={}", toolUseId);
+      return true;
+    }
+    recent.put(key, new Seen(now, toolUseId));
+    return false;
   }
 
   // ── Model catalogue ───────────────────────────────────────────────────────
@@ -284,36 +216,28 @@ public class AnthropicService {
    * Handles {@code GET /v1/models} for Anthropic clients (called via {@link
    * com.lantz.protocol.SharedController}).
    *
-   * <p>Returns the cluster model catalogue in Anthropic wire format. Every model ID is prefixed
-   * with {@code "claude-"} so Claude Code's model picker accepts and displays them (the picker
-   * silently ignores IDs that don't start with {@code claude} or {@code anthropic}).
-   *
-   * <p>When a subsequent {@code POST /v1/messages} arrives carrying one of these prefixed IDs,
-   * {@link #stripClaudePrefix(String)} removes the prefix before routing so the rest of the
-   * dispatch pipeline is unaffected.
+   * <p>Every model ID is prefixed with {@code "claude-"} so Claude Code's model picker accepts and
+   * displays them (the picker silently ignores IDs that don't start with {@code claude} or {@code
+   * anthropic}). {@link #stripClaudePrefix(String)} removes the prefix again on the way in.
    *
    * @return a {@code 200 OK} response containing the Anthropic-format model list
    */
   public ResponseEntity<ObjectNode> handleListModels() {
-    String[][] entries = localConfig.getModelsList();
-    String created = Instant.now().toString();
+    final List<ModelInfo> entries = backend.models();
+    final String created = Instant.now().toString();
 
-    ArrayNode data = mapper.createArrayNode();
-    for (String[] entry : entries) {
-      ObjectNode model = mapper.createObjectNode();
+    final ArrayNode data = mapper.createArrayNode();
+    for (final ModelInfo entry : entries) {
+      final ObjectNode model = data.addObject();
       model.put("type", "model");
-      model.put("id", "claude-" + entry[0]);
-      // display_name = left column in the Claude Code model picker.
-      // Must be the model name/alias (entry[0]), NOT the backend description (entry[1]).
-      // Using the description here caused the description to show as the model name in
-      // the picker instead of the actual alias (e.g. "Coder - qwen2.5-coder:7b - Mac Mini"
-      // appeared where "coder" should have been shown).
-      model.put("display_name", entry[0]);
+      model.put("id", "claude-" + entry.id());
+      // display_name = left column in the Claude Code model picker: the model name/alias, not the
+      // backend description.
+      model.put("display_name", entry.id());
       model.put("created_at", created);
-      data.add(model);
     }
 
-    ObjectNode response = mapper.createObjectNode();
+    final ObjectNode response = mapper.createObjectNode();
     response.set("data", data);
     response.put("has_more", false);
     if (!data.isEmpty()) {
@@ -323,18 +247,13 @@ public class AnthropicService {
       response.putNull("first_id");
       response.putNull("last_id");
     }
-
     return ResponseEntity.ok(response);
   }
 
   /**
-   * Handles {@code POST /v1/messages/count_tokens} — returns an approximate input-token count for
-   * the given Anthropic request, which Claude Code uses for context-window bookkeeping.
-   *
-   * <p>Anthropic's real endpoint uses their tokenizer; this router approximates at ~4 characters
-   * per token over the {@code system} prompt plus all {@code messages} content (whether a plain
-   * string or an array of content blocks). The estimate is adequate for client-side context
-   * tracking.
+   * Handles {@code POST /v1/messages/count_tokens} — an approximate input-token count (~4
+   * characters per token over the {@code system} prompt and all {@code messages} content), which
+   * Claude Code uses for context-window bookkeeping.
    *
    * @param body the parsed Anthropic request body (same shape as {@code POST /v1/messages})
    * @return a {@code 200 OK} response of the form {@code {"input_tokens": N}}
@@ -349,13 +268,6 @@ public class AnthropicService {
     return ResponseEntity.ok(response);
   }
 
-  /**
-   * Returns the character length of an Anthropic text field: a plain string, or the concatenated
-   * {@code text} of each block in a content-block array.
-   *
-   * @param node a {@code system} value or a message {@code content} value
-   * @return the total text length, or {@code 0} when there is no text
-   */
   private static int textLength(final JsonNode node) {
     int length = 0;
     if (node.isTextual()) {
@@ -375,298 +287,36 @@ public class AnthropicService {
   /**
    * Strips the {@code "claude-"} prefix that {@link #handleListModels()} adds for Claude Code
    * picker compatibility, unless the remaining stem identifies a real Anthropic model family
-   * (sonnet / opus / haiku).
+   * (sonnet / opus / haiku): {@code claude-planner} → {@code planner}, {@code claude-qwen2.5:7b} →
+   * {@code qwen2.5:7b}, {@code claude-sonnet-4-6} unchanged.
    *
-   * <p>Examples:
-   *
-   * <ul>
-   *   <li>{@code "claude-planner"} → {@code "planner"} (route to PlannerAgent)
-   *   <li>{@code "claude-qwen2.5:7b"} → {@code "qwen2.5:7b"} (route via registry)
-   *   <li>{@code "claude-sonnet-4-6"} → {@code "claude-sonnet-4-6"} (real Anthropic)
-   *   <li>{@code "claude-3-5-sonnet-..."} → {@code "claude-3-5-sonnet-..."} (real Anthropic)
-   *   <li>{@code "auto"} → {@code "auto"} (no prefix, unchanged)
-   * </ul>
-   *
-   * <p>Real Anthropic names that are not in the registry fall through to FastAgent, preserving
-   * today's behaviour and enabling future Anthropic cloud backends.
+   * @param model the model from the request (may be {@code null})
+   * @return the model to route by
    */
-  static String stripClaudePrefix(String model) {
+  static String stripClaudePrefix(final String model) {
     if (model == null || !model.startsWith("claude-")) return model;
-    String stem = model.substring("claude-".length());
-    boolean isRealClaude =
+    final String stem = model.substring("claude-".length());
+    final boolean isRealClaude =
         stem.contains("sonnet") || stem.contains("opus") || stem.contains("haiku");
     return isRealClaude ? model : stem;
   }
 
-  // ── Streaming — from Ollama ───────────────────────────────────────────────
-
-  /**
-   * @param slashTool bare tool name from a {@code <command-name>} tag, or {@code null} for
-   *     natural-language prompts. When non-null, keyword detection is bypassed and this tool is
-   *     used directly.
-   */
-  private void streamOllamaToAnthropicSse(
-      String prompt, String slashTool, String modelHint, String sessionId, SseEmitter emitter)
-      throws Exception {
-    String msgId = msgId();
-    String display = display(modelHint);
-
-    String matchedTool = (slashTool != null) ? slashTool : dispatch.findMcpTool(prompt);
-    if (matchedTool != null) {
-      String dedupKey = sessionId + ":" + matchedTool;
-      long now = System.currentTimeMillis();
-      PendingToolUse pending = recentToolUses.get(dedupKey);
-
-      String toolId;
-      if (pending != null && now - pending.timestamp() < TOOL_USE_DEDUP_WINDOW_MS) {
-        toolId = pending.toolId();
-        log.info(
-            "AnthropicService: dedup — replaying tool_use '{}' id={} for session={}",
-            matchedTool,
-            toolId,
-            sessionId);
-      } else {
-        toolId = "toolu_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
-        recentToolUses.put(dedupKey, new PendingToolUse(now, toolId));
-        recentToolUses
-            .entrySet()
-            .removeIf(e -> now - e.getValue().timestamp() > TOOL_USE_DEDUP_WINDOW_MS);
-      }
-
-      log.info("AnthropicService: tool='{}' id={} emitting tool_use SSE", matchedTool, toolId);
-      emitMessageStart(msgId, display, emitter);
-      emitToolUse(toolId, matchedTool, prompt, emitter);
-      return;
-    }
-
-    emitMessageStart(msgId, display, emitter);
-
-    ObjectNode blockStart =
-        mapper.createObjectNode().put("type", "content_block_start").put("index", 0);
-    blockStart.putObject("content_block").put("type", "text").put("text", "");
-    emitSse(emitter, "content_block_start", blockStart);
-    emitSse(emitter, "ping", mapper.createObjectNode().put("type", "ping"));
-
-    int outputTokens =
-        protocolUtils.ollamaStream(
-            prompt,
-            (text, done) -> {
-              if (!done && !text.isEmpty()) {
-                ObjectNode delta =
-                    mapper.createObjectNode().put("type", "content_block_delta").put("index", 0);
-                delta.putObject("delta").put("type", "text_delta").put("text", text);
-                emitSse(emitter, "content_block_delta", delta);
-              }
-            });
-
-    emitSse(
-        emitter,
-        "content_block_stop",
-        mapper.createObjectNode().put("type", "content_block_stop").put("index", 0));
-    ObjectNode msgDelta = mapper.createObjectNode().put("type", "message_delta");
-    msgDelta.putObject("delta").put("stop_reason", "end_turn").putNull("stop_sequence");
-    msgDelta.putObject("usage").put("output_tokens", outputTokens);
-    emitSse(emitter, "message_delta", msgDelta);
-    emitSse(emitter, "message_stop", mapper.createObjectNode().put("type", "message_stop"));
+  private String display(final String model) {
+    return model != null && !model.isBlank() ? model : backend.defaultModel();
   }
 
-  // ── Streaming — wrapping a synchronous response ───────────────────────────
+  // ── tool_result parsing ───────────────────────────────────────────────────
 
-  private void writeAnthropicSse(String response, String modelHint, SseEmitter emitter)
-      throws IOException {
-    String msgId = msgId();
-    String display = display(modelHint);
-
-    emitMessageStart(msgId, display, emitter);
-
-    ObjectNode blockStart =
-        mapper.createObjectNode().put("type", "content_block_start").put("index", 0);
-    blockStart.putObject("content_block").put("type", "text").put("text", "");
-    emitSse(emitter, "content_block_start", blockStart);
-    emitSse(emitter, "ping", mapper.createObjectNode().put("type", "ping"));
-
-    ObjectNode delta = mapper.createObjectNode().put("type", "content_block_delta").put("index", 0);
-    delta.putObject("delta").put("type", "text_delta").put("text", response);
-    emitSse(emitter, "content_block_delta", delta);
-
-    emitSse(
-        emitter,
-        "content_block_stop",
-        mapper.createObjectNode().put("type", "content_block_stop").put("index", 0));
-    ObjectNode msgDelta = mapper.createObjectNode().put("type", "message_delta");
-    msgDelta.putObject("delta").put("stop_reason", "end_turn").putNull("stop_sequence");
-    msgDelta.putObject("usage").put("output_tokens", response.length() / 4);
-    emitSse(emitter, "message_delta", msgDelta);
-    emitSse(emitter, "message_stop", mapper.createObjectNode().put("type", "message_stop"));
-  }
-
-  // ── tool_use SSE ──────────────────────────────────────────────────────────
-
-  private void emitEmptyMessage(String msgId, String display, SseEmitter emitter)
-      throws IOException {
-    emitMessageStart(msgId, display, emitter);
-    ObjectNode msgDelta = mapper.createObjectNode().put("type", "message_delta");
-    msgDelta.putObject("delta").put("stop_reason", "end_turn").putNull("stop_sequence");
-    msgDelta.putObject("usage").put("output_tokens", 0);
-    emitSse(emitter, "message_delta", msgDelta);
-    emitSse(emitter, "message_stop", mapper.createObjectNode().put("type", "message_stop"));
-  }
-
-  private void emitMessageStart(String msgId, String display, SseEmitter emitter)
-      throws IOException {
-    ObjectNode ms = mapper.createObjectNode().put("type", "message_start");
-    ObjectNode msg = ms.putObject("message");
-    msg.put("id", msgId).put("type", "message").put("role", "assistant").put("model", display);
-    msg.putNull("stop_reason").putNull("stop_sequence").putArray("content");
-    msg.putObject("usage").put("input_tokens", 0).put("output_tokens", 1);
-    emitSse(emitter, "message_start", ms);
-  }
-
-  private void emitToolUse(String toolId, String toolName, String prompt, SseEmitter emitter)
-      throws IOException {
-    ObjectNode toolArgs =
-        protocolUtils.buildToolArguments(mapper, dispatch.getMcpTools(), toolName, prompt);
-    String argsJson;
-    try {
-      argsJson = mapper.writeValueAsString(toolArgs);
-    } catch (Exception e) {
-      argsJson = "{}";
-    }
-
-    String qualifiedName = "mcp__" + dispatch.getMcpServerName() + "__" + toolName;
-
-    ObjectNode blockStart =
-        mapper.createObjectNode().put("type", "content_block_start").put("index", 0);
-    ObjectNode cb = blockStart.putObject("content_block");
-    cb.put("type", "tool_use").put("id", toolId).put("name", qualifiedName);
-    cb.putObject("input");
-    emitSse(emitter, "content_block_start", blockStart);
-
-    ObjectNode delta = mapper.createObjectNode().put("type", "content_block_delta").put("index", 0);
-    delta.putObject("delta").put("type", "input_json_delta").put("partial_json", argsJson);
-    emitSse(emitter, "content_block_delta", delta);
-
-    emitSse(
-        emitter,
-        "content_block_stop",
-        mapper.createObjectNode().put("type", "content_block_stop").put("index", 0));
-
-    ObjectNode msgDelta = mapper.createObjectNode().put("type", "message_delta");
-    msgDelta.putObject("delta").put("stop_reason", "tool_use").putNull("stop_sequence");
-    msgDelta.putObject("usage").put("output_tokens", 10);
-    emitSse(emitter, "message_delta", msgDelta);
-    emitSse(emitter, "message_stop", mapper.createObjectNode().put("type", "message_stop"));
-    log.info("emitToolUse: qualifiedName='{}'", qualifiedName);
-  }
-
-  // ── SSE helpers ───────────────────────────────────────────────────────────
-
-  private void emitSse(SseEmitter emitter, String event, ObjectNode data) throws IOException {
-    emitter.send(
-        SseEmitter.event()
-            .name(event)
-            .data(mapper.writeValueAsString(data), MediaType.APPLICATION_JSON));
-  }
-
-  private SseEmitter sseEmitter(SseTask task) {
-    return sseEmitter(task, localConfig.getDefaultModelTimeoutMs());
-  }
-
-  private SseEmitter sseEmitter(SseTask task, long timeoutMs) {
-    SseEmitter emitter = new SseEmitter(timeoutMs);
-    CompletableFuture.runAsync(
-        () -> {
-          try {
-            task.run(emitter);
-            emitter.complete();
-          } catch (Exception e) {
-            emitter.completeWithError(e);
-          }
-        });
-    return emitter;
-  }
-
-  @FunctionalInterface
-  private interface SseTask {
-    void run(SseEmitter emitter) throws Exception;
-  }
-
-  private String display(String modelHint) {
-    return (modelHint != null && !modelHint.isBlank())
-        ? modelHint
-        : localConfig.getDefaultModelName();
-  }
-
-  private static String msgId() {
-    return "msg_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
-  }
-
-  private static String sid(String sessionId) {
-    return (sessionId != null) ? sessionId : UUID.randomUUID().toString();
-  }
-
-  // ── Tool-result narration ─────────────────────────────────────────────────
-
-  private void streamNarration(String narrationPrompt, String modelHint, SseEmitter emitter)
-      throws Exception {
-    String msgId = msgId();
-    String display = display(modelHint);
-
-    emitMessageStart(msgId, display, emitter);
-
-    ObjectNode blockStart =
-        mapper.createObjectNode().put("type", "content_block_start").put("index", 0);
-    blockStart.putObject("content_block").put("type", "text").put("text", "");
-    emitSse(emitter, "content_block_start", blockStart);
-    emitSse(emitter, "ping", mapper.createObjectNode().put("type", "ping"));
-
-    int outputTokens =
-        protocolUtils.ollamaStream(
-            narrationPrompt,
-            (text, done) -> {
-              if (!done && !text.isEmpty()) {
-                ObjectNode delta =
-                    mapper.createObjectNode().put("type", "content_block_delta").put("index", 0);
-                delta.putObject("delta").put("type", "text_delta").put("text", text);
-                emitSse(emitter, "content_block_delta", delta);
-              }
-            });
-
-    emitSse(
-        emitter,
-        "content_block_stop",
-        mapper.createObjectNode().put("type", "content_block_stop").put("index", 0));
-    ObjectNode msgDelta = mapper.createObjectNode().put("type", "message_delta");
-    msgDelta.putObject("delta").put("stop_reason", "end_turn").putNull("stop_sequence");
-    msgDelta.putObject("usage").put("output_tokens", outputTokens);
-    emitSse(emitter, "message_delta", msgDelta);
-    emitSse(emitter, "message_stop", mapper.createObjectNode().put("type", "message_stop"));
-  }
-
-  private boolean needsNarration(JsonNode body) {
-    String toolName = extractCalledToolName(body);
-    if (toolName != null) {
-      return dispatch.getMcpTools().toolDefinitions().stream()
-          .filter(t -> t.name().equals(toolName))
-          .findFirst()
-          .map(ToolDefinition::needsNarration)
-          .orElse(false);
-    }
-    return false;
-  }
-
-  private static String extractCalledToolName(JsonNode body) {
-    JsonNode messages = body.path("messages");
-    if (!messages.isArray()) return null;
+  /** The bare name of the tool the assistant last called ({@code mcp__server__} removed). */
+  private static String extractCalledToolName(final JsonNode body) {
+    final JsonNode messages = body.path("messages");
     for (int i = messages.size() - 1; i >= 0; i--) {
-      JsonNode msg = messages.get(i);
+      final JsonNode msg = messages.get(i);
       if (!"assistant".equals(msg.path("role").asText())) continue;
-      JsonNode content = msg.path("content");
-      if (!content.isArray()) continue;
-      for (JsonNode block : content) {
+      for (final JsonNode block : msg.path("content")) {
         if ("tool_use".equals(block.path("type").asText())) {
-          String qualifiedName = block.path("name").asText("");
-          int sep = qualifiedName.lastIndexOf("__");
+          final String qualifiedName = block.path("name").asText("");
+          final int sep = qualifiedName.lastIndexOf("__");
           return sep >= 0 ? qualifiedName.substring(sep + 2) : qualifiedName;
         }
       }
@@ -674,84 +324,51 @@ public class AnthropicService {
     return null;
   }
 
-  private static String buildNarrationPrompt(String originalQuestion, String toolResult) {
-    String question = originalQuestion;
-
-    if (question != null) {
-      question = question.replaceFirst("(?i)^/?mcp__[^_\\s]+__\\S+\\s+", "").strip();
-    }
-
-    if (question != null
-        && !question.isBlank()
-        && toolResult != null
-        && toolResult.startsWith("# Weather for")) {
-      String lower = question.toLowerCase();
-      boolean hasWeatherContext =
-          lower.contains("weather")
-              || lower.contains("forecast")
-              || lower.contains("temperature")
-              || lower.contains("rain")
-              || lower.contains("snow")
-              || lower.contains("wind")
-              || lower.contains("humid")
-              || lower.contains("climate");
-      if (!hasWeatherContext) question = "What is the weather in " + question + "?";
-    }
-
-    return ProtocolUtils.narrationPrompt(question, toolResult);
-  }
-
-  private static String extractToolUseId(JsonNode body) {
-    JsonNode messages = body.path("messages");
-    if (!messages.isArray() || messages.isEmpty()) return null;
-    JsonNode lastMsg = messages.get(messages.size() - 1);
-    JsonNode content = lastMsg.path("content");
-    if (!content.isArray()) return null;
-    for (JsonNode block : content) {
+  private static String extractToolUseId(final JsonNode body) {
+    final JsonNode messages = body.path("messages");
+    if (messages.isEmpty()) return null;
+    for (final JsonNode block : messages.get(messages.size() - 1).path("content")) {
       if ("tool_result".equals(block.path("type").asText())) {
-        String id = block.path("tool_use_id").asText("");
+        final String id = block.path("tool_use_id").asText("");
         return id.isBlank() ? null : id;
       }
     }
     return null;
   }
 
-  private String extractMostRecentUserQuestion(JsonNode body) {
-    JsonNode messages = body.path("messages");
-    if (!messages.isArray()) return null;
+  /** The most recent user message that isn't only tool results, as Claude Code's user typed it. */
+  private String extractMostRecentUserQuestion(final JsonNode body) {
+    final JsonNode messages = body.path("messages");
     for (int i = messages.size() - 1; i >= 0; i--) {
-      JsonNode msg = messages.get(i);
+      final JsonNode msg = messages.get(i);
       if (!"user".equals(msg.path("role").asText())) continue;
-      JsonNode content = msg.path("content");
+      final JsonNode content = msg.path("content");
       if (content.isTextual()) {
-        String raw = content.asText();
-        String cmdArgs = utils.extractSlashCommandArgs(raw);
-        if (cmdArgs != null) return cmdArgs;
-        String stripped = utils.stripSystemReminders(raw);
-        if (!stripped.isBlank()) return stripped;
+        final String question = userText(content.asText());
+        if (question != null) return question;
       }
-      if (content.isArray()) {
-        boolean allToolResults = true;
-        for (JsonNode block : content) {
-          if (!"tool_result".equals(block.path("type").asText())) {
-            allToolResults = false;
-            break;
-          }
+      boolean allToolResults = true;
+      for (final JsonNode block : content) {
+        if (!"tool_result".equals(block.path("type").asText())) {
+          allToolResults = false;
+          break;
         }
-        if (allToolResults) continue;
-        for (JsonNode block : content) {
-          if ("text".equals(block.path("type").asText())) {
-            String t = block.path("text").asText("");
-            if (!t.isBlank()) {
-              String cmdArgs = utils.extractSlashCommandArgs(t);
-              if (cmdArgs != null) return cmdArgs;
-              String stripped = utils.stripSystemReminders(t);
-              if (!stripped.isBlank()) return stripped;
-            }
-          }
+      }
+      if (allToolResults) continue;
+      for (final JsonNode block : content) {
+        if ("text".equals(block.path("type").asText())) {
+          final String question = userText(block.path("text").asText(""));
+          if (question != null) return question;
         }
       }
     }
     return null;
+  }
+
+  private String userText(final String raw) {
+    final String cmdArgs = utils.extractSlashCommandArgs(raw);
+    if (cmdArgs != null) return cmdArgs;
+    final String stripped = utils.stripSystemReminders(raw);
+    return stripped.isBlank() ? null : stripped;
   }
 }

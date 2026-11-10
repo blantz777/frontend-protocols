@@ -22,8 +22,7 @@ public class GeminiAdapter {
    * request into a single newline-joined string.
    *
    * @param req the parsed Gemini request
-   * @return a plain-text prompt suitable for passing to {@link
-   *     com.lantz.protocol.interfaces.DispatchService}
+   * @return a plain-text prompt for the backend
    */
   public String toPrompt(final GeminiRequest req) {
     return toPrompt(req, true);
@@ -37,7 +36,7 @@ public class GeminiAdapter {
    *     (needed for the complexity-scorer on {@code generateContent}); when {@code false}, skips it
    *     (the Gemini CLI's 30 KB agent prompt on {@code streamGenerateContent} must be excluded or
    *     FastAgent stalls)
-   * @return a plain-text prompt suitable for passing to the dispatch service
+   * @return a plain-text prompt for the backend
    */
   public String toPrompt(final GeminiRequest req, final boolean includeSystemInstruction) {
     final List<String> parts = new ArrayList<>();

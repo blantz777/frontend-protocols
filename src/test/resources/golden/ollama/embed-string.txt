@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"model":"all-minilm-l6-v2","embeddings":[[0.5]],"prompt_eval_count":7}

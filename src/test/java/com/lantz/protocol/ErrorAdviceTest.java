@@ -1,0 +1,116 @@
+package com.lantz.protocol;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import com.lantz.protocol.anthropic.AnthropicErrorAdvice;
+import com.lantz.protocol.error.ProtocolErrorAdvice;
+import com.lantz.protocol.gemini.GeminiErrorAdvice;
+import com.lantz.protocol.ollama.OllamaErrorAdvice;
+import com.lantz.protocol.openai.OpenAiErrorAdvice;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.request.ServletWebRequest;
+
+/** Each protocol's error contract: a request error keeps its 4xx, anything else is 500. */
+@DisplayName("Error advice")
+class ErrorAdviceTest {
+
+  private final HttpMessageNotReadableException unreadable =
+      new HttpMessageNotReadableException("bad json", new MockHttpInputMessage(new byte[0]));
+  private final IllegalStateException failure = new IllegalStateException("down");
+  private final MockHttpServletResponse response = new MockHttpServletResponse();
+  private final ServletWebRequest request =
+      new ServletWebRequest(new MockHttpServletRequest(), response);
+
+  private String badRequest(final ProtocolErrorAdvice advice) throws Exception {
+    final ResponseEntity<Object> r = advice.handleException(unreadable, request);
+    assertEquals(400, r.getStatusCode().value());
+    return r.getBody().toString();
+  }
+
+  private String failed(final ProtocolErrorAdvice advice) {
+    final ResponseEntity<Object> r = advice.failed(failure, request);
+    assertEquals(500, r.getStatusCode().value());
+    return r.getBody().toString();
+  }
+
+  @Test
+  @DisplayName("OpenAI: {error: {message, type, param, code}}")
+  void openAi() throws Exception {
+    final OpenAiErrorAdvice advice = new OpenAiErrorAdvice();
+    assertAll(
+        () ->
+            assertEquals(
+                "{\"error\":{\"message\":\"bad json\",\"type\":\"invalid_request_error\","
+                    + "\"param\":null,\"code\":null}}",
+                badRequest(advice)),
+        () ->
+            assertEquals(
+                "{\"error\":{\"message\":\"down\",\"type\":\"server_error\","
+                    + "\"param\":null,\"code\":null}}",
+                failed(advice)));
+  }
+
+  @Test
+  @DisplayName("Anthropic: {type: error, error: {type, message}}")
+  void anthropic() throws Exception {
+    final AnthropicErrorAdvice advice = new AnthropicErrorAdvice();
+    assertAll(
+        () ->
+            assertEquals(
+                "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\","
+                    + "\"message\":\"bad json\"}}",
+                badRequest(advice)),
+        () ->
+            assertEquals(
+                "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"down\"}}",
+                failed(advice)));
+  }
+
+  @Test
+  @DisplayName("Ollama: {error: message}")
+  void ollama() throws Exception {
+    final OllamaErrorAdvice advice = new OllamaErrorAdvice();
+    assertAll(
+        () -> assertEquals("{\"error\":\"bad json\"}", badRequest(advice)),
+        () -> assertEquals("{\"error\":\"down\"}", failed(advice)));
+  }
+
+  @Test
+  @DisplayName("Gemini: {error: {code, message, status}}")
+  void gemini() throws Exception {
+    final GeminiErrorAdvice advice = new GeminiErrorAdvice();
+    assertAll(
+        () ->
+            assertEquals(
+                "{\"error\":{\"code\":400,\"message\":\"bad json\",\"status\":\"INVALID_ARGUMENT\"}}",
+                badRequest(advice)),
+        () ->
+            assertEquals(
+                "{\"error\":{\"code\":500,\"message\":\"down\",\"status\":\"INTERNAL\"}}",
+                failed(advice)));
+  }
+
+  @Test
+  @DisplayName("a committed response (a stream already started) is left alone")
+  void committed() throws Exception {
+    response.setCommitted(true);
+    assertNull(new OllamaErrorAdvice().failed(failure, request));
+  }
+
+  @Test
+  @DisplayName("a request without a servlet response still gets the body")
+  void noServletResponse() {
+    final ResponseEntity<Object> r =
+        new OllamaErrorAdvice()
+            .failed(failure, new ServletWebRequest(new MockHttpServletRequest()));
+    assertEquals(500, r.getStatusCode().value());
+  }
+}

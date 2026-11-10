@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"id":"cmpl-<id>","object":"text_completion","created":<ts>,"model":"","choices":[{"text":"x","index":0,"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":0,"completion_tokens":1,"total_tokens":1}}

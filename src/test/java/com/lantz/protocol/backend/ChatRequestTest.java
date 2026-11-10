@@ -1,0 +1,111 @@
+package com.lantz.protocol.backend;
+
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("ChatRequest")
+class ChatRequestTest {
+
+  @Test
+  @DisplayName("the builder sets every field")
+  void builder() {
+    final ChatRequest.ToolResult result = new ChatRequest.ToolResult("t", "r", "q");
+    final ChatRequest r =
+        ChatRequest.builder(Protocol.ANTHROPIC, "p")
+            .model("m")
+            .sessionId("s")
+            .images(List.of("i"))
+            .history(List.of(new ChatTurn("user", "h")), true)
+            .stream(true)
+            .rawBody(JsonNodeFactory.instance.objectNode())
+            .flag(ChatRequest.Flag.CLIENT_TOOLS)
+            .slashTool("tool")
+            .toolResult(result)
+            .build();
+    assertAll(
+        () -> assertEquals(Protocol.ANTHROPIC, r.protocol()),
+        () -> assertEquals("p", r.prompt()),
+        () -> assertEquals("m", r.model()),
+        () -> assertEquals("s", r.sessionId()),
+        () -> assertEquals(List.of("i"), r.images()),
+        () -> assertEquals(1, r.history().size()),
+        () -> assertTrue(r.historyAuthoritative()),
+        () -> assertTrue(r.stream()),
+        () -> assertTrue(r.rawBody().isObject()),
+        () -> assertTrue(r.has(ChatRequest.Flag.CLIENT_TOOLS)),
+        () -> assertFalse(r.has(ChatRequest.Flag.AUXILIARY)),
+        () -> assertEquals("tool", r.slashTool()),
+        () -> assertEquals(result, r.toolResult()));
+  }
+
+  @Test
+  @DisplayName("collections default to empty and are copied")
+  void defaults() {
+    final List<String> images = new ArrayList<>(List.of("a"));
+    final ChatRequest r =
+        new ChatRequest(
+            Protocol.OPENAI,
+            null,
+            null,
+            "p",
+            images,
+            null,
+            false,
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+    images.add("b");
+    assertAll(
+        () -> assertEquals(List.of("a"), r.images()),
+        () -> assertEquals(List.of(), r.history()),
+        () -> assertEquals(java.util.Set.of(), r.flags()),
+        () -> assertNull(r.model()),
+        () ->
+            assertEquals(
+                List.of(),
+                new ChatRequest(
+                        Protocol.OPENAI,
+                        null,
+                        null,
+                        "p",
+                        null,
+                        null,
+                        false,
+                        false,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null)
+                    .images()));
+  }
+
+  @Test
+  @DisplayName("a turn without images has an empty image list")
+  void chatTurn() {
+    assertAll(
+        () -> assertEquals(List.of(), new ChatTurn("user", "x").images()),
+        () -> assertEquals(List.of(), new ChatTurn("user", "x", null).images()),
+        () -> assertEquals(List.of("i"), new ChatTurn("user", "x", List.of("i")).images()));
+  }
+
+  @Test
+  @DisplayName("ChatException carries its message")
+  void chatException() {
+    assertEquals("m", new ChatException("m").getMessage());
+  }
+}

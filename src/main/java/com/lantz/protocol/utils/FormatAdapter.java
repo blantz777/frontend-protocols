@@ -4,38 +4,38 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.protocol.interfaces.LocalConfig;
+import com.lantz.protocol.backend.ModelInfo;
+import com.lantz.protocol.backend.ToolCall;
+import com.lantz.protocol.tools.ClientToolCodec;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
 import org.springframework.stereotype.Component;
 
 /**
- * Translates between Anthropic, OpenAI, and Ollama request/response wire formats.
+ * Reads prompts, models and ids from Anthropic, OpenAI and Ollama request bodies and wraps complete
+ * (non-streamed) answers in the OpenAI and Anthropic response formats.
  *
- * <p>All wire-format logic lives here. Deployment-specific configuration (e.g. the model catalogue)
- * is supplied by the injected {@link LocalConfig}.
+ * <p>Stateless apart from the server name used when a response names no model.
  *
  * <p>Incoming formats: POST /v1/chat/completions — OpenAI POST /v1/messages — Anthropic POST
  * /ollama/api/chat — Ollama
  */
 @Component
-@ConditionalOnMissingClass("com.lantz.protocol.FormatAdapter")
 public class FormatAdapter {
 
-  @Value("${mcp.server.name:private-cluster}")
-  private String serverName;
+  private final String serverName;
 
-  private final LocalConfig localConfig;
   private final ObjectMapper mapper = new ObjectMapper();
 
   /**
-   * Creates a {@code FormatAdapter} with the given deployment configuration.
+   * Creates a {@code FormatAdapter}.
    *
-   * @param localConfig deployment-specific configuration (model catalogue, server name, etc.)
+   * @param serverName names the owner in model lists, and the model of a response to a request that
+   *     named none ({@code mcp.server.name}, default {@code private-cluster})
    */
-  public FormatAdapter(LocalConfig localConfig) {
-    this.localConfig = localConfig;
+  public FormatAdapter(@Value("${mcp.server.name:private-cluster}") final String serverName) {
+    this.serverName = serverName;
   }
 
   /** Wire formats supported by this adapter. */
@@ -98,6 +98,27 @@ public class FormatAdapter {
    * @param model the model name to embed in the response
    * @return an OpenAI-format {@code chat.completion} object
    */
+  /**
+   * A non-streamed OpenAI completion that ends with the model's calls of the client's tools: {@code
+   * message.tool_calls}, {@code content} {@code null} when there is no text, {@code finish_reason:
+   * tool_calls}. With no calls it is {@link #wrapOpenAi(String, String)}.
+   *
+   * @param responseText the text before the calls
+   * @param model the model
+   * @param calls the tool calls
+   * @return the completion
+   */
+  public ObjectNode wrapOpenAi(String responseText, String model, List<ToolCall> calls) {
+    final ObjectNode root = wrapOpenAi(responseText, model);
+    if (calls.isEmpty()) return root;
+    final ObjectNode choice = (ObjectNode) root.get("choices").get(0);
+    final ObjectNode message = (ObjectNode) choice.get("message");
+    if (responseText == null || responseText.isEmpty()) message.putNull("content");
+    message.set("tool_calls", ClientToolCodec.openAiToolCalls(calls, false));
+    choice.put("finish_reason", "tool_calls");
+    return root;
+  }
+
   public ObjectNode wrapOpenAi(String responseText, String model) {
     ObjectNode root = mapper.createObjectNode();
     root.put("id", "chatcmpl-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
@@ -134,6 +155,26 @@ public class FormatAdapter {
    * @param model the model name to embed in the response
    * @return an Anthropic-format {@code message} object
    */
+  /**
+   * A non-streamed Anthropic message that ends with the model's calls of the client's tools: the
+   * text (if any) as a {@code text} block, then one {@code tool_use} block per call, {@code
+   * stop_reason: tool_use}. With no calls it is {@link #wrapAnthropic(String, String)}.
+   *
+   * @param responseText the text before the calls
+   * @param model the model
+   * @param calls the tool calls
+   * @return the message
+   */
+  public ObjectNode wrapAnthropic(String responseText, String model, List<ToolCall> calls) {
+    final ObjectNode root = wrapAnthropic(responseText, model);
+    if (calls.isEmpty()) return root;
+    final ArrayNode content = (ArrayNode) root.get("content");
+    if (responseText == null || responseText.isEmpty()) content.removeAll();
+    content.addAll(ClientToolCodec.anthropicToolUseBlocks(calls));
+    root.put("stop_reason", "tool_use");
+    return root;
+  }
+
   public ObjectNode wrapAnthropic(String responseText, String model) {
     ObjectNode root = mapper.createObjectNode();
     root.put("id", "msg_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24));
@@ -159,47 +200,25 @@ public class FormatAdapter {
     return root;
   }
 
-  /**
-   * Wraps a plain text response in the Ollama chat format.
-   *
-   * @param responseText the assistant's reply text
-   * @param model the model name to embed in the response
-   * @return an Ollama-format chat response object
-   */
-  public ObjectNode wrapOllama(String responseText, String model) {
-    ObjectNode root = mapper.createObjectNode();
-    root.put("model", model != null ? model : serverName);
-    root.put("created_at", java.time.Instant.now().toString());
-
-    ObjectNode message = mapper.createObjectNode();
-    message.put("role", "assistant");
-    message.put("content", responseText);
-    root.set("message", message);
-
-    root.put("done", true);
-    root.put("done_reason", "stop");
-    return root;
-  }
-
   // ── /v1/models list ───────────────────────────────────────────────────────
 
   /**
-   * Builds the OpenAI-format {@code GET /v1/models} response using the model entries supplied by
-   * the injected {@link LocalConfig}.
+   * Builds the OpenAI-format {@code GET /v1/models} response.
    *
+   * @param models the models to list
    * @return the OpenAI-format model list object
    */
-  public ObjectNode buildModelsList() {
+  public ObjectNode buildModelsList(final List<ModelInfo> models) {
     ObjectNode root = mapper.createObjectNode();
     root.put("object", "list");
     ArrayNode data = mapper.createArrayNode();
-    for (String[] entry : localConfig.getModelsList()) {
+    for (ModelInfo entry : models) {
       ObjectNode model = mapper.createObjectNode();
-      model.put("id", entry[0]);
+      model.put("id", entry.id());
       model.put("object", "model");
       model.put("created", 0);
       model.put("owned_by", serverName);
-      model.put("description", entry[0]);
+      model.put("description", entry.id());
       data.add(model);
     }
     root.set("data", data);

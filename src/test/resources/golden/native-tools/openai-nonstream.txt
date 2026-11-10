@@ -1,0 +1,4 @@
+HTTP 200
+Content-Type: application/json
+
+{"id":"chatcmpl-<id>","object":"chat.completion","created":<ts>,"model":"coder","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"Read","arguments":"{\"file_path\":\"src/App.java\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":0,"completion_tokens":0,"total_tokens":0}}

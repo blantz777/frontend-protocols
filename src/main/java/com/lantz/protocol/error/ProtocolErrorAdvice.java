@@ -1,0 +1,85 @@
+package com.lantz.protocol.error;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.protocol.stream.EventWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * The error contract every protocol shares: a failure before the response is committed becomes the
+ * protocol's error body ({@link #body}) with the right status — Spring MVC's own exceptions keep
+ * theirs (an unreadable body is 400, an unsupported content type 415, …) and anything else is 500.
+ * A failure after a stream has started is written in-band by the protocol's stream writer instead;
+ * a committed response is left alone.
+ */
+public abstract class ProtocolErrorAdvice extends ResponseEntityExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(ProtocolErrorAdvice.class);
+
+  /** JSON mapper for the error bodies. */
+  protected final ObjectMapper mapper = new ObjectMapper();
+
+  /** Creates the advice. */
+  protected ProtocolErrorAdvice() {
+    super();
+  }
+
+  /**
+   * The protocol's error body.
+   *
+   * @param status the HTTP status
+   * @param message the message
+   * @return the body
+   */
+  protected abstract ObjectNode body(HttpStatusCode status, String message);
+
+  /**
+   * Any failure Spring MVC has no status for.
+   *
+   * @param e the failure
+   * @param request the request
+   * @return 500 with the protocol's error body, or {@code null} when the response is committed
+   */
+  @ExceptionHandler(Exception.class)
+  public ResponseEntity<Object> failed(final Exception e, final WebRequest request) {
+    log.warn("Request failed: {}", e.toString(), e);
+    return handleExceptionInternal(
+        e, null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, request);
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleExceptionInternal(
+      final Exception ex,
+      final Object body,
+      final HttpHeaders headers,
+      final HttpStatusCode statusCode,
+      final WebRequest request) {
+    if (request instanceof ServletWebRequest swr
+        && swr.getResponse() != null
+        && swr.getResponse().isCommitted()) {
+      return null;
+    }
+    return ResponseEntity.status(statusCode)
+        .headers(headers)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(body(statusCode, message(ex)));
+  }
+
+  /** A {@link ResponseStatusException}'s reason on its own, else the failure's message. */
+  private static String message(final Exception ex) {
+    return ex instanceof ResponseStatusException rse && rse.getReason() != null
+        ? rse.getReason()
+        : EventWriter.messageOf(ex);
+  }
+}
