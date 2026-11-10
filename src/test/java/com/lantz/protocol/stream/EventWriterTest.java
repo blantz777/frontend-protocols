@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class EventWriterTest {
 
   /** Records what the base class asks it to write; can fail a given write. */
-  private static final class Recorder extends EventWriter {
+  private static class Recorder extends EventWriter {
     final List<String> calls = new ArrayList<>();
     String failOn;
     RuntimeException failWith;
@@ -72,6 +72,12 @@ class EventWriterTest {
     @Override
     protected void writeEnd() throws IOException {
       call("end:" + outputTokens() + ":" + hasText());
+    }
+
+    @Override
+    protected void writeKeepAlive() throws IOException {
+      super.writeKeepAlive();
+      call("keepalive");
     }
   }
 
@@ -228,5 +234,101 @@ class EventWriterTest {
         () -> assertEquals(cause, e.getCause()),
         () -> assertTrue(e.getMessage().contains("disconnected")),
         () -> assertFalse(w.hasText()));
+  }
+
+  @Test
+  @DisplayName("keepAlive writes only while open, silent long enough, and not ended")
+  void keepAlive() throws IOException {
+    w.keepAlive(0);
+    assertEquals(List.of(), w.calls, "not open yet");
+    w.run(
+        backend(
+            s -> {
+              w.keepAlive(0);
+              w.keepAlive(Long.MAX_VALUE);
+              s.text("a");
+            }),
+        REQUEST);
+    w.keepAlive(0);
+    assertEquals(List.of("open", "keepalive", "text:a", "end:0:true"), w.calls);
+  }
+
+  @Test
+  @DisplayName("keepAlive skips a beat while another thread is writing; a failed beat is ignored")
+  void keepAliveBusyOrFailing() throws IOException {
+    final List<String> fromOther = new ArrayList<>();
+    final Recorder busy =
+        new Recorder() {
+          @Override
+          protected void writeText(final String text) throws IOException {
+            final Thread other = Thread.ofVirtual().start(() -> keepAlive(0));
+            try {
+              other.join();
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+            fromOther.add(String.join(",", calls));
+            super.writeText(text);
+          }
+        };
+    busy.run(backend(s -> s.text("a")), REQUEST);
+    assertEquals(List.of("open"), fromOther, "no keepalive while the text was being written");
+
+    final Recorder failing = new Recorder();
+    failing.failOn = "keepalive";
+    failing.run(
+        backend(
+            s -> {
+              failing.keepAlive(0);
+              failing.failWith = new IllegalStateException("completed");
+              failing.keepAlive(0);
+              failing.failOn = null;
+              s.text("b");
+            }),
+        REQUEST);
+    assertEquals(List.of("open", "keepalive", "keepalive", "text:b", "end:0:true"), failing.calls);
+  }
+
+  @Test
+  @DisplayName("the default keepalive writes nothing")
+  void defaultKeepAlive() throws IOException {
+    final List<String> calls = new ArrayList<>();
+    final EventWriter plain =
+        new EventWriter() {
+          @Override
+          protected void open() {
+            calls.add("open");
+          }
+
+          @Override
+          protected void writeText(final String text) {
+            calls.add(text);
+          }
+
+          @Override
+          protected void writeProgress(final String message) {}
+
+          @Override
+          protected void writeToolUse(final ChatEvent.ToolUse toolUse) {}
+
+          @Override
+          protected void writeToolCalls(final List<com.lantz.protocol.backend.ToolCall> c) {}
+
+          @Override
+          protected void writeError(final String message) {}
+
+          @Override
+          protected void writeEnd() {
+            calls.add("end");
+          }
+        };
+    plain.run(
+        backend(
+            s -> {
+              plain.keepAlive(0);
+              s.text("x");
+            }),
+        REQUEST);
+    assertEquals(List.of("open", "x", "end"), calls);
   }
 }

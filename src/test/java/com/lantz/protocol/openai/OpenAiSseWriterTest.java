@@ -24,6 +24,16 @@ class OpenAiSseWriterTest {
   }
 
   @Test
+  @DisplayName("a keepalive is an SSE comment, for chat and completion streams")
+  void keepAlive() throws Exception {
+    writer.writeKeepAlive();
+    assertTrue(emitter.sent().startsWith(":keepalive"));
+    final CapturingEmitter completions = new CapturingEmitter();
+    new OpenAiCompletionSseWriter(completions, new ObjectMapper(), "m", null).writeKeepAlive();
+    assertTrue(completions.sent().startsWith(":keepalive"));
+  }
+
+  @Test
   @DisplayName("a client tool call cannot be carried: it becomes the error event")
   void toolUse() {
     writer.accept(new ChatEvent.ToolUse("t", JsonNodeFactory.instance.objectNode()));

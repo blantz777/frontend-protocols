@@ -72,6 +72,14 @@ encode, with one streaming encoder per format (`stream/EventWriter` subclasses:
 `OpenAiSseWriter`, `AnthropicSseWriter`, `NdjsonWriter`; Gemini writes one SSE event) and
 `Streams.sse` / `Streams.ndjson` / `Streams.collect` to run them.
 
+**SSE keepalive.** `Streams.sse` ticks every `KEEPALIVE_MS / 3`; once a response has been silent for
+`Streams.KEEPALIVE_MS` (15 s) the writer sends its keepalive (`EventWriter.keepAlive` →
+`writeKeepAlive`): Anthropic `event: ping`, OpenAI chat and completions an SSE comment
+(`:keepalive`); NDJSON has none. A model reading a long prompt can stay silent for minutes, and
+Claude Code abandons a silent stream after about three minutes (then resends it unstreamed). Writes
+share one lock (`ReentrantLock`, not `synchronized`: the writers run on virtual threads), so a
+keepalive never lands inside another event, and none is sent before the opening or after the end.
+
 ### Completions and embeddings (3.2)
 
 Two optional SPIs beside `ChatBackend`, injected as `Optional<…>` (no bean → the endpoints answer

@@ -8,6 +8,7 @@ import com.lantz.protocol.backend.ClientDisconnectedException;
 import com.lantz.protocol.backend.ToolCall;
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,12 +22,21 @@ import org.slf4j.LoggerFactory;
  * ChatEvent.ToolUse}), or its in-band error ({@link ChatEvent.Error}, or the backend throwing).
  * Events after the end are ignored. A failed write means the client is gone: the sink throws {@link
  * ClientDisconnectedException}, so the backend stops, and nothing more is written.
+ *
+ * <p>{@link #keepAlive} may be called from another thread while the backend works: it writes the
+ * format's keepalive ({@link #writeKeepAlive}) when nothing has been written for a while, so a
+ * client with an idle timeout keeps waiting through a long prompt. Writes never interleave.
  */
 public abstract class EventWriter implements ChatSink {
 
   private static final Logger log = LoggerFactory.getLogger(EventWriter.class);
 
-  private boolean ended;
+  /** Guards every write, so a keepalive never lands inside another event. */
+  private final ReentrantLock lock = new ReentrantLock();
+
+  private volatile boolean ended;
+  private volatile boolean opened;
+  private volatile long lastWriteNanos;
   private Integer reportedTokens;
   private int textChars;
   private int textEvents;
@@ -55,7 +65,14 @@ public abstract class EventWriter implements ChatSink {
    * @throws IOException if writing the opening or the error fails (the client is gone)
    */
   public final void run(final BackendCall call) throws IOException {
-    open();
+    lock.lock();
+    try {
+      open();
+      opened = true;
+      lastWriteNanos = System.nanoTime();
+    } finally {
+      lock.unlock();
+    }
     try {
       call.call(this);
     } catch (ClientDisconnectedException e) {
@@ -63,20 +80,59 @@ public abstract class EventWriter implements ChatSink {
       return;
     } catch (RuntimeException e) {
       log.warn("Chat failed: {}", e.toString(), e);
-      if (!ended) {
-        ended = true;
-        writeError(messageOf(e));
-      }
+      finish(true, messageOf(e));
       return;
     }
-    if (!ended) {
+    finish(false, null);
+  }
+
+  private void finish(final boolean failed, final String message) throws IOException {
+    lock.lock();
+    try {
+      if (ended) return;
       ended = true;
-      writeEnd();
+      if (failed) {
+        writeError(message);
+      } else {
+        writeEnd();
+      }
+    } finally {
+      lock.unlock();
+    }
+  }
+
+  /**
+   * Writes the format's keepalive if the response is open, not ended, and nothing has been written
+   * for at least {@code idleNanos}. Skips the beat if another write is in progress. A failed write
+   * is ignored here: the backend's next event finds the client gone.
+   *
+   * @param idleNanos how long the response must have been silent
+   */
+  public final void keepAlive(final long idleNanos) {
+    if (!opened || ended || !lock.tryLock()) return;
+    try {
+      if (ended || System.nanoTime() - lastWriteNanos < idleNanos) return;
+      writeKeepAlive();
+      lastWriteNanos = System.nanoTime();
+    } catch (IOException | IllegalStateException e) {
+      log.debug("Keepalive failed: {}", e.toString());
+    } finally {
+      lock.unlock();
     }
   }
 
   @Override
   public final void accept(final ChatEvent event) {
+    lock.lock();
+    try {
+      write(event);
+    } finally {
+      lastWriteNanos = System.nanoTime();
+      lock.unlock();
+    }
+  }
+
+  private void write(final ChatEvent event) {
     if (ended) return;
     try {
       if (event instanceof ChatEvent.Text t) {
@@ -184,6 +240,16 @@ public abstract class EventWriter implements ChatSink {
    * @throws IOException if the client is gone
    */
   protected abstract void writeError(String message) throws IOException;
+
+  /**
+   * Writes the format's keepalive: something the client reads as "still working" and otherwise
+   * ignores. The default writes nothing (a format with no such event).
+   *
+   * @throws IOException if the client is gone
+   */
+  protected void writeKeepAlive() throws IOException { // NOPMD - optional per format
+    // No keepalive in this format.
+  }
 
   /**
    * Writes the normal trailer that ends the answer.

@@ -43,6 +43,13 @@ class AnthropicSseWriterTest {
   }
 
   @Test
+  @DisplayName("a keepalive is a ping")
+  void keepAlive() throws Exception {
+    writer.writeKeepAlive();
+    assertTrue(emitter.sent().startsWith("event:ping\ndata:{\"type\":\"ping\"}"));
+  }
+
+  @Test
   @DisplayName("an error is an error event")
   void error() {
     writer.accept(new ChatEvent.Error("bad"));

@@ -17,7 +17,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * Writes an answer as Anthropic Messages SSE events: {@code message_start}; a text block ({@code
  * content_block_start}, {@code ping}, one {@code text_delta} per piece, {@code content_block_stop})
  * and/or a {@code tool_use} block; {@code message_delta} with the stop reason and output tokens;
- * {@code message_stop}. Progress goes out as {@code ping}; a failure as an {@code error} event.
+ * {@code message_stop}. Progress and keepalives go out as {@code ping}; a failure as an {@code
+ * error} event.
  */
 final class AnthropicSseWriter extends EventWriter {
 
@@ -86,6 +87,11 @@ final class AnthropicSseWriter extends EventWriter {
 
   @Override
   protected void writeProgress(final String message) throws IOException {
+    send("ping", mapper.createObjectNode().put("type", "ping"));
+  }
+
+  @Override
+  protected void writeKeepAlive() throws IOException {
     send("ping", mapper.createObjectNode().put("type", "ping"));
   }
 

@@ -11,6 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -23,6 +26,18 @@ public final class Streams {
 
   /** Virtual threads: each stream blocks on a model for up to minutes. */
   private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
+
+  /**
+   * How long an SSE response may stay silent before it gets a keepalive. A long prompt can keep a
+   * model from writing its first token for minutes, and clients give up on a silent stream (Claude
+   * Code abandons one after about three minutes and resends it without streaming).
+   */
+  public static final long KEEPALIVE_MS = 15_000;
+
+  /** Ticks the keepalives; each beat is written on a virtual thread. */
+  private static final ScheduledExecutorService TICKER =
+      Executors.newSingleThreadScheduledExecutor(
+          r -> Thread.ofPlatform().daemon().name("sse-keepalive").unstarted(r));
 
   private Streams() {}
 
@@ -68,7 +83,43 @@ public final class Streams {
       final long timeoutMs,
       final Function<SseEmitter, EventWriter> writers,
       final BackendCall call) {
-    return sse(timeoutMs, emitter -> writers.apply(emitter).run(call));
+    return sse(timeoutMs, KEEPALIVE_MS, writers, call);
+  }
+
+  /**
+   * Streams any backend call's answer as SSE, with a keepalive whenever the response has been
+   * silent for {@code keepAliveMs}.
+   *
+   * @param timeoutMs the emitter timeout
+   * @param keepAliveMs the silence before a keepalive; {@code 0} or less sends none
+   * @param writers makes the format's writer for the emitter
+   * @param call the backend call
+   * @return the emitter to return from the controller
+   */
+  public static SseEmitter sse(
+      final long timeoutMs,
+      final long keepAliveMs,
+      final Function<SseEmitter, EventWriter> writers,
+      final BackendCall call) {
+    return sse(
+        timeoutMs,
+        emitter -> {
+          final EventWriter writer = writers.apply(emitter);
+          final ScheduledFuture<?> beat = keepAlive(writer, keepAliveMs);
+          try {
+            writer.run(call);
+          } finally {
+            if (beat != null) beat.cancel(false);
+          }
+        });
+  }
+
+  private static ScheduledFuture<?> keepAlive(final EventWriter writer, final long keepAliveMs) {
+    if (keepAliveMs <= 0) return null;
+    final long idle = TimeUnit.MILLISECONDS.toNanos(keepAliveMs);
+    final long tick = Math.max(1, keepAliveMs / 3);
+    return TICKER.scheduleAtFixedRate(
+        () -> EXECUTOR.execute(() -> writer.keepAlive(idle)), tick, tick, TimeUnit.MILLISECONDS);
   }
 
   /**

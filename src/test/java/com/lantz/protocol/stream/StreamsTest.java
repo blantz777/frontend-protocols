@@ -157,4 +157,79 @@ class StreamsTest {
   void defaultPassthrough() {
     assertEquals(Optional.empty(), backend(s -> {}).passthrough(REQUEST));
   }
+
+  /** Records writes (from any thread) and counts down when the answer ends. */
+  private static EventWriter recorder(final List<String> calls, final CountDownLatch ended) {
+    return new EventWriter() {
+      @Override
+      protected void open() {
+        calls.add("open");
+      }
+
+      @Override
+      protected void writeText(final String text) {
+        calls.add(text);
+      }
+
+      @Override
+      protected void writeProgress(final String message) {}
+
+      @Override
+      protected void writeToolUse(final ChatEvent.ToolUse toolUse) {}
+
+      @Override
+      protected void writeToolCalls(final List<com.lantz.protocol.backend.ToolCall> c) {}
+
+      @Override
+      protected void writeError(final String message) {}
+
+      @Override
+      protected void writeKeepAlive() {
+        calls.add("keepalive");
+      }
+
+      @Override
+      protected void writeEnd() {
+        calls.add("end");
+        ended.countDown();
+      }
+    };
+  }
+
+  private static ChatBackend slow(final long millis) {
+    return backend(
+        s -> {
+          try {
+            Thread.sleep(millis);
+          } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+          s.text("hi");
+        });
+  }
+
+  @Test
+  @DisplayName("sse sends keepalives while the backend is silent, and stops when the answer ends")
+  void sseKeepAlive() throws Exception {
+    final List<String> calls = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    final CountDownLatch ended = new CountDownLatch(1);
+    Streams.sse(5_000, 30, e -> recorder(calls, ended), sink -> slow(300).chat(REQUEST, sink));
+    assertEquals(true, ended.await(5, TimeUnit.SECONDS));
+    Thread.sleep(150);
+    final List<String> seen = List.copyOf(calls);
+    assertEquals("open", seen.get(0));
+    assertEquals(true, seen.indexOf("hi") > 1, "keepalives before the text: " + seen);
+    assertEquals(true, seen.subList(1, seen.indexOf("hi")).stream().allMatch("keepalive"::equals));
+    assertEquals(List.of("hi", "end"), seen.subList(seen.indexOf("hi"), seen.size()));
+  }
+
+  @Test
+  @DisplayName("sse with no keepalive interval sends none")
+  void sseNoKeepAlive() throws Exception {
+    final List<String> calls = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    final CountDownLatch ended = new CountDownLatch(1);
+    Streams.sse(5_000, 0, e -> recorder(calls, ended), sink -> slow(100).chat(REQUEST, sink));
+    assertEquals(true, ended.await(5, TimeUnit.SECONDS));
+    assertEquals(List.of("open", "hi", "end"), List.copyOf(calls));
+  }
 }

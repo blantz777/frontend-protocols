@@ -49,6 +49,11 @@ final class OpenAiCompletionSseWriter extends EventWriter {
   }
 
   @Override
+  protected void writeKeepAlive() throws IOException {
+    emitter.send(SseEmitter.event().comment("keepalive"));
+  }
+
+  @Override
   protected void writeProgress(final String message) throws IOException {
     emitter.send(SseEmitter.event().comment(message));
   }
