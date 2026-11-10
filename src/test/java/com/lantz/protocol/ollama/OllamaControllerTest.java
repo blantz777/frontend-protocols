@@ -3,6 +3,9 @@ package com.lantz.protocol.ollama;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -15,7 +18,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("OllamaController")
@@ -45,7 +51,18 @@ class OllamaControllerTest {
     ResponseEntity<String> r = controller.health();
     assertAll(
         () -> assertEquals(HttpStatus.OK, r.getStatusCode()),
+        () -> assertEquals(MediaType.TEXT_PLAIN, r.getHeaders().getContentType()),
         () -> assertEquals("Ollama is running", r.getBody()));
+  }
+
+  @Test
+  @DisplayName("GET / answers plain text even when the client asks for JSON (no 406)")
+  void healthIgnoresAccept() throws Exception {
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+    mvc.perform(get("/").accept(MediaType.APPLICATION_JSON))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
+        .andExpect(content().string("Ollama is running"));
   }
 
   @Test

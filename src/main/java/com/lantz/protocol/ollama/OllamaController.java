@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.*;
  * Ollama API endpoints — delegates all logic to {@link OllamaService}.
  *
  * <p>Endpoints ───────── HEAD / — connectivity check (Ollama CLI verifies server before any call)
- * GET / — returns "Ollama is running" (text/plain) POST /api/chat — streaming chat (NDJSON) POST
- * /api/generate — streaming generation (NDJSON) GET /api/tags — model list GET /api/version —
- * server version GET /api/ps — running models (empty list) POST /api/show — model metadata POST
- * /api/me — user/auth (returns empty object)
+ * GET / — returns "Ollama is running" (text/plain, whatever the Accept header) POST /api/chat —
+ * streaming chat (NDJSON) POST /api/generate — streaming generation (NDJSON) GET /api/tags — model
+ * list GET /api/version — server version GET /api/ps — running models (empty list) POST /api/show —
+ * model metadata POST /api/me — user/auth (returns empty object)
  */
 @RestController
 @ConditionalOnBooleanProperty(name = "wire.enable.ollama.controller")
@@ -46,11 +46,15 @@ public class OllamaController {
   /**
    * Returns the "Ollama is running" text used by the CLI to detect a live server.
    *
+   * <p>Like real Ollama, it answers in plain text whatever the {@code Accept} header asks for. The
+   * content type is set on the response rather than declared with {@code produces}, so a client
+   * sending {@code Accept: application/json} gets the text instead of a 406.
+   *
    * @return plain-text health string
    */
-  @GetMapping(value = "/", produces = "text/plain")
+  @GetMapping("/")
   public ResponseEntity<String> health() {
-    return ResponseEntity.ok("Ollama is running");
+    return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body("Ollama is running");
   }
 
   /**
