@@ -23,7 +23,7 @@ jacocoTestCoverageVerification`). Javadoc is expanded to `javadoc/` after every 
 
 ## Dependencies
 
-- **Java 21**, library conventions (`java-library`).
+- **Java 27**, library conventions (`java-library`).
 - **`compileOnly` Spring** (context, web, webmvc, boot-autoconfigure), slf4j, jakarta servlet/
   annotation — provided at runtime by the consuming Spring Boot app. Exposed to the test
   classpath via `testImplementation.extendsFrom compileOnly`.
