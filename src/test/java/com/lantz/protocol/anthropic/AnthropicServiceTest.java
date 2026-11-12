@@ -57,6 +57,53 @@ class AnthropicServiceTest {
     }
 
     @Test
+    @DisplayName(
+        "Claude Code's background job (unstreamed, own system prompt, no tools) is a side request")
+    void backgroundJob() throws Exception {
+      final String user =
+          "\"messages\":[{\"role\":\"user\",\"content\":\"Current state: working (for 1m)\"}]";
+      final String tools =
+          ",\"tools\":[{\"name\":\"Bash\",\"input_schema\":{\"type\":\"object\"}}]";
+      assertAll(
+          () ->
+              assertTrue(
+                  decode("{\"system\":[{\"type\":\"text\",\"text\":\"Classify\"}]," + user + "}")
+                      .has(ChatRequest.Flag.AUXILIARY)),
+          () ->
+              assertTrue(
+                  decode("{\"system\":\"Classify\"," + user + "}").has(ChatRequest.Flag.AUXILIARY)),
+          () ->
+              assertFalse(
+                  decode("{\"stream\":true,\"system\":\"Classify\"," + user + "}")
+                      .has(ChatRequest.Flag.AUXILIARY),
+                  "a streamed turn"),
+          () -> assertFalse(decode("{" + user + "}").has(ChatRequest.Flag.AUXILIARY), "no system"),
+          () ->
+              assertFalse(
+                  decode("{\"system\":\" \"," + user + "}").has(ChatRequest.Flag.AUXILIARY),
+                  "blank system"),
+          () ->
+              assertFalse(
+                  decode("{\"system\":[]," + user + "}").has(ChatRequest.Flag.AUXILIARY),
+                  "empty system"),
+          () ->
+              assertFalse(
+                  decode("{\"system\":\"Classify\"," + user + tools + "}")
+                      .has(ChatRequest.Flag.AUXILIARY),
+                  "offers tools"),
+          () ->
+              assertFalse(
+                  decode(
+                          """
+                          {"system":"x","messages":[
+                            {"role":"user","content":"q"},
+                            {"role":"assistant","content":[{"type":"tool_use","name":"web_search"}]},
+                            {"role":"user","content":[{"type":"tool_result","content":"r"}]}]}""")
+                      .has(ChatRequest.Flag.AUXILIARY),
+                  "a tool result"));
+    }
+
+    @Test
     @DisplayName("an inline slash command's text is the prompt")
     void inlineSlash() throws Exception {
       final ChatRequest r =

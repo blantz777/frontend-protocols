@@ -62,8 +62,9 @@ public record ChatRequest(
      */
     CLIENT_TOOLS,
     /**
-     * A client-internal side request (the Gemini CLI's complexity scorer), not part of the user's
-     * conversation: keep it out of the conversation's memory and don't run tools for it.
+     * A client-internal side request (the Gemini CLI's complexity scorer, Claude Code's progress
+     * summary and permission classifier), not part of the user's conversation: keep it out of the
+     * conversation's memory and don't run tools for it.
      */
     AUXILIARY
   }

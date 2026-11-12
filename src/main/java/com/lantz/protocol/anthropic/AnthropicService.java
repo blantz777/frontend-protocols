@@ -188,7 +188,26 @@ public class AnthropicService {
     // only a format (a JSON schema, e.g. the title request) makes it structured output.
     if (body.path("output_config").has("format")) builder.flag(ChatRequest.Flag.STRUCTURED_OUTPUT);
     if (stream) builder.flag(ChatRequest.Flag.CLIENT_TOOLS);
+    if (isSideRequest(body, stream, toolResult, clientTools)) {
+      builder.flag(ChatRequest.Flag.AUXILIARY);
+    }
     return builder.build();
+  }
+
+  /**
+   * Whether a request is one of Claude Code's background jobs (the progress summary behind its
+   * notifications, the permission classifier): unstreamed, with its own system prompt and no tools.
+   * The user's own turns always stream. These must not trigger the backend's keyword tools: the
+   * progress summary starts "Current state: …", which reads as a request for current news.
+   */
+  private static boolean isSideRequest(
+      final JsonNode body,
+      final boolean stream,
+      final String toolResult,
+      final ClientToolCodec.Decoded clientTools) {
+    if (stream || toolResult != null || !clientTools.tools().isEmpty()) return false;
+    final JsonNode system = body.path("system");
+    return system.isArray() ? !system.isEmpty() : !system.asText("").isBlank();
   }
 
   private AnthropicSseWriter writer(

@@ -6,7 +6,7 @@ format into a `ChatRequest`, calls the consuming application's `ChatBackend`, an
 `ChatEvent`s it gets back. The library makes **no LLM calls** and holds **no routing or tool
 policy** (both moved into Ai-router in 3.0).
 
-Artifact coordinates: **`com.lantz:frontend-protocols:3.3.0`** · package root: `com.lantz.protocol`
+Artifact coordinates: **`com.lantz:frontend-protocols:3.3.1`** · package root: `com.lantz.protocol`
 
 ## Build & publish
 
@@ -43,7 +43,7 @@ default Optional<JsonNode> passthrough(ChatRequest request); // raw multimodal (
   removed), `sessionId`, `prompt` (Claude Code meta-content stripped), `images`, `history`
   (`List<ChatTurn>`) + `historyAuthoritative` (the client resent the whole conversation — OpenAI,
   Ollama; Anthropic and Gemini send none), `stream`, `rawBody`, `flags` (`STRUCTURED_OUTPUT` — Anthropic `output_config.format`, not `output_config.effort`,
-  `CLIENT_TOOLS` — streaming Claude Code runs tools itself, `AUXILIARY` — Gemini CLI scorer),
+  `CLIENT_TOOLS` — streaming Claude Code runs tools itself, `AUXILIARY` — Gemini CLI scorer, and (3.3.1) Claude Code's background jobs: an Anthropic request that is unstreamed, has a `system` prompt and offers no tools, such as the progress summary that starts "Current state: …"),
   `slashTool`, `toolResult` (`ToolResult(toolName, text, question)` for a `tool_result` follow-up),
   and for native tool calling `tools` (`ToolSpec(name, description, inputSchema)`) + `messages`
   (`Message`: role SYSTEM/USER/ASSISTANT/TOOL, text, images, `ToolCall`s, tool-call id/name — the
@@ -194,7 +194,7 @@ src/main/java/com/lantz/protocol/
 
 ## Rebuilding after changes
 
-This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.3.0`). The
+This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.3.1`). The
 composite build (`cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols`) builds both from
 source, and `cd ~/git/ai/cluster-build && ./gradlew :ai-router:bootJar` builds the router jar against
 it. Only a standalone Ai-router build needs the library in `~/.m2` first (`./gradlew
