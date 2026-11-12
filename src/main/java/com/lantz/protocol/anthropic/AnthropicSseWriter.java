@@ -134,7 +134,11 @@ final class AnthropicSseWriter extends EventWriter {
 
   @Override
   protected void writeError(final String message) throws IOException {
-    send("error", AnthropicErrorAdvice.error(mapper, "api_error", message));
+    final String type =
+        message != null && message.startsWith("prompt is too long")
+            ? "invalid_request_error"
+            : "api_error";
+    send("error", AnthropicErrorAdvice.error(mapper, type, message));
   }
 
   @Override
@@ -163,7 +167,11 @@ final class AnthropicSseWriter extends EventWriter {
   private void messageEnd(final String stopReason, final int outputTokens) throws IOException {
     final ObjectNode msgDelta = mapper.createObjectNode().put("type", "message_delta");
     msgDelta.putObject("delta").put("stop_reason", stopReason).putNull("stop_sequence");
-    msgDelta.putObject("usage").put("output_tokens", outputTokens);
+    final ObjectNode usage = msgDelta.putObject("usage");
+    // The prompt's real size, so Claude Code knows how full the window is and compacts in time.
+    final Integer input = inputTokens();
+    if (input != null) usage.put("input_tokens", input);
+    usage.put("output_tokens", outputTokens);
     send("message_delta", msgDelta);
     send("message_stop", mapper.createObjectNode().put("type", "message_stop"));
   }

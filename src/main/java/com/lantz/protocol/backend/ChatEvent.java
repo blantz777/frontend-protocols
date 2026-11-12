@@ -45,12 +45,26 @@ public sealed interface ChatEvent
    *
    * @param calls the calls, in order; never empty
    * @param outputTokens the tokens generated, or {@code null} to let the protocol estimate them
+   * @param inputTokens the prompt's tokens as the model counted them, or {@code null} when unknown;
+   *     a protocol that reports usage (Anthropic {@code input_tokens}) passes it on, so an agent
+   *     client sees how full its context window is
    */
-  record ToolCalls(List<ToolCall> calls, Integer outputTokens) implements ChatEvent {
+  record ToolCalls(List<ToolCall> calls, Integer outputTokens, Integer inputTokens)
+      implements ChatEvent {
 
     /** Defensive copy. */
     public ToolCalls {
       calls = List.copyOf(calls); // NOPMD - UnusedAssignment
+    }
+
+    /**
+     * Calls with no prompt token count.
+     *
+     * @param calls the calls, in order; never empty
+     * @param outputTokens the tokens generated, or {@code null}
+     */
+    public ToolCalls(final List<ToolCall> calls, final Integer outputTokens) {
+      this(calls, outputTokens, null);
     }
   }
 
@@ -65,6 +79,17 @@ public sealed interface ChatEvent
    * The answer is complete. Optional: returning from {@link ChatBackend#chat} completes it too.
    *
    * @param outputTokens the tokens generated, or {@code null} to let the protocol estimate them
+   * @param inputTokens the prompt's tokens as the model counted them, or {@code null} when unknown
    */
-  record Done(Integer outputTokens) implements ChatEvent {}
+  record Done(Integer outputTokens, Integer inputTokens) implements ChatEvent {
+
+    /**
+     * Complete, with no prompt token count.
+     *
+     * @param outputTokens the tokens generated, or {@code null}
+     */
+    public Done(final Integer outputTokens) {
+      this(outputTokens, null);
+    }
+  }
 }

@@ -2,6 +2,7 @@ package com.lantz.protocol.error;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.protocol.backend.PromptTooLongException;
 import com.lantz.protocol.stream.EventWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +44,20 @@ public abstract class ProtocolErrorAdvice extends ResponseEntityExceptionHandler
    * @return the body
    */
   protected abstract ObjectNode body(HttpStatusCode status, String message);
+
+  /**
+   * A conversation longer than the model's context window: a request error, so a client such as
+   * Claude Code compacts and retries rather than retrying as is.
+   *
+   * @param e the failure
+   * @param request the request
+   * @return 400 with the protocol's error body, or {@code null} when the response is committed
+   */
+  @ExceptionHandler(PromptTooLongException.class)
+  public ResponseEntity<Object> tooLong(final PromptTooLongException e, final WebRequest request) {
+    log.info("Prompt too long: {}", e.getMessage());
+    return handleExceptionInternal(e, null, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+  }
 
   /**
    * Any failure Spring MVC has no status for.

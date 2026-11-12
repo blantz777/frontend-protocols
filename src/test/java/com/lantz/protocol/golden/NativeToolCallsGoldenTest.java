@@ -69,6 +69,12 @@ class NativeToolCallsGoldenTest {
   }
 
   @Test
+  void anthropicStreamReportsPromptTokens() throws Exception {
+    f.nativeCalls(null, readCall()).nativeInputTokens(23_456);
+    assertGolden("native-tools/anthropic-stream-usage", f.mvc(), anthropic(true));
+  }
+
+  @Test
   void anthropicNonStream() throws Exception {
     f.nativeCalls(null, readCall());
     assertGolden("native-tools/anthropic-nonstream", f.mvc(), anthropic(false));

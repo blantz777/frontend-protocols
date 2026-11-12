@@ -7,7 +7,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.protocol.backend.ChatBackend;
 import com.lantz.protocol.backend.ChatRequest;
 import com.lantz.protocol.backend.ModelInfo;
+import com.lantz.protocol.backend.PromptTooLongException;
 import com.lantz.protocol.backend.Protocol;
+import com.lantz.protocol.stream.EarlyStart;
 import com.lantz.protocol.stream.Streams;
 import com.lantz.protocol.tools.ClientToolCodec;
 import com.lantz.protocol.utils.FormatAdapter;
@@ -62,6 +64,7 @@ public class AnthropicService {
   private final ObjectMapper mapper = new ObjectMapper();
   private final Map<String, Seen> recent = new ConcurrentHashMap<>();
   private LongSupplier clock = System::currentTimeMillis;
+  private long earlyErrorMs = 1000;
 
   /**
    * Creates an {@code AnthropicService}.
@@ -84,6 +87,20 @@ public class AnthropicService {
     this.sessionIdExtractor = sessionIdExtractor;
     this.utils = utils;
     this.streamTimeoutMs = streamTimeoutMs;
+  }
+
+  /**
+   * How long a streamed request waits for an immediate failure before its stream opens ({@code
+   * wire.anthropic.early-error-ms}, default 1 s). A prompt longer than the model's window is
+   * refused within it and answered with HTTP 400 {@code invalid_request_error} ("prompt is too
+   * long"), which Claude Code compacts on; an error inside an open stream it only retries. The wait
+   * delays the stream's first bytes, not the answer: the backend works meanwhile.
+   *
+   * @param earlyErrorMs the wait; {@code 0} opens the stream at once
+   */
+  @Value("${wire.anthropic.early-error-ms:1000}")
+  public void setEarlyErrorMs(final long earlyErrorMs) {
+    this.earlyErrorMs = earlyErrorMs;
   }
 
   /** Replaces the millisecond clock the duplicate windows run on (for tests). */
@@ -109,11 +126,14 @@ public class AnthropicService {
           streamTimeoutMs, emitter -> writer(emitter, display, request.sessionId()).writeEmpty());
     }
     if (request.stream()) {
+      final EarlyStart call = Streams.start(sink -> backend.chat(request, sink));
+      if (call.earlyFailure(earlyErrorMs) instanceof PromptTooLongException tooLong) {
+        throw tooLong; // AnthropicErrorAdvice: HTTP 400 invalid_request_error
+      }
       return Streams.sse(
           streamTimeoutMs,
           emitter -> writer(emitter, display, request.sessionId()),
-          backend,
-          request);
+          call.attached());
     }
     final Streams.Reply reply = Streams.collect(backend, request);
     return ResponseEntity.ok(

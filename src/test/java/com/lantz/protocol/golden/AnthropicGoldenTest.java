@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.lantz.protocol.backend.ChatRequest;
+import com.lantz.protocol.backend.PromptTooLongException;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -207,6 +208,33 @@ class AnthropicGoldenTest {
         "anthropic/stream-error",
         f.mvc(),
         messages(userTurn("claude-sonnet-4-6", true, "\"Hello\"")));
+  }
+
+  @Test
+  void streamPromptTooLong() {
+    f.fastFails(new PromptTooLongException(40_000, 32_768));
+    assertGolden(
+        "anthropic/stream-prompt-too-long",
+        f.mvc(),
+        messages(userTurn("claude-sonnet-4-6", true, "\"Hello\"")));
+  }
+
+  @Test
+  void streamPromptTooLongAfterText() {
+    f.fastFails(new PromptTooLongException(40_000, 32_768), "Hi");
+    assertGolden(
+        "anthropic/stream-prompt-too-long-in-band",
+        f.mvc(),
+        messages(userTurn("claude-sonnet-4-6", true, "\"Hello\"")));
+  }
+
+  @Test
+  void nonStreamPromptTooLong() {
+    f.fails(new PromptTooLongException(40_000, 32_768));
+    assertGolden(
+        "anthropic/nonstream-prompt-too-long",
+        f.mvc(),
+        messages(userTurn("claude-sonnet-4-6", false, "\"Hello\"")));
   }
 
   @Test

@@ -72,6 +72,7 @@ final class GoldenFixture {
   private CountDownLatch routeGate;
   private String nativeText;
   private List<com.lantz.protocol.backend.ToolCall> nativeCalls;
+  private Integer nativeInputTokens;
 
   private List<String> completionPieces;
   private Integer completionTokens;
@@ -89,6 +90,12 @@ final class GoldenFixture {
 
   GoldenFixture fast(final String... pieces) {
     this.fastPieces = List.of(pieces);
+    return this;
+  }
+
+  /** The model's prompt token count reported with the native calls. */
+  GoldenFixture nativeInputTokens(final int tokens) {
+    this.nativeInputTokens = tokens;
     return this;
   }
 
@@ -231,7 +238,7 @@ final class GoldenFixture {
   private void answer(final ChatRequest request, final ChatSink sink) {
     if (nativeCalls != null && request.hasClientTools()) {
       if (nativeText != null) sink.text(nativeText);
-      sink.accept(new ChatEvent.ToolCalls(nativeCalls, 12));
+      sink.accept(new ChatEvent.ToolCalls(nativeCalls, 12, nativeInputTokens));
       return;
     }
     final ChatRequest.ToolResult result = request.toolResult();

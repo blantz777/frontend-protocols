@@ -123,6 +123,17 @@ public final class Streams {
   }
 
   /**
+   * Starts a backend call on its own (virtual) thread, holding its events until a writer attaches
+   * ({@link EarlyStart#attached}), so the caller can look for an immediate failure first.
+   *
+   * @param call the backend call
+   * @return the started call
+   */
+  public static EarlyStart start(final BackendCall call) {
+    return EarlyStart.start(call, EXECUTOR);
+  }
+
+  /**
    * Runs an SSE task on its own (virtual) thread and completes the emitter when it returns. A
    * failed write means the client is gone; the emitter is completed either way.
    *

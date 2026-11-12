@@ -6,7 +6,7 @@ format into a `ChatRequest`, calls the consuming application's `ChatBackend`, an
 `ChatEvent`s it gets back. The library makes **no LLM calls** and holds **no routing or tool
 policy** (both moved into Ai-router in 3.0).
 
-Artifact coordinates: **`com.lantz:frontend-protocols:3.2.0`** · package root: `com.lantz.protocol`
+Artifact coordinates: **`com.lantz:frontend-protocols:3.3.0`** · package root: `com.lantz.protocol`
 
 ## Build & publish
 
@@ -49,8 +49,11 @@ default Optional<JsonNode> passthrough(ChatRequest request); // raw multimodal (
   (`Message`: role SYSTEM/USER/ASSISTANT/TOOL, text, images, `ToolCall`s, tool-call id/name — the
   client's full conversation), filled only when the client offers tools (`hasClientTools()`).
 - **`ChatEvent`** (sealed): `Text`, `Progress`, `ToolUse(name, input)` (the router's synthetic
-  keyword tool call), `ToolCalls(calls, outputTokens)` (the model's native calls of the client's
-  own tools), `Error(message)`, `Done(outputTokens)` (optional; returning ends the answer too).
+  keyword tool call), `ToolCalls(calls, outputTokens, inputTokens)` (the model's native calls of the
+  client's own tools), `Error(message)`, `Done(outputTokens, inputTokens)` (optional; returning ends
+  the answer too). `inputTokens` (3.3, nullable; the two-argument / one-argument constructors leave
+  it out) is the prompt's size as the model counted it; Anthropic streams send it as
+  `message_delta.usage.input_tokens`, which Claude Code compares against its window to compact.
 - **`ChatSink.accept`** blocks while the event is written and throws
   `ClientDisconnectedException` when the client is gone — the backend lets it propagate so
   generation stops.
@@ -117,6 +120,17 @@ Ollama `{"error":"…"}`, Gemini `{"error":{code,message,status}}`). A committed
 alone: once a stream has started, its writer emits the same shape in-band (OpenAI error chunk +
 `[DONE]`, Anthropic `event: error`, Ollama `{"error":…}` line).
 
+**Prompt too long (3.3).** `backend/PromptTooLongException(promptTokens, maxTokens)` (a
+`ChatException`) carries Anthropic's wording, `prompt is too long: N tokens > M maximum`, and is a
+400 in every protocol's advice (Anthropic `invalid_request_error`). Claude Code compacts and retries
+only on that HTTP 400; an in-band `error` event it just retries as is. So a streamed Anthropic
+request starts the backend first (`Streams.start` → `stream/EarlyStart`, events held) and waits up
+to `wire.anthropic.early-error-ms` (default 1000) for an immediate failure: a
+`PromptTooLongException` in that time is thrown from the controller (→ 400); otherwise the SSE
+stream opens and `EarlyStart.attached()` replays the held events and forwards the rest. The wait
+delays only the first bytes; the backend works meanwhile. After the stream has started, the in-band
+error uses type `invalid_request_error` for this message.
+
 ### What stays here, and why
 
 Wire-level duplicate handling for Claude Code's parallel requests stays in `AnthropicService`:
@@ -151,11 +165,11 @@ override it should exclude this class from its component scan and supply its own
 src/main/java/com/lantz/protocol/
 ├── SharedController.java        GET /v1/models (format chosen by header)
 ├── backend/                     THE seam: ChatBackend, ChatRequest, ChatTurn, ChatEvent, ChatSink,
-│                                ModelInfo, Protocol, ChatException, ClientDisconnectedException,
+│                                ModelInfo, Protocol, ChatException, PromptTooLongException, ClientDisconnectedException,
 │                                ToolSpec/ToolCall/Message (native tools), CompletionBackend/
 │                                CompletionRequest, EmbeddingBackend/Embeddings (3.2)
 ├── stream/                      EventWriter (per-format encoder base), Streams (SSE/NDJSON/collect),
-│                                BackendCall
+│                                BackendCall, EarlyStart (backend first, stream after; 3.3)
 ├── error/                       ProtocolErrorAdvice (per-protocol subclasses live with each protocol)
 ├── utils/
 │   ├── FormatAdapter.java       request field extraction; non-streamed OpenAI/Anthropic bodies
@@ -180,7 +194,7 @@ src/main/java/com/lantz/protocol/
 
 ## Rebuilding after changes
 
-This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.2.0`). The
+This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.3.0`). The
 composite build (`cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols`) builds both from
 source, and `cd ~/git/ai/cluster-build && ./gradlew :ai-router:bootJar` builds the router jar against
 it. Only a standalone Ai-router build needs the library in `~/.m2` first (`./gradlew

@@ -38,6 +38,7 @@ public abstract class EventWriter implements ChatSink {
   private volatile boolean opened;
   private volatile long lastWriteNanos;
   private Integer reportedTokens;
+  private Integer reportedInputTokens;
   private int textChars;
   private int textEvents;
 
@@ -149,13 +150,16 @@ public abstract class EventWriter implements ChatSink {
       } else if (event instanceof ChatEvent.ToolCalls c) {
         ended = true;
         reportedTokens = c.outputTokens();
+        reportedInputTokens = c.inputTokens();
         writeToolCalls(c.calls());
       } else if (event instanceof ChatEvent.Error e) {
         ended = true;
         writeError(e.message());
       } else {
         ended = true;
-        reportedTokens = ((ChatEvent.Done) event).outputTokens();
+        final ChatEvent.Done done = (ChatEvent.Done) event;
+        reportedTokens = done.outputTokens();
+        reportedInputTokens = done.inputTokens();
         writeEnd();
       }
     } catch (IOException | IllegalStateException e) {
@@ -173,6 +177,16 @@ public abstract class EventWriter implements ChatSink {
    */
   protected int outputTokens() {
     return reportedTokens != null ? reportedTokens : textChars / 4;
+  }
+
+  /**
+   * The prompt's tokens as the backend counted them ({@link ChatEvent.Done} or {@link
+   * ChatEvent.ToolCalls}), or {@code null} when it gave none.
+   *
+   * @return the input token count, or {@code null}
+   */
+  protected Integer inputTokens() {
+    return reportedInputTokens;
   }
 
   /**
