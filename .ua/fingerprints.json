@@ -1,21 +1,21 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "288e40048967aa67c34c9ed572e318b7ea04f3f4",
-  "generatedAt": "2026-11-09T21:06:26.145Z",
+  "gitCommitHash": "55f6f4124c40230df62371e347a51c0d3be32bf9",
+  "generatedAt": "2026-11-13T19:40:27.490Z",
   "files": {
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
-      "contentHash": "07cee65d3770ab0b5d8b5eaaed5da0b9610d50f47eb256954190fc36cd121cd6",
+      "contentHash": "3fe68c4c711a469129bf70a748880b46f0a646686fe6d2e86e09b0f4657d2f4a",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 133,
+      "totalLines": 202,
       "hasStructuralAnalysis": true
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "b08d362320f77af7f118ea0ca01bf87cd4fe46412bc51fb1a0cc406caa479010",
+      "contentHash": "6966ed29d43b4f59963d4091cbe05254508728a5836b9e39c8d1d51debc4e0ce",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -25,7 +25,7 @@
     },
     "build.gradle": {
       "filePath": "build.gradle",
-      "contentHash": "163c54ea7c69cc0cade664b73915705e5d84fe1ba04a33f8d66638aa7d110217",
+      "contentHash": "e6d8491d14b39295e11a87cd864cdf5750b6e50f062613fcceb4d3d4b4f5a86c",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -35,7 +35,7 @@
     },
     "documentation/Inbound_Protocol_Guide.md": {
       "filePath": "documentation/Inbound_Protocol_Guide.md",
-      "contentHash": "08090dd4c793ac5972db1ada1c2c10e6fa8a5a9ec89fda1df1e5a8b42bb0ea80",
+      "contentHash": "7129dc1508e6f366d5c5a53d0fa12ee87c98e941d98036897fe9164c298bea4b",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -65,27 +65,27 @@
     },
     "gradle/wrapper/gradle-wrapper.jar": {
       "filePath": "gradle/wrapper/gradle-wrapper.jar",
-      "contentHash": "23397ebec7143ce2ef8966e5fd817afc0f7e465d4ff9c9686608d2f72e19427c",
+      "contentHash": "757105e13c4b735e1cb96dfcdfbcd91cb6e244651205d920e6c5f61688821ec8",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 163,
+      "totalLines": 185,
       "hasStructuralAnalysis": false
     },
     "gradle/wrapper/gradle-wrapper.properties": {
       "filePath": "gradle/wrapper/gradle-wrapper.properties",
-      "contentHash": "9efd7948359a68d9c80aa8d5df1717af1415c440b59d493040d3cfbd13885383",
+      "contentHash": "ce6651f61cd5c8827ffa10f4ebc400d9363745b0de5616cc4fc8140627c6a943",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 8,
+      "totalLines": 10,
       "hasStructuralAnalysis": false
     },
     "gradlew": {
       "filePath": "gradlew",
-      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "contentHash": "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -95,22 +95,22 @@
     },
     "gradlew.bat": {
       "filePath": "gradlew.bat",
-      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "contentHash": "f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 94,
+      "totalLines": 113,
       "hasStructuralAnalysis": false
     },
     "pmd-ruleset.xml": {
       "filePath": "pmd-ruleset.xml",
-      "contentHash": "2e059a9bc3491115e3f4414d29c9e585bb754d1df176634944aa370f46ab9498",
+      "contentHash": "31d616c67305249a22014e70ae42fdd5f086827ff6dd43462172664f86179e49",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 94,
+      "totalLines": 105,
       "hasStructuralAnalysis": false
     },
     "settings.gradle": {
@@ -405,7 +405,7 @@
     },
     "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java": {
       "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicService.java",
-      "contentHash": "479df3ff0ebd81444b95df7b233035ebc908cfec896beaba136e091ab5cc883f",
+      "contentHash": "c40acfed1832b7d175cad6882d900093f91466f658e4ffc0de06d73dd49458f3",
       "functions": [
         {
           "name": "AnthropicService",
@@ -418,6 +418,15 @@
           ],
           "exported": true,
           "lineCount": 12
+        },
+        {
+          "name": "setEarlyErrorMs",
+          "params": [
+            "earlyErrorMs"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 4
         },
         {
           "name": "useClock",
@@ -436,7 +445,7 @@
           ],
           "returnType": "Object",
           "exported": true,
-          "lineCount": 18
+          "lineCount": 22
         },
         {
           "name": "decode",
@@ -446,7 +455,19 @@
           ],
           "returnType": "ChatRequest",
           "exported": false,
-          "lineCount": 36
+          "lineCount": 45
+        },
+        {
+          "name": "isSideRequest",
+          "params": [
+            "body",
+            "stream",
+            "toolResult",
+            "clientTools"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 9
         },
         {
           "name": "writer",
@@ -564,9 +585,11 @@
           "name": "AnthropicService",
           "methods": [
             "AnthropicService",
+            "setEarlyErrorMs",
             "useClock",
             "handleMessages",
             "decode",
+            "isSideRequest",
             "writer",
             "toolUseId",
             "isDuplicateToolResult",
@@ -590,10 +613,11 @@
             "streamTimeoutMs",
             "mapper",
             "recent",
-            "clock"
+            "clock",
+            "earlyErrorMs"
           ],
           "exported": true,
-          "lineCount": 321
+          "lineCount": 365
         }
       ],
       "imports": [
@@ -640,15 +664,33 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.PromptTooLongException",
+          "specifiers": [
+            "PromptTooLongException"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.backend.Protocol",
           "specifiers": [
             "Protocol"
           ]
         },
         {
+          "source": "com.lantz.protocol.stream.EarlyStart",
+          "specifiers": [
+            "EarlyStart"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.stream.Streams",
           "specifiers": [
             "Streams"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
           ]
         },
         {
@@ -744,17 +786,18 @@
       ],
       "exports": [
         "AnthropicService",
+        "setEarlyErrorMs",
         "handleMessages",
         "handleListModels",
         "countTokens",
         "AnthropicService"
       ],
-      "totalLines": 367,
+      "totalLines": 414,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/anthropic/AnthropicSseWriter.java": {
       "filePath": "src/main/java/com/lantz/protocol/anthropic/AnthropicSseWriter.java",
-      "contentHash": "9988632ae296800cc2f9437e3ec00e477062652461f658dcb3965aa3d8a7c980",
+      "contentHash": "a897fcd0131f2117892ba02d2e50429da4cf0036a455a179219f050c3e22be1d",
       "functions": [
         {
           "name": "AnthropicSseWriter",
@@ -800,13 +843,40 @@
           "lineCount": 4
         },
         {
+          "name": "writeKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
           "name": "writeToolUse",
           "params": [
             "toolUse"
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 18
+          "lineCount": 6
+        },
+        {
+          "name": "toolUseBlock",
+          "params": [
+            "id",
+            "name",
+            "input"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "writeToolCalls",
+          "params": [
+            "calls"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
         },
         {
           "name": "writeError",
@@ -815,7 +885,7 @@
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 4
+          "lineCount": 8
         },
         {
           "name": "writeEnd",
@@ -846,7 +916,7 @@
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 7
+          "lineCount": 11
         },
         {
           "name": "block",
@@ -877,7 +947,10 @@
             "open",
             "writeText",
             "writeProgress",
+            "writeKeepAlive",
             "writeToolUse",
+            "toolUseBlock",
+            "writeToolCalls",
             "writeError",
             "writeEnd",
             "openTextBlock",
@@ -896,7 +969,7 @@
             "textBlockOpen"
           ],
           "exported": false,
-          "lineCount": 136
+          "lineCount": 167
         }
       ],
       "imports": [
@@ -919,15 +992,33 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.stream.EventWriter",
           "specifiers": [
             "EventWriter"
           ]
         },
         {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
+          ]
+        },
+        {
           "source": "java.io.IOException",
           "specifiers": [
             "IOException"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
           ]
         },
         {
@@ -956,7 +1047,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 155,
+      "totalLines": 190,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/anthropic/AnthropicUtils.java": {
@@ -1115,7 +1206,7 @@
     },
     "src/main/java/com/lantz/protocol/backend/ChatEvent.java": {
       "filePath": "src/main/java/com/lantz/protocol/backend/ChatEvent.java",
-      "contentHash": "0cb8d2a2febb5d2ad449b81c1a0bd91f4104e1266c536bd0e48679bdcc16dfc2",
+      "contentHash": "b5f6790447c1323a0f6ae9d374cf5f6819effe7be3337c62e1980eb78112ba1a",
       "functions": [],
       "classes": [
         {
@@ -1123,7 +1214,7 @@
           "methods": [],
           "properties": [],
           "exported": true,
-          "lineCount": 42
+          "lineCount": 89
         }
       ],
       "imports": [
@@ -1132,12 +1223,18 @@
           "specifiers": [
             "JsonNode"
           ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
         }
       ],
       "exports": [
         "ChatEvent"
       ],
-      "totalLines": 48,
+      "totalLines": 96,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/backend/ChatException.java": {
@@ -1176,8 +1273,15 @@
     },
     "src/main/java/com/lantz/protocol/backend/ChatRequest.java": {
       "filePath": "src/main/java/com/lantz/protocol/backend/ChatRequest.java",
-      "contentHash": "aa19f07b167e8bcbb8f6d970a1762ea94bd947dddcb8a68441ae39d0e881f948",
+      "contentHash": "b7d0195533ebaa2c73f9dddc118289450745dcfc114b97b521b881fd0fb9e49c",
       "functions": [
+        {
+          "name": "hasClientTools",
+          "params": [],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 3
+        },
         {
           "name": "has",
           "params": [
@@ -1202,12 +1306,13 @@
         {
           "name": "ChatRequest",
           "methods": [
+            "hasClientTools",
             "has",
             "builder"
           ],
           "properties": [],
           "exported": true,
-          "lineCount": 213
+          "lineCount": 245
         }
       ],
       "imports": [
@@ -1237,11 +1342,12 @@
         }
       ],
       "exports": [
+        "hasClientTools",
         "has",
         "builder",
         "ChatRequest"
       ],
-      "totalLines": 245,
+      "totalLines": 281,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/backend/ChatSink.java": {
@@ -1342,6 +1448,188 @@
       "totalLines": 20,
       "hasStructuralAnalysis": true
     },
+    "src/main/java/com/lantz/protocol/backend/CompletionBackend.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/CompletionBackend.java",
+      "contentHash": "3e1b2468c70b53a98ffcb72f1750197fbaf51ce2021b10b476a3565df92c564a",
+      "functions": [],
+      "classes": [
+        {
+          "name": "CompletionBackend",
+          "methods": [
+            "complete"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 14
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "CompletionBackend"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/backend/CompletionRequest.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/CompletionRequest.java",
+      "contentHash": "8ca4046aaad76816a5bd00fcb5e6d57513aa05c3113d3419369754c991458b59",
+      "functions": [],
+      "classes": [
+        {
+          "name": "CompletionRequest",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 18
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "CompletionRequest"
+      ],
+      "totalLines": 39,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/backend/EmbeddingBackend.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/EmbeddingBackend.java",
+      "contentHash": "bcad71c4008ed8463c6ac85360efaf893ce3a4bf84f8abaeacc56e364b9e0179",
+      "functions": [],
+      "classes": [
+        {
+          "name": "EmbeddingBackend",
+          "methods": [
+            "embed"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 12
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "EmbeddingBackend"
+      ],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/backend/Embeddings.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/Embeddings.java",
+      "contentHash": "578c08269ba723450db6e65d65bda9262157b14511b881ed59af7b96fb1b2f3e",
+      "functions": [],
+      "classes": [
+        {
+          "name": "Embeddings",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "Embeddings"
+      ],
+      "totalLines": 19,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/backend/Message.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/Message.java",
+      "contentHash": "e3802ae9b8cd32ea6f5f549ee0c68f5337c45c21e50f9c5d70da7cc773e41bb3",
+      "functions": [
+        {
+          "name": "system",
+          "params": [
+            "text"
+          ],
+          "returnType": "Message",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "user",
+          "params": [
+            "text",
+            "images"
+          ],
+          "returnType": "Message",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "assistant",
+          "params": [
+            "text",
+            "toolCalls"
+          ],
+          "returnType": "Message",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "tool",
+          "params": [
+            "toolCallId",
+            "toolName",
+            "text"
+          ],
+          "returnType": "Message",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "Message",
+          "methods": [
+            "system",
+            "user",
+            "assistant",
+            "tool"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 71
+        }
+      ],
+      "imports": [
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        }
+      ],
+      "exports": [
+        "system",
+        "user",
+        "assistant",
+        "tool",
+        "Message"
+      ],
+      "totalLines": 88,
+      "hasStructuralAnalysis": true
+    },
     "src/main/java/com/lantz/protocol/backend/ModelInfo.java": {
       "filePath": "src/main/java/com/lantz/protocol/backend/ModelInfo.java",
       "contentHash": "bf0237c3a4b31d8a4266abb33d351668d3b5cff0f0959efe59b67729c9598c5f",
@@ -1360,6 +1648,61 @@
         "ModelInfo"
       ],
       "totalLines": 10,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/backend/PromptTooLongException.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/PromptTooLongException.java",
+      "contentHash": "e2c47720068db7176c014dc6838453aea2dce552528aa7456c2ec0c33e3305bf",
+      "functions": [
+        {
+          "name": "PromptTooLongException",
+          "params": [
+            "promptTokens",
+            "maxTokens"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "promptTokens",
+          "params": [],
+          "returnType": "int",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "maxTokens",
+          "params": [],
+          "returnType": "int",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "PromptTooLongException",
+          "methods": [
+            "PromptTooLongException",
+            "promptTokens",
+            "maxTokens"
+          ],
+          "properties": [
+            "serialVersionUID",
+            "promptTokens",
+            "maxTokens"
+          ],
+          "exported": true,
+          "lineCount": 40
+        }
+      ],
+      "imports": [],
+      "exports": [
+        "PromptTooLongException",
+        "promptTokens",
+        "maxTokens",
+        "PromptTooLongException"
+      ],
+      "totalLines": 48,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/backend/Protocol.java": {
@@ -1382,9 +1725,63 @@
       "totalLines": 14,
       "hasStructuralAnalysis": true
     },
+    "src/main/java/com/lantz/protocol/backend/ToolCall.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/ToolCall.java",
+      "contentHash": "775150d0d3bb0b06ad79a3720550c4bcc2cdcc037691fff983f4c94a63755399",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ToolCall",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 1
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        }
+      ],
+      "exports": [
+        "ToolCall"
+      ],
+      "totalLines": 15,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/backend/ToolSpec.java": {
+      "filePath": "src/main/java/com/lantz/protocol/backend/ToolSpec.java",
+      "contentHash": "9631556a2caef0a82fadf7a08e4d50dea6cb0aee8774cdc6f48612db55c8ef62",
+      "functions": [],
+      "classes": [
+        {
+          "name": "ToolSpec",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 7
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        }
+      ],
+      "exports": [
+        "ToolSpec"
+      ],
+      "totalLines": 21,
+      "hasStructuralAnalysis": true
+    },
     "src/main/java/com/lantz/protocol/error/ProtocolErrorAdvice.java": {
       "filePath": "src/main/java/com/lantz/protocol/error/ProtocolErrorAdvice.java",
-      "contentHash": "b1df5ed8e5e3036e7063275421f4da7b94f7fd650b65c2ad3bc3c483b125f8f9",
+      "contentHash": "519f6f18fe4e2a685aaaf5e5f1f76926839e608caf3f3c79c9131df7fe8511b9",
       "functions": [
         {
           "name": "ProtocolErrorAdvice",
@@ -1401,6 +1798,16 @@
           "returnType": "ObjectNode",
           "exported": false,
           "lineCount": 1
+        },
+        {
+          "name": "tooLong",
+          "params": [
+            "e",
+            "request"
+          ],
+          "returnType": "ResponseEntity<Object>",
+          "exported": true,
+          "lineCount": 5
         },
         {
           "name": "failed",
@@ -1424,6 +1831,15 @@
           "returnType": "ResponseEntity<Object>",
           "exported": false,
           "lineCount": 17
+        },
+        {
+          "name": "message",
+          "params": [
+            "ex"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 5
         }
       ],
       "classes": [
@@ -1432,15 +1848,17 @@
           "methods": [
             "ProtocolErrorAdvice",
             "body",
+            "tooLong",
             "failed",
-            "handleExceptionInternal"
+            "handleExceptionInternal",
+            "message"
           ],
           "properties": [
             "log",
             "mapper"
           ],
           "exported": true,
-          "lineCount": 53
+          "lineCount": 74
         }
       ],
       "imports": [
@@ -1454,6 +1872,12 @@
           "source": "com.fasterxml.jackson.databind.node.ObjectNode",
           "specifiers": [
             "ObjectNode"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.PromptTooLongException",
+          "specifiers": [
+            "PromptTooLongException"
           ]
         },
         {
@@ -1523,6 +1947,12 @@
           ]
         },
         {
+          "source": "org.springframework.web.server.ResponseStatusException",
+          "specifiers": [
+            "ResponseStatusException"
+          ]
+        },
+        {
           "source": "org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler",
           "specifiers": [
             "ResponseEntityExceptionHandler"
@@ -1530,10 +1960,11 @@
         }
       ],
       "exports": [
+        "tooLong",
         "failed",
         "ProtocolErrorAdvice"
       ],
-      "totalLines": 78,
+      "totalLines": 101,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/gemini/GeminiAdapter.java": {
@@ -1866,7 +2297,7 @@
     },
     "src/main/java/com/lantz/protocol/gemini/GeminiService.java": {
       "filePath": "src/main/java/com/lantz/protocol/gemini/GeminiService.java",
-      "contentHash": "2cd7f6d7b7a93c8ef95f066605d1463bca71912a6ca566efd858f96ca2a1d070",
+      "contentHash": "d4219667dd2aa5a49cf2a35d33ba9df4d23b15b9d85ac8c0af9c6cb231b5f61a",
       "functions": [
         {
           "name": "GeminiService",
@@ -1972,6 +2403,12 @@
           ]
         },
         {
+          "source": "java.nio.charset.StandardCharsets",
+          "specifiers": [
+            "StandardCharsets"
+          ]
+        },
+        {
           "source": "org.slf4j.Logger",
           "specifiers": [
             "Logger"
@@ -1996,12 +2433,12 @@
         "generateSse",
         "GeminiService"
       ],
-      "totalLines": 117,
+      "totalLines": 118,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/ollama/NdjsonWriter.java": {
       "filePath": "src/main/java/com/lantz/protocol/ollama/NdjsonWriter.java",
-      "contentHash": "85cc21aa880ef88923e4404e52332bf3eeae395171008dfca790dacd033dd8d9",
+      "contentHash": "864501914f1d99c119cac6e60d42d179ce643b3dd483201e99fb2ca90dd4fc18",
       "functions": [
         {
           "name": "NdjsonWriter",
@@ -2060,6 +2497,15 @@
           "lineCount": 4
         },
         {
+          "name": "writeToolCalls",
+          "params": [
+            "calls"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
           "name": "writeError",
           "params": [
             "message"
@@ -2095,6 +2541,7 @@
             "writeText",
             "writeProgress",
             "writeToolUse",
+            "writeToolCalls",
             "writeError",
             "writeEnd",
             "line"
@@ -2106,7 +2553,7 @@
             "generate"
           ],
           "exported": false,
-          "lineCount": 102
+          "lineCount": 115
         }
       ],
       "imports": [
@@ -2129,9 +2576,21 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.stream.EventWriter",
           "specifiers": [
             "EventWriter"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
           ]
         },
         {
@@ -2157,15 +2616,21 @@
           "specifiers": [
             "Instant"
           ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
         }
       ],
       "exports": [],
-      "totalLines": 120,
+      "totalLines": 136,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/ollama/OllamaController.java": {
       "filePath": "src/main/java/com/lantz/protocol/ollama/OllamaController.java",
-      "contentHash": "15a6cee0efe56f64730e8d35d3a40b9cbe850c1f66fcbf213d2ecc6b1485ea71",
+      "contentHash": "422d06d70cc9b186f52bb400bfe7bd35dae65156ee50b3c2cac078d1be7200b6",
       "functions": [
         {
           "name": "OllamaController",
@@ -2207,6 +2672,24 @@
             "res"
           ],
           "returnType": "Object",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "embed",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "embeddings",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
           "exported": true,
           "lineCount": 4
         },
@@ -2257,6 +2740,8 @@
             "health",
             "chat",
             "generate",
+            "embed",
+            "embeddings",
             "modelTags",
             "version",
             "ps",
@@ -2267,7 +2752,7 @@
             "service"
           ],
           "exported": true,
-          "lineCount": 117
+          "lineCount": 143
         }
       ],
       "imports": [
@@ -2326,6 +2811,8 @@
         "health",
         "chat",
         "generate",
+        "embed",
+        "embeddings",
         "modelTags",
         "version",
         "ps",
@@ -2333,7 +2820,7 @@
         "me",
         "OllamaController"
       ],
-      "totalLines": 138,
+      "totalLines": 164,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/ollama/OllamaErrorAdvice.java": {
@@ -2410,7 +2897,7 @@
     },
     "src/main/java/com/lantz/protocol/ollama/OllamaService.java": {
       "filePath": "src/main/java/com/lantz/protocol/ollama/OllamaService.java",
-      "contentHash": "66d8490816e1a7013c1c710890329c92540d3113445f917c62a1178d50961f0d",
+      "contentHash": "292e9b93122544d8e19cc49db98c93b98444aacda30328bbe9cff98bc20ee632",
       "functions": [
         {
           "name": "OllamaService",
@@ -2420,7 +2907,19 @@
             "sessionIdExtractor"
           ],
           "exported": true,
-          "lineCount": 8
+          "lineCount": 6
+        },
+        {
+          "name": "OllamaService",
+          "params": [
+            "backend",
+            "completions",
+            "embeddings",
+            "adapter",
+            "sessionIdExtractor"
+          ],
+          "exported": true,
+          "lineCount": 13
         },
         {
           "name": "handleChat",
@@ -2431,7 +2930,7 @@
           ],
           "returnType": "Object",
           "exported": true,
-          "lineCount": 13
+          "lineCount": 18
         },
         {
           "name": "handleGenerate",
@@ -2441,7 +2940,78 @@
           ],
           "returnType": "Object",
           "exported": true,
-          "lineCount": 26
+          "lineCount": 21
+        },
+        {
+          "name": "complete",
+          "params": [
+            "completion",
+            "request",
+            "res"
+          ],
+          "returnType": "Object",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "generated",
+          "params": [
+            "model",
+            "response"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "decodeCompletion",
+          "params": [
+            "body"
+          ],
+          "returnType": "CompletionRequest",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "handleEmbed",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "handleEmbeddings",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "embedder",
+          "params": [],
+          "returnType": "EmbeddingBackend",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "values",
+          "params": [],
+          "returnType": "ArrayNode",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "badRequest",
+          "params": [
+            "reason"
+          ],
+          "returnType": "ResponseStatusException",
+          "exported": false,
+          "lineCount": 3
         },
         {
           "name": "decodeChat",
@@ -2451,7 +3021,7 @@
           ],
           "returnType": "ChatRequest",
           "exported": false,
-          "lineCount": 29
+          "lineCount": 31
         },
         {
           "name": "images",
@@ -2521,8 +3091,17 @@
           "name": "OllamaService",
           "methods": [
             "OllamaService",
+            "OllamaService",
             "handleChat",
             "handleGenerate",
+            "complete",
+            "generated",
+            "decodeCompletion",
+            "handleEmbed",
+            "handleEmbeddings",
+            "embedder",
+            "values",
+            "badRequest",
             "decodeChat",
             "images",
             "ndjsonLine",
@@ -2536,12 +3115,14 @@
           "properties": [
             "NDJSON",
             "backend",
+            "completions",
+            "embeddings",
             "adapter",
             "sessionIdExtractor",
             "mapper"
           ],
           "exported": true,
-          "lineCount": 234
+          "lineCount": 363
         }
       ],
       "imports": [
@@ -2588,6 +3169,30 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.CompletionBackend",
+          "specifiers": [
+            "CompletionBackend"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.CompletionRequest",
+          "specifiers": [
+            "CompletionRequest"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.EmbeddingBackend",
+          "specifiers": [
+            "EmbeddingBackend"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Embeddings",
+          "specifiers": [
+            "Embeddings"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.backend.ModelInfo",
           "specifiers": [
             "ModelInfo"
@@ -2603,6 +3208,12 @@
           "source": "com.lantz.protocol.stream.Streams",
           "specifiers": [
             "Streams"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
           ]
         },
         {
@@ -2648,9 +3259,27 @@
           ]
         },
         {
+          "source": "java.util.Optional",
+          "specifiers": [
+            "Optional"
+          ]
+        },
+        {
           "source": "java.util.UUID",
           "specifiers": [
             "UUID"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Autowired",
+          "specifiers": [
+            "Autowired"
+          ]
+        },
+        {
+          "source": "org.springframework.http.HttpStatus",
+          "specifiers": [
+            "HttpStatus"
           ]
         },
         {
@@ -2672,6 +3301,12 @@
           ]
         },
         {
+          "source": "org.springframework.web.server.ResponseStatusException",
+          "specifiers": [
+            "ResponseStatusException"
+          ]
+        },
+        {
           "source": "org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody",
           "specifiers": [
             "StreamingResponseBody"
@@ -2680,8 +3315,11 @@
       ],
       "exports": [
         "OllamaService",
+        "OllamaService",
         "handleChat",
         "handleGenerate",
+        "handleEmbed",
+        "handleEmbeddings",
         "handleMe",
         "handleVersion",
         "handlePs",
@@ -2689,7 +3327,594 @@
         "handleModelTags",
         "OllamaService"
       ],
-      "totalLines": 269,
+      "totalLines": 412,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/openai/OpenAiCompletionSseWriter.java": {
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiCompletionSseWriter.java",
+      "contentHash": "ed7d62327acb5d34dc6b0dbbb21db9815978a689b1ffbd88ffba882fba0007f4",
+      "functions": [
+        {
+          "name": "OpenAiCompletionSseWriter",
+          "params": [
+            "emitter",
+            "mapper",
+            "model",
+            "maxTokens"
+          ],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "open",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "writeText",
+          "params": [
+            "text"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "writeKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "writeProgress",
+          "params": [
+            "message"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "writeToolUse",
+          "params": [
+            "toolUse"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "writeToolCalls",
+          "params": [
+            "calls"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "writeError",
+          "params": [
+            "message"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "writeEnd",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "send",
+          "params": [
+            "data"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        }
+      ],
+      "classes": [
+        {
+          "name": "OpenAiCompletionSseWriter",
+          "methods": [
+            "OpenAiCompletionSseWriter",
+            "open",
+            "writeText",
+            "writeKeepAlive",
+            "writeProgress",
+            "writeToolUse",
+            "writeToolCalls",
+            "writeError",
+            "writeEnd",
+            "send"
+          ],
+          "properties": [
+            "emitter",
+            "mapper",
+            "model",
+            "maxTokens",
+            "id",
+            "created"
+          ],
+          "exported": false,
+          "lineCount": 77
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ChatEvent",
+          "specifiers": [
+            "ChatEvent"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.stream.EventWriter",
+          "specifiers": [
+            "EventWriter"
+          ]
+        },
+        {
+          "source": "java.io.IOException",
+          "specifiers": [
+            "IOException"
+          ]
+        },
+        {
+          "source": "java.time.Instant",
+          "specifiers": [
+            "Instant"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.springframework.http.MediaType",
+          "specifiers": [
+            "MediaType"
+          ]
+        },
+        {
+          "source": "org.springframework.web.servlet.mvc.method.annotation.SseEmitter",
+          "specifiers": [
+            "SseEmitter"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 97,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/openai/OpenAiCompletionsController.java": {
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiCompletionsController.java",
+      "contentHash": "90b9653b53e5d78bc7438a953ee281855f6b01955dc6f673e869b9fe908505bd",
+      "functions": [
+        {
+          "name": "OpenAiCompletionsController",
+          "params": [
+            "service"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "completions",
+          "params": [
+            "body"
+          ],
+          "returnType": "Object",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "embeddings",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [
+        {
+          "name": "OpenAiCompletionsController",
+          "methods": [
+            "OpenAiCompletionsController",
+            "completions",
+            "embeddings"
+          ],
+          "properties": [
+            "service"
+          ],
+          "exported": true,
+          "lineCount": 37
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty",
+          "specifiers": [
+            "ConditionalOnBooleanProperty"
+          ]
+        },
+        {
+          "source": "org.springframework.http.MediaType",
+          "specifiers": [
+            "MediaType"
+          ]
+        },
+        {
+          "source": "org.springframework.http.ResponseEntity",
+          "specifiers": [
+            "ResponseEntity"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.PostMapping",
+          "specifiers": [
+            "PostMapping"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RequestBody",
+          "specifiers": [
+            "RequestBody"
+          ]
+        },
+        {
+          "source": "org.springframework.web.bind.annotation.RestController",
+          "specifiers": [
+            "RestController"
+          ]
+        }
+      ],
+      "exports": [
+        "OpenAiCompletionsController",
+        "completions",
+        "embeddings",
+        "OpenAiCompletionsController"
+      ],
+      "totalLines": 55,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/openai/OpenAiCompletionsService.java": {
+      "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiCompletionsService.java",
+      "contentHash": "2ce8e294378749f5ca69d672aa47d34132206326ed163f1d0b165396bb325792",
+      "functions": [
+        {
+          "name": "OpenAiCompletionsService",
+          "params": [
+            "completions",
+            "embeddings",
+            "streamTimeoutMs"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "handleCompletions",
+          "params": [
+            "body"
+          ],
+          "returnType": "Object",
+          "exported": true,
+          "lineCount": 28
+        },
+        {
+          "name": "decodeCompletion",
+          "params": [
+            "body"
+          ],
+          "returnType": "CompletionRequest",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "completion",
+          "params": [
+            "mapper",
+            "id",
+            "created",
+            "model",
+            "text",
+            "finishReason"
+          ],
+          "returnType": "ObjectNode",
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "finishReason",
+          "params": [
+            "outputTokens",
+            "maxTokens"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "completionId",
+          "params": [],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "handleEmbeddings",
+          "params": [
+            "body"
+          ],
+          "returnType": "ResponseEntity<ObjectNode>",
+          "exported": true,
+          "lineCount": 25
+        },
+        {
+          "name": "inputs",
+          "params": [
+            "input"
+          ],
+          "returnType": "List<String>",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "base64",
+          "params": [],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "strings",
+          "params": [
+            "node"
+          ],
+          "returnType": "List<String>",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "notFound",
+          "params": [
+            "reason"
+          ],
+          "returnType": "ResponseStatusException",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "badRequest",
+          "params": [
+            "reason"
+          ],
+          "returnType": "ResponseStatusException",
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "OpenAiCompletionsService",
+          "methods": [
+            "OpenAiCompletionsService",
+            "handleCompletions",
+            "decodeCompletion",
+            "completion",
+            "finishReason",
+            "completionId",
+            "handleEmbeddings",
+            "inputs",
+            "base64",
+            "strings",
+            "notFound",
+            "badRequest"
+          ],
+          "properties": [
+            "completions",
+            "embeddings",
+            "streamTimeoutMs",
+            "mapper"
+          ],
+          "exported": true,
+          "lineCount": 219
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.CompletionBackend",
+          "specifiers": [
+            "CompletionBackend"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.CompletionRequest",
+          "specifiers": [
+            "CompletionRequest"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.EmbeddingBackend",
+          "specifiers": [
+            "EmbeddingBackend"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Embeddings",
+          "specifiers": [
+            "Embeddings"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Protocol",
+          "specifiers": [
+            "Protocol"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.stream.Streams",
+          "specifiers": [
+            "Streams"
+          ]
+        },
+        {
+          "source": "java.nio.ByteBuffer",
+          "specifiers": [
+            "ByteBuffer"
+          ]
+        },
+        {
+          "source": "java.nio.ByteOrder",
+          "specifiers": [
+            "ByteOrder"
+          ]
+        },
+        {
+          "source": "java.time.Instant",
+          "specifiers": [
+            "Instant"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.Base64",
+          "specifiers": [
+            "Base64"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Optional",
+          "specifiers": [
+            "Optional"
+          ]
+        },
+        {
+          "source": "java.util.UUID",
+          "specifiers": [
+            "UUID"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Autowired",
+          "specifiers": [
+            "Autowired"
+          ]
+        },
+        {
+          "source": "org.springframework.beans.factory.annotation.Value",
+          "specifiers": [
+            "Value"
+          ]
+        },
+        {
+          "source": "org.springframework.http.HttpStatus",
+          "specifiers": [
+            "HttpStatus"
+          ]
+        },
+        {
+          "source": "org.springframework.http.ResponseEntity",
+          "specifiers": [
+            "ResponseEntity"
+          ]
+        },
+        {
+          "source": "org.springframework.stereotype.Service",
+          "specifiers": [
+            "Service"
+          ]
+        },
+        {
+          "source": "org.springframework.web.server.ResponseStatusException",
+          "specifiers": [
+            "ResponseStatusException"
+          ]
+        }
+      ],
+      "exports": [
+        "OpenAiCompletionsService",
+        "handleCompletions",
+        "handleEmbeddings",
+        "OpenAiCompletionsService"
+      ],
+      "totalLines": 257,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/openai/OpenAiController.java": {
@@ -2771,7 +3996,7 @@
     },
     "src/main/java/com/lantz/protocol/openai/OpenAiErrorAdvice.java": {
       "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiErrorAdvice.java",
-      "contentHash": "58d1872b923a53af5cb32172b336cdc13a1b073568d438551f18d096fd46a420",
+      "contentHash": "68e68d2f125c320265a15836d2ee2a879d06cf522a7a6a65496faa5b89c691ce",
       "functions": [
         {
           "name": "OpenAiErrorAdvice",
@@ -2856,12 +4081,12 @@
         "OpenAiErrorAdvice",
         "OpenAiErrorAdvice"
       ],
-      "totalLines": 49,
+      "totalLines": 50,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/openai/OpenAiService.java": {
       "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiService.java",
-      "contentHash": "9ad63b1d384cf515482d8471efe1441ac6cb562cdc011ce8880a291e58b85440",
+      "contentHash": "da1842003681b6d6813daf7de4ccc8cb7585e22365ce1aa3615320e75cb0b685",
       "functions": [
         {
           "name": "OpenAiService",
@@ -2882,7 +4107,7 @@
           ],
           "returnType": "Object",
           "exported": true,
-          "lineCount": 16
+          "lineCount": 17
         },
         {
           "name": "handleListModels",
@@ -2899,7 +4124,7 @@
           ],
           "returnType": "ChatRequest",
           "exported": false,
-          "lineCount": 20
+          "lineCount": 22
         },
         {
           "name": "priorTurns",
@@ -2949,7 +4174,7 @@
             "mapper"
           ],
           "exported": true,
-          "lineCount": 138
+          "lineCount": 141
         }
       ],
       "imports": [
@@ -2999,6 +4224,12 @@
           "source": "com.lantz.protocol.stream.Streams",
           "specifiers": [
             "Streams"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
           ]
         },
         {
@@ -3068,12 +4299,12 @@
         "handleListModels",
         "OpenAiService"
       ],
-      "totalLines": 171,
+      "totalLines": 175,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/openai/OpenAiSseWriter.java": {
       "filePath": "src/main/java/com/lantz/protocol/openai/OpenAiSseWriter.java",
-      "contentHash": "5cbcb95072af4b038fec790f0cd9a7d53d094ca186054d51a1224d0b9e4df92e",
+      "contentHash": "aebeda74c6b0ef2a756e48d7df6fb7fd94cc260c4c4d4dd89da4b0c5c23d20d2",
       "functions": [
         {
           "name": "OpenAiSseWriter",
@@ -3102,6 +4333,13 @@
           "lineCount": 4
         },
         {
+          "name": "writeKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
           "name": "writeProgress",
           "params": [
             "message"
@@ -3118,6 +4356,15 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 4
+        },
+        {
+          "name": "writeToolCalls",
+          "params": [
+            "calls"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
         },
         {
           "name": "writeError",
@@ -3144,7 +4391,17 @@
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 21
+          "lineCount": 7
+        },
+        {
+          "name": "chunk",
+          "params": [
+            "delta",
+            "finishReason"
+          ],
+          "returnType": "ObjectNode",
+          "exported": false,
+          "lineCount": 16
         },
         {
           "name": "send",
@@ -3163,10 +4420,13 @@
             "OpenAiSseWriter",
             "open",
             "writeText",
+            "writeKeepAlive",
             "writeProgress",
             "writeToolUse",
+            "writeToolCalls",
             "writeError",
             "writeEnd",
+            "chunk",
             "chunk",
             "send"
           ],
@@ -3178,7 +4438,7 @@
             "created"
           ],
           "exported": false,
-          "lineCount": 77
+          "lineCount": 95
         }
       ],
       "imports": [
@@ -3201,9 +4461,21 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.stream.EventWriter",
           "specifiers": [
             "EventWriter"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
           ]
         },
         {
@@ -3216,6 +4488,12 @@
           "source": "java.time.Instant",
           "specifiers": [
             "Instant"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
           ]
         },
         {
@@ -3238,12 +4516,196 @@
         }
       ],
       "exports": [],
-      "totalLines": 96,
+      "totalLines": 117,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/stream/BackendCall.java": {
+      "filePath": "src/main/java/com/lantz/protocol/stream/BackendCall.java",
+      "contentHash": "63bc9b47b308e8bc6fff9f17a83999ca72c2d380ec10932b6b266b57ee540d8f",
+      "functions": [],
+      "classes": [
+        {
+          "name": "BackendCall",
+          "methods": [
+            "call"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 10
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.lantz.protocol.backend.ChatSink",
+          "specifiers": [
+            "ChatSink"
+          ]
+        }
+      ],
+      "exports": [
+        "BackendCall"
+      ],
+      "totalLines": 19,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/stream/EarlyStart.java": {
+      "filePath": "src/main/java/com/lantz/protocol/stream/EarlyStart.java",
+      "contentHash": "cef15fb001fe15d270e16f8188367423400ef486a2dbbb2f257ea89867d7a55a",
+      "functions": [
+        {
+          "name": "EarlyStart",
+          "params": [],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "start",
+          "params": [
+            "call",
+            "executor"
+          ],
+          "returnType": "EarlyStart",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "runner",
+          "params": [
+            "call"
+          ],
+          "returnType": "Runnable",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "earlyFailure",
+          "params": [
+            "waitMs"
+          ],
+          "returnType": "RuntimeException",
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "attached",
+          "params": [],
+          "returnType": "BackendCall",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "attach",
+          "params": [
+            "sink"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "accept",
+          "params": [
+            "event"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 20
+        }
+      ],
+      "classes": [
+        {
+          "name": "EarlyStart",
+          "methods": [
+            "EarlyStart",
+            "start",
+            "runner",
+            "earlyFailure",
+            "attached",
+            "attach",
+            "accept"
+          ],
+          "properties": [
+            "lock",
+            "changed",
+            "held",
+            "target",
+            "finished",
+            "cancelled",
+            "failure"
+          ],
+          "exported": true,
+          "lineCount": 114
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.lantz.protocol.backend.ChatEvent",
+          "specifiers": [
+            "ChatEvent"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ChatSink",
+          "specifiers": [
+            "ChatSink"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ClientDisconnectedException",
+          "specifiers": [
+            "ClientDisconnectedException"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.Executor",
+          "specifiers": [
+            "Executor"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.TimeUnit",
+          "specifiers": [
+            "TimeUnit"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.locks.Condition",
+          "specifiers": [
+            "Condition"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.locks.ReentrantLock",
+          "specifiers": [
+            "ReentrantLock"
+          ]
+        }
+      ],
+      "exports": [
+        "start",
+        "earlyFailure",
+        "attached",
+        "accept",
+        "EarlyStart"
+      ],
+      "totalLines": 138,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/stream/EventWriter.java": {
       "filePath": "src/main/java/com/lantz/protocol/stream/EventWriter.java",
-      "contentHash": "e07e7f1a8376a644a724355f7546b575577d73807b8b8023b1d62642ac20ff0c",
+      "contentHash": "7368e01ada98781e703271fffccf8d054c504ef9c4eb284d3e0a5742dfc50db9",
       "functions": [
         {
           "name": "EventWriter",
@@ -3259,7 +4721,35 @@
           ],
           "returnType": "void",
           "exported": true,
-          "lineCount": 20
+          "lineCount": 3
+        },
+        {
+          "name": "run",
+          "params": [
+            "call"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 21
+        },
+        {
+          "name": "finish",
+          "params": [
+            "failed",
+            "message"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "keepAlive",
+          "params": [
+            "idleNanos"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 12
         },
         {
           "name": "accept",
@@ -3268,12 +4758,28 @@
           ],
           "returnType": "void",
           "exported": true,
-          "lineCount": 29
+          "lineCount": 10
+        },
+        {
+          "name": "write",
+          "params": [
+            "event"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 35
         },
         {
           "name": "outputTokens",
           "params": [],
           "returnType": "int",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "inputTokens",
+          "params": [],
+          "returnType": "Integer",
           "exported": false,
           "lineCount": 3
         },
@@ -3328,6 +4834,15 @@
           "lineCount": 1
         },
         {
+          "name": "writeToolCalls",
+          "params": [
+            "calls"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 1
+        },
+        {
           "name": "writeError",
           "params": [
             "message"
@@ -3335,6 +4850,13 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 1
+        },
+        {
+          "name": "writeKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 3
         },
         {
           "name": "writeEnd",
@@ -3350,26 +4872,37 @@
           "methods": [
             "EventWriter",
             "run",
+            "run",
+            "finish",
+            "keepAlive",
             "accept",
+            "write",
             "outputTokens",
+            "inputTokens",
             "hasText",
             "messageOf",
             "open",
             "writeText",
             "writeProgress",
             "writeToolUse",
+            "writeToolCalls",
             "writeError",
+            "writeKeepAlive",
             "writeEnd"
           ],
           "properties": [
             "log",
+            "lock",
             "ended",
+            "opened",
+            "lastWriteNanos",
             "reportedTokens",
+            "reportedInputTokens",
             "textChars",
             "textEvents"
           ],
           "exported": true,
-          "lineCount": 147
+          "lineCount": 245
         }
       ],
       "imports": [
@@ -3404,9 +4937,27 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
           "source": "java.io.IOException",
           "specifiers": [
             "IOException"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.locks.ReentrantLock",
+          "specifiers": [
+            "ReentrantLock"
           ]
         },
         {
@@ -3424,16 +4975,18 @@
       ],
       "exports": [
         "run",
+        "run",
+        "keepAlive",
         "accept",
         "messageOf",
         "EventWriter"
       ],
-      "totalLines": 170,
+      "totalLines": 275,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/stream/Streams.java": {
       "filePath": "src/main/java/com/lantz/protocol/stream/Streams.java",
-      "contentHash": "3bfb257298cf4d73f225c05405680712d931abb35c8eaca7297acdb9b1d165c4",
+      "contentHash": "aa08941a90bda9292b4d09e95339a776abeefd1a1bdc298124b36be2b5376e04",
       "functions": [
         {
           "name": "Streams",
@@ -3457,6 +5010,48 @@
           "name": "sse",
           "params": [
             "timeoutMs",
+            "writers",
+            "call"
+          ],
+          "returnType": "SseEmitter",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "sse",
+          "params": [
+            "timeoutMs",
+            "keepAliveMs",
+            "writers",
+            "call"
+          ],
+          "returnType": "SseEmitter",
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "keepAlive",
+          "params": [
+            "writer",
+            "keepAliveMs"
+          ],
+          "returnType": "ScheduledFuture<?>",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "start",
+          "params": [
+            "call"
+          ],
+          "returnType": "EarlyStart",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "sse",
+          "params": [
+            "timeoutMs",
             "task"
           ],
           "returnType": "SseEmitter",
@@ -3475,6 +5070,16 @@
           "lineCount": 6
         },
         {
+          "name": "ndjson",
+          "params": [
+            "writers",
+            "call"
+          ],
+          "returnType": "StreamingResponseBody",
+          "exported": true,
+          "lineCount": 4
+        },
+        {
           "name": "collect",
           "params": [
             "backend",
@@ -3482,7 +5087,16 @@
           ],
           "returnType": "Reply",
           "exported": true,
-          "lineCount": 22
+          "lineCount": 3
+        },
+        {
+          "name": "collect",
+          "params": [
+            "call"
+          ],
+          "returnType": "Reply",
+          "exported": true,
+          "lineCount": 26
         }
       ],
       "classes": [
@@ -3492,14 +5106,22 @@
             "Streams",
             "sse",
             "sse",
+            "sse",
+            "keepAlive",
+            "start",
+            "sse",
             "ndjson",
+            "ndjson",
+            "collect",
             "collect"
           ],
           "properties": [
-            "EXECUTOR"
+            "EXECUTOR",
+            "KEEPALIVE_MS",
+            "TICKER"
           ],
           "exported": true,
-          "lineCount": 114
+          "lineCount": 233
         }
       ],
       "imports": [
@@ -3528,6 +5150,12 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
           "source": "java.io.IOException",
           "specifiers": [
             "IOException"
@@ -3540,6 +5168,18 @@
           ]
         },
         {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
           "source": "java.util.concurrent.ExecutorService",
           "specifiers": [
             "ExecutorService"
@@ -3549,6 +5189,24 @@
           "source": "java.util.concurrent.Executors",
           "specifiers": [
             "Executors"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.ScheduledExecutorService",
+          "specifiers": [
+            "ScheduledExecutorService"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.ScheduledFuture",
+          "specifiers": [
+            "ScheduledFuture"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.TimeUnit",
+          "specifiers": [
+            "TimeUnit"
           ]
         },
         {
@@ -3571,18 +5229,341 @@
         }
       ],
       "exports": [
+        "KEEPALIVE_MS",
         "sse",
+        "sse",
+        "sse",
+        "start",
         "sse",
         "ndjson",
+        "ndjson",
+        "collect",
         "collect",
         "Streams"
       ],
-      "totalLines": 133,
+      "totalLines": 258,
+      "hasStructuralAnalysis": true
+    },
+    "src/main/java/com/lantz/protocol/tools/ClientToolCodec.java": {
+      "filePath": "src/main/java/com/lantz/protocol/tools/ClientToolCodec.java",
+      "contentHash": "3144551c89ef26b9817aae6a63ae7188aed0cb6402e33d12fc5d2587cef7421a",
+      "functions": [
+        {
+          "name": "ClientToolCodec",
+          "params": [],
+          "exported": true,
+          "lineCount": 1
+        },
+        {
+          "name": "anthropic",
+          "params": [
+            "body"
+          ],
+          "returnType": "Decoded",
+          "exported": true,
+          "lineCount": 31
+        },
+        {
+          "name": "anthropicAssistant",
+          "params": [
+            "content",
+            "toolNames"
+          ],
+          "returnType": "Message",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "anthropicUser",
+          "params": [
+            "content",
+            "toolNames",
+            "out"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 26
+        },
+        {
+          "name": "openAi",
+          "params": [
+            "body"
+          ],
+          "returnType": "Decoded",
+          "exported": true,
+          "lineCount": 29
+        },
+        {
+          "name": "ollama",
+          "params": [
+            "body"
+          ],
+          "returnType": "Decoded",
+          "exported": true,
+          "lineCount": 35
+        },
+        {
+          "name": "anthropicId",
+          "params": [],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "callId",
+          "params": [
+            "call"
+          ],
+          "returnType": "String",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "anthropicToolUseBlocks",
+          "params": [
+            "calls"
+          ],
+          "returnType": "ArrayNode",
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "openAiToolCalls",
+          "params": [
+            "calls",
+            "withIndex"
+          ],
+          "returnType": "ArrayNode",
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "ollamaToolCalls",
+          "params": [
+            "calls"
+          ],
+          "returnType": "ArrayNode",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "functionTools",
+          "params": [
+            "tools"
+          ],
+          "returnType": "List<ToolSpec>",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "emptySchema",
+          "params": [],
+          "returnType": "ObjectNode",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "blocksText",
+          "params": [
+            "node"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "partsText",
+          "params": [
+            "content"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "dataImages",
+          "params": [
+            "content"
+          ],
+          "returnType": "List<String>",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "parseArguments",
+          "params": [
+            "arguments"
+          ],
+          "returnType": "JsonNode",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "objectOrEmpty",
+          "params": [
+            "node"
+          ],
+          "returnType": "JsonNode",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "json",
+          "params": [
+            "node"
+          ],
+          "returnType": "String",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "append",
+          "params": [
+            "sb",
+            "text"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [
+        {
+          "name": "ClientToolCodec",
+          "methods": [
+            "ClientToolCodec",
+            "anthropic",
+            "anthropicAssistant",
+            "anthropicUser",
+            "openAi",
+            "ollama",
+            "anthropicId",
+            "callId",
+            "anthropicToolUseBlocks",
+            "openAiToolCalls",
+            "ollamaToolCalls",
+            "functionTools",
+            "emptySchema",
+            "blocksText",
+            "partsText",
+            "dataImages",
+            "parseArguments",
+            "objectOrEmpty",
+            "json",
+            "append"
+          ],
+          "properties": [
+            "MAPPER",
+            "TEXT",
+            "TYPE",
+            "CONTENT",
+            "FUNCTION",
+            "ROLE",
+            "NAME",
+            "TOOL_CALLS",
+            "ARGUMENTS"
+          ],
+          "exported": true,
+          "lineCount": 367
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.fasterxml.jackson.core.JsonProcessingException",
+          "specifiers": [
+            "JsonProcessingException"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ObjectNode",
+          "specifiers": [
+            "ObjectNode"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Message",
+          "specifiers": [
+            "Message"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ToolSpec",
+          "specifiers": [
+            "ToolSpec"
+          ]
+        },
+        {
+          "source": "java.util.ArrayList",
+          "specifiers": [
+            "ArrayList"
+          ]
+        },
+        {
+          "source": "java.util.HashMap",
+          "specifiers": [
+            "HashMap"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.Map",
+          "specifiers": [
+            "Map"
+          ]
+        },
+        {
+          "source": "java.util.UUID",
+          "specifiers": [
+            "UUID"
+          ]
+        }
+      ],
+      "exports": [
+        "anthropic",
+        "openAi",
+        "ollama",
+        "anthropicId",
+        "callId",
+        "anthropicToolUseBlocks",
+        "openAiToolCalls",
+        "ollamaToolCalls",
+        "ClientToolCodec"
+      ],
+      "totalLines": 393,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/utils/FormatAdapter.java": {
       "filePath": "src/main/java/com/lantz/protocol/utils/FormatAdapter.java",
-      "contentHash": "9920cac3d29c0283f755cc8f0fa0848f3f97960370a5bf962789dff17303842c",
+      "contentHash": "1a576294868fcbb1090f0db524c097ddb81160b826b1ffb3b352d76219073f23",
       "functions": [
         {
           "name": "FormatAdapter",
@@ -3624,11 +5605,33 @@
           "name": "wrapOpenAi",
           "params": [
             "responseText",
+            "model",
+            "calls"
+          ],
+          "returnType": "ObjectNode",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "wrapOpenAi",
+          "params": [
+            "responseText",
             "model"
           ],
           "returnType": "ObjectNode",
           "exported": true,
           "lineCount": 28
+        },
+        {
+          "name": "wrapAnthropic",
+          "params": [
+            "responseText",
+            "model",
+            "calls"
+          ],
+          "returnType": "ObjectNode",
+          "exported": true,
+          "lineCount": 9
         },
         {
           "name": "wrapAnthropic",
@@ -3668,6 +5671,8 @@
             "extractConversationId",
             "extractModel",
             "wrapOpenAi",
+            "wrapOpenAi",
+            "wrapAnthropic",
             "wrapAnthropic",
             "buildModelsList",
             "extractLastUserContent"
@@ -3677,7 +5682,7 @@
             "mapper"
           ],
           "exported": true,
-          "lineCount": 185
+          "lineCount": 226
         }
       ],
       "imports": [
@@ -3712,6 +5717,18 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.tools.ClientToolCodec",
+          "specifiers": [
+            "ClientToolCodec"
+          ]
+        },
+        {
           "source": "java.util.List",
           "specifiers": [
             "List"
@@ -3742,11 +5759,13 @@
         "extractConversationId",
         "extractModel",
         "wrapOpenAi",
+        "wrapOpenAi",
+        "wrapAnthropic",
         "wrapAnthropic",
         "buildModelsList",
         "FormatAdapter"
       ],
-      "totalLines": 207,
+      "totalLines": 250,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/protocol/utils/SessionIdExtractor.java": {
@@ -4633,7 +6652,7 @@
     },
     "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/anthropic/AnthropicServiceTest.java",
-      "contentHash": "9c40bc7a205e33941b5d733d7c19a3e995ca7814f27161377f8e496a48145ffe",
+      "contentHash": "d9d02e6b61e15d8777fe1b021eea0f38d37f3491d60a8f536a36f790630c1a65",
       "functions": [
         {
           "name": "json",
@@ -4692,7 +6711,7 @@
             "req"
           ],
           "exported": false,
-          "lineCount": 202
+          "lineCount": 249
         }
       ],
       "imports": [
@@ -4812,12 +6831,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 227,
+      "totalLines": 274,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/anthropic/AnthropicSseWriterTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/anthropic/AnthropicSseWriterTest.java",
-      "contentHash": "78040cd12ca79f8137fcc83ff123b8abe232cad95aaeb03401af854f51aab73d",
+      "contentHash": "a7005d64d614416bcd95c53e072c1236dc2646b455aedd1ed059d08113d0683c",
       "functions": [
         {
           "name": "textThenToolUse",
@@ -4828,6 +6847,13 @@
         },
         {
           "name": "progress",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "keepAlive",
           "params": [],
           "returnType": "void",
           "exported": false,
@@ -4847,6 +6873,7 @@
           "methods": [
             "textThenToolUse",
             "progress",
+            "keepAlive",
             "error"
           ],
           "properties": [
@@ -4854,7 +6881,7 @@
             "writer"
           ],
           "exported": false,
-          "lineCount": 44
+          "lineCount": 51
         }
       ],
       "imports": [
@@ -4908,7 +6935,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 57,
+      "totalLines": 64,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/anthropic/AnthropicUtilsTest.java": {
@@ -4993,7 +7020,7 @@
     },
     "src/test/java/com/lantz/protocol/backend/ChatRequestTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/backend/ChatRequestTest.java",
-      "contentHash": "28dabc08d2fc7f48201ef4e9c271492b67d38016d5e2bc8cdd26aff06d43aaed",
+      "contentHash": "7cb5436404f2be9b1cfa27a500d27c0c2c6804328e463ba30833e8e15f469cae",
       "functions": [
         {
           "name": "builder",
@@ -5007,7 +7034,7 @@
           "params": [],
           "returnType": "void",
           "exported": false,
-          "lineCount": 31
+          "lineCount": 46
         },
         {
           "name": "chatTurn",
@@ -5035,7 +7062,7 @@
           ],
           "properties": [],
           "exported": false,
-          "lineCount": 82
+          "lineCount": 97
         }
       ],
       "imports": [
@@ -5101,7 +7128,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 97,
+      "totalLines": 112,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/gemini/GeminiAdapterTest.java": {
@@ -5395,7 +7422,7 @@
     },
     "src/test/java/com/lantz/protocol/golden/AnthropicGoldenTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/golden/AnthropicGoldenTest.java",
-      "contentHash": "4f79999d70ffdb99c7e84956cb9c5819dfca519ccdcf1e17e5e9be5eab75b819",
+      "contentHash": "0baa884cc7464188c2ae7955c6b6ba4c3c6edf9fd65723f1dc45576f9c66200f",
       "functions": [
         {
           "name": "messages",
@@ -5495,7 +7522,35 @@
           "lineCount": 13
         },
         {
+          "name": "effortOnlyOutputConfigIsNotStructuredOutput",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
           "name": "streamError",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "streamPromptTooLong",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "streamPromptTooLongAfterText",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "nonStreamPromptTooLong",
           "params": [],
           "returnType": "void",
           "exported": false,
@@ -5566,7 +7621,11 @@
             "streamToolResultDuplicateIsEmpty",
             "nonStreamToolResultNarrated",
             "streamStructuredOutput",
+            "effortOnlyOutputConfigIsNotStructuredOutput",
             "streamError",
+            "streamPromptTooLong",
+            "streamPromptTooLongAfterText",
+            "nonStreamPromptTooLong",
             "nonStream",
             "nonStreamError",
             "countTokens",
@@ -5580,7 +7639,7 @@
             "TOOL_RESULT"
           ],
           "exported": false,
-          "lineCount": 227
+          "lineCount": 268
         }
       ],
       "imports": [
@@ -5618,6 +7677,12 @@
           "source": "com.lantz.protocol.backend.ChatRequest",
           "specifiers": [
             "ChatRequest"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.PromptTooLongException",
+          "specifiers": [
+            "PromptTooLongException"
           ]
         },
         {
@@ -5670,7 +7735,248 @@
         }
       ],
       "exports": [],
-      "totalLines": 247,
+      "totalLines": 289,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/protocol/golden/CompletionsGoldenTest.java": {
+      "filePath": "src/test/java/com/lantz/protocol/golden/CompletionsGoldenTest.java",
+      "contentHash": "5b1ed6d9efbda4da0aad3911ec5def392376e4ef53e43352e4f2608f8287faa9",
+      "functions": [
+        {
+          "name": "json",
+          "params": [
+            "path",
+            "body"
+          ],
+          "returnType": "MockHttpServletRequestBuilder",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "openAiCompletionStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "openAiCompletionWhole",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "openAiCompletionHitsTheTokenBudget",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "openAiCompletionPromptArrayAndDefaults",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "openAiCompletionFails",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "openAiCompletionWithoutBackend",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "openAiEmbeddingsFloat",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "openAiEmbeddingsBase64",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "openAiEmbeddingsBadInput",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "openAiEmbeddingsWithoutBackend",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "ollamaFimStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 20
+        },
+        {
+          "name": "ollamaRawWhole",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "ollamaGenerateWithoutSuffixStillChats",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "ollamaEmbed",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "ollamaLegacyEmbeddings",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "ollamaEmbedWithoutBackend",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 4
+        }
+      ],
+      "classes": [
+        {
+          "name": "CompletionsGoldenTest",
+          "methods": [
+            "json",
+            "openAiCompletionStream",
+            "openAiCompletionWhole",
+            "openAiCompletionHitsTheTokenBudget",
+            "openAiCompletionPromptArrayAndDefaults",
+            "openAiCompletionFails",
+            "openAiCompletionWithoutBackend",
+            "openAiEmbeddingsFloat",
+            "openAiEmbeddingsBase64",
+            "openAiEmbeddingsBadInput",
+            "openAiEmbeddingsWithoutBackend",
+            "ollamaFimStream",
+            "ollamaRawWhole",
+            "ollamaGenerateWithoutSuffixStillChats",
+            "ollamaEmbed",
+            "ollamaLegacyEmbeddings",
+            "ollamaEmbedWithoutBackend"
+          ],
+          "properties": [
+            "FIM",
+            "f"
+          ],
+          "exported": false,
+          "lineCount": 180
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.lantz.protocol.golden.Transcript.assertGolden",
+          "specifiers": [
+            "assertGolden"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertEquals",
+          "specifiers": [
+            "assertEquals"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertFalse",
+          "specifiers": [
+            "assertFalse"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertNull",
+          "specifiers": [
+            "assertNull"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertTrue",
+          "specifiers": [
+            "assertTrue"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post",
+          "specifiers": [
+            "post"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.CompletionRequest",
+          "specifiers": [
+            "CompletionRequest"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Protocol",
+          "specifiers": [
+            "Protocol"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.springframework.http.MediaType",
+          "specifiers": [
+            "MediaType"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder",
+          "specifiers": [
+            "MockHttpServletRequestBuilder"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 203,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/golden/GeminiGoldenTest.java": {
@@ -5801,11 +8107,20 @@
     },
     "src/test/java/com/lantz/protocol/golden/GoldenFixture.java": {
       "filePath": "src/test/java/com/lantz/protocol/golden/GoldenFixture.java",
-      "contentHash": "6882a02cbffc8a57e467c73d0cea8db46900b9013eea552a3469f50574567fdf",
+      "contentHash": "0c610622ec17ebe8844770982011c1595f027bf4942b5623fd19d70294b36cee",
       "functions": [
         {
           "name": "fast",
           "params": [],
+          "returnType": "GoldenFixture",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "nativeInputTokens",
+          "params": [
+            "tokens"
+          ],
           "returnType": "GoldenFixture",
           "exported": false,
           "lineCount": 4
@@ -5851,6 +8166,32 @@
           "params": [
             "e"
           ],
+          "returnType": "GoldenFixture",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "nativeCalls",
+          "params": [
+            "text",
+            "calls"
+          ],
+          "returnType": "GoldenFixture",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "completion",
+          "params": [
+            "outputTokens"
+          ],
+          "returnType": "GoldenFixture",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "embeddings",
+          "params": [],
           "returnType": "GoldenFixture",
           "exported": false,
           "lineCount": 4
@@ -5948,7 +8289,7 @@
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 44
+          "lineCount": 49
         },
         {
           "name": "answerWith",
@@ -5975,7 +8316,7 @@
           "params": [],
           "returnType": "MockMvc",
           "exported": false,
-          "lineCount": 22
+          "lineCount": 29
         }
       ],
       "classes": [
@@ -5983,11 +8324,15 @@
           "name": "GoldenFixture",
           "methods": [
             "fast",
+            "nativeInputTokens",
             "fastFails",
             "category",
             "progress",
             "answer",
             "fails",
+            "nativeCalls",
+            "completion",
+            "embeddings",
             "tool",
             "toolArgs",
             "toolFor",
@@ -6021,16 +8366,26 @@
             "passthrough",
             "toolArgs",
             "routeGate",
+            "nativeText",
+            "nativeCalls",
+            "nativeInputTokens",
+            "completionPieces",
+            "completionTokens",
+            "vectors",
+            "completionRequests",
+            "embedded",
             "handedHistory",
             "requests",
             "fastPrompts",
             "answeredPrompts",
             "sessions",
             "routeCalls",
-            "backend"
+            "backend",
+            "completionBackend",
+            "embeddingBackend"
           ],
           "exported": false,
-          "lineCount": 232
+          "lineCount": 294
         }
       ],
       "imports": [
@@ -6107,6 +8462,30 @@
           ]
         },
         {
+          "source": "com.lantz.protocol.backend.CompletionBackend",
+          "specifiers": [
+            "CompletionBackend"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.CompletionRequest",
+          "specifiers": [
+            "CompletionRequest"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.EmbeddingBackend",
+          "specifiers": [
+            "EmbeddingBackend"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Embeddings",
+          "specifiers": [
+            "Embeddings"
+          ]
+        },
+        {
           "source": "com.lantz.protocol.backend.ModelInfo",
           "specifiers": [
             "ModelInfo"
@@ -6152,6 +8531,18 @@
           "source": "com.lantz.protocol.ollama.OllamaService",
           "specifiers": [
             "OllamaService"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.openai.OpenAiCompletionsController",
+          "specifiers": [
+            "OpenAiCompletionsController"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.openai.OpenAiCompletionsService",
+          "specifiers": [
+            "OpenAiCompletionsService"
           ]
         },
         {
@@ -6246,7 +8637,201 @@
         }
       ],
       "exports": [],
-      "totalLines": 277,
+      "totalLines": 345,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/protocol/golden/NativeToolCallsGoldenTest.java": {
+      "filePath": "src/test/java/com/lantz/protocol/golden/NativeToolCallsGoldenTest.java",
+      "contentHash": "c6d993ebaf7b90a542ebeb7df7f971ca8ad6da1f45841a66c9bac512bfa688c4",
+      "functions": [
+        {
+          "name": "readCall",
+          "params": [],
+          "returnType": "List<ToolCall>",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "roles",
+          "params": [
+            "request"
+          ],
+          "returnType": "List<Message.Role>",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "anthropic",
+          "params": [
+            "stream"
+          ],
+          "returnType": "MockHttpServletRequestBuilder",
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "anthropicStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "anthropicStreamReportsPromptTokens",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "anthropicNonStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "openAi",
+          "params": [
+            "stream"
+          ],
+          "returnType": "MockHttpServletRequestBuilder",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "openAiStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "openAiNonStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "ollama",
+          "params": [
+            "stream"
+          ],
+          "returnType": "MockHttpServletRequestBuilder",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "ollamaStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "ollamaNonStream",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 5
+        }
+      ],
+      "classes": [
+        {
+          "name": "NativeToolCallsGoldenTest",
+          "methods": [
+            "readCall",
+            "roles",
+            "anthropic",
+            "anthropicStream",
+            "anthropicStreamReportsPromptTokens",
+            "anthropicNonStream",
+            "openAi",
+            "openAiStream",
+            "openAiNonStream",
+            "ollama",
+            "ollamaStream",
+            "ollamaNonStream"
+          ],
+          "properties": [
+            "MAPPER",
+            "f"
+          ],
+          "exported": false,
+          "lineCount": 137
+        }
+      ],
+      "imports": [
+        {
+          "source": "com.lantz.protocol.golden.Transcript.assertGolden",
+          "specifiers": [
+            "assertGolden"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertEquals",
+          "specifiers": [
+            "assertEquals"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post",
+          "specifiers": [
+            "post"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ChatRequest",
+          "specifiers": [
+            "ChatRequest"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Message",
+          "specifiers": [
+            "Message"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        },
+        {
+          "source": "org.springframework.http.MediaType",
+          "specifiers": [
+            "MediaType"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder",
+          "specifiers": [
+            "MockHttpServletRequestBuilder"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 158,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/golden/OllamaGoldenTest.java": {
@@ -6636,7 +9221,7 @@
     },
     "src/test/java/com/lantz/protocol/golden/Transcript.java": {
       "filePath": "src/test/java/com/lantz/protocol/golden/Transcript.java",
-      "contentHash": "8269df63c38ac36670b2f090f70678fe5da3fd4670e827d20114c5b2578421c7",
+      "contentHash": "0e148e57937abcfdbe8e8797e2217c74b29379627d51a264484eae44f8f049d5",
       "functions": [
         {
           "name": "Transcript",
@@ -6679,7 +9264,7 @@
           ],
           "returnType": "String",
           "exported": false,
-          "lineCount": 7
+          "lineCount": 8
         },
         {
           "name": "assertGolden",
@@ -6719,7 +9304,7 @@
             "HEADERS"
           ],
           "exported": false,
-          "lineCount": 72
+          "lineCount": 73
         }
       ],
       "imports": [
@@ -6803,7 +9388,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 99,
+      "totalLines": 100,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/ollama/NdjsonWriterTest.java": {
@@ -6901,7 +9486,7 @@
     },
     "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/ollama/OllamaControllerTest.java",
-      "contentHash": "4fadfda8fda6635ebde70f9c5fd521b9be0d2a398576f2905cc731b3fb1b7888",
+      "contentHash": "b712dfe88d57788af4220c0bf49786ed6b435ba8d899b7aba47c16573c6e97bb",
       "functions": [
         {
           "name": "setUp",
@@ -6922,7 +9507,14 @@
           "params": [],
           "returnType": "void",
           "exported": false,
-          "lineCount": 8
+          "lineCount": 9
+        },
+        {
+          "name": "healthIgnoresAccept",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
         },
         {
           "name": "chat",
@@ -6981,6 +9573,7 @@
             "setUp",
             "healthHead",
             "health",
+            "healthIgnoresAccept",
             "chat",
             "generate",
             "modelTags",
@@ -6997,7 +9590,7 @@
             "mapper"
           ],
           "exported": false,
-          "lineCount": 100
+          "lineCount": 111
         }
       ],
       "imports": [
@@ -7017,6 +9610,24 @@
           "source": "org.mockito.Mockito",
           "specifiers": [
             "*"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get",
+          "specifiers": [
+            "get"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.result.MockMvcResultMatchers.content",
+          "specifiers": [
+            "content"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.result.MockMvcResultMatchers.status",
+          "specifiers": [
+            "status"
           ]
         },
         {
@@ -7086,14 +9697,32 @@
           ]
         },
         {
+          "source": "org.springframework.http.MediaType",
+          "specifiers": [
+            "MediaType"
+          ]
+        },
+        {
           "source": "org.springframework.http.ResponseEntity",
           "specifiers": [
             "ResponseEntity"
           ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.MockMvc",
+          "specifiers": [
+            "MockMvc"
+          ]
+        },
+        {
+          "source": "org.springframework.test.web.servlet.setup.MockMvcBuilders",
+          "specifiers": [
+            "MockMvcBuilders"
+          ]
         }
       ],
       "exports": [],
-      "totalLines": 120,
+      "totalLines": 137,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/ollama/OllamaServiceTest.java": {
@@ -7520,7 +10149,7 @@
     },
     "src/test/java/com/lantz/protocol/openai/OpenAiSseWriterTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/openai/OpenAiSseWriterTest.java",
-      "contentHash": "1f0a6e76820c545c9fd963ac1000124ea5387115d542eba5976c5c63b3e8c855",
+      "contentHash": "2b9dd4e61f8e9346ff59c3b4e12e82d64065f1810d21ea2e70741803881e6905",
       "functions": [
         {
           "name": "progress",
@@ -7528,6 +10157,13 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 6
+        },
+        {
+          "name": "keepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
         },
         {
           "name": "toolUse",
@@ -7542,6 +10178,7 @@
           "name": "OpenAiSseWriterTest",
           "methods": [
             "progress",
+            "keepAlive",
             "toolUse"
           ],
           "properties": [
@@ -7549,7 +10186,7 @@
             "writer"
           ],
           "exported": false,
-          "lineCount": 23
+          "lineCount": 33
         }
       ],
       "imports": [
@@ -7603,12 +10240,239 @@
         }
       ],
       "exports": [],
-      "totalLines": 36,
+      "totalLines": 46,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/protocol/stream/EarlyStartTest.java": {
+      "filePath": "src/test/java/com/lantz/protocol/stream/EarlyStartTest.java",
+      "contentHash": "f586d2dcc596198ff92bad081fa70c896f025d00ee97f786a6c887cf31e970f6",
+      "functions": [
+        {
+          "name": "failsAtOnce",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "slowCall",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "heldEvents",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "laterFailure",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "emptyCall",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "goneWhileFlushing",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 30
+        },
+        {
+          "name": "goneWhileForwarding",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "interrupted",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "streamsStart",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "await",
+          "params": [
+            "latch"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 7
+        }
+      ],
+      "classes": [
+        {
+          "name": "EarlyStartTest",
+          "methods": [
+            "failsAtOnce",
+            "slowCall",
+            "heldEvents",
+            "laterFailure",
+            "emptyCall",
+            "goneWhileFlushing",
+            "goneWhileForwarding",
+            "interrupted",
+            "streamsStart",
+            "await"
+          ],
+          "properties": [
+            "executor",
+            "received",
+            "recorder"
+          ],
+          "exported": false,
+          "lineCount": 172
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertEquals",
+          "specifiers": [
+            "assertEquals"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertNull",
+          "specifiers": [
+            "assertNull"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertSame",
+          "specifiers": [
+            "assertSame"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertThrows",
+          "specifiers": [
+            "assertThrows"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertTrue",
+          "specifiers": [
+            "assertTrue"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ChatEvent",
+          "specifiers": [
+            "ChatEvent"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ChatSink",
+          "specifiers": [
+            "ChatSink"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ClientDisconnectedException",
+          "specifiers": [
+            "ClientDisconnectedException"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.PromptTooLongException",
+          "specifiers": [
+            "PromptTooLongException"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.CopyOnWriteArrayList",
+          "specifiers": [
+            "CopyOnWriteArrayList"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.CountDownLatch",
+          "specifiers": [
+            "CountDownLatch"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.Executor",
+          "specifiers": [
+            "Executor"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.Executors",
+          "specifiers": [
+            "Executors"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.TimeUnit",
+          "specifiers": [
+            "TimeUnit"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.atomic.AtomicInteger",
+          "specifiers": [
+            "AtomicInteger"
+          ]
+        },
+        {
+          "source": "java.util.concurrent.atomic.AtomicReference",
+          "specifiers": [
+            "AtomicReference"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 197,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/stream/EventWriterTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/stream/EventWriterTest.java",
-      "contentHash": "8c55b66b8a32b1fd51b75e606a318ef4d4405c00f02c717bfddd5dd93284338f",
+      "contentHash": "640ac4ffa2ec45fc6f15add66927a9935af303e5e514227d90273fda45d40a87",
       "functions": [
         {
           "name": "backend",
@@ -7695,6 +10559,27 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 10
+        },
+        {
+          "name": "keepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "keepAliveBusyOrFailing",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 35
+        },
+        {
+          "name": "defaultKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 42
         }
       ],
       "classes": [
@@ -7712,14 +10597,17 @@
             "disconnect",
             "completedEmitter",
             "messageOf",
-            "disconnectCause"
+            "disconnectCause",
+            "keepAlive",
+            "keepAliveBusyOrFailing",
+            "defaultKeepAlive"
           ],
           "properties": [
             "REQUEST",
             "w"
           ],
           "exported": false,
-          "lineCount": 203
+          "lineCount": 311
         }
       ],
       "imports": [
@@ -7839,12 +10727,12 @@
         }
       ],
       "exports": [],
-      "totalLines": 227,
+      "totalLines": 335,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/stream/StreamsTest.java": {
       "filePath": "src/test/java/com/lantz/protocol/stream/StreamsTest.java",
-      "contentHash": "ab0a09632695dd7905d075a85fc696954c38720b249ca89fc1ec6714dac6d997",
+      "contentHash": "3e9d0ee6b8570419870a7f41aaac3b7d349bb362515ad2218c92360237ec6c89",
       "functions": [
         {
           "name": "backend",
@@ -7888,7 +10776,7 @@
           "params": [],
           "returnType": "void",
           "exported": false,
-          "lineCount": 34
+          "lineCount": 38
         },
         {
           "name": "defaultPassthrough",
@@ -7896,6 +10784,39 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 5
+        },
+        {
+          "name": "recorder",
+          "params": [
+            "calls",
+            "ended"
+          ],
+          "returnType": "EventWriter",
+          "exported": false,
+          "lineCount": 36
+        },
+        {
+          "name": "slow",
+          "params": [
+            "millis"
+          ],
+          "returnType": "ChatBackend",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "sseKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "sseNoKeepAlive",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
         }
       ],
       "classes": [
@@ -7908,13 +10829,17 @@
             "collectFailures",
             "sseTaskFailure",
             "ndjson",
-            "defaultPassthrough"
+            "defaultPassthrough",
+            "recorder",
+            "slow",
+            "sseKeepAlive",
+            "sseNoKeepAlive"
           ],
           "properties": [
             "REQUEST"
           ],
           "exported": false,
-          "lineCount": 130
+          "lineCount": 209
         }
       ],
       "imports": [
@@ -8052,7 +10977,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 157,
+      "totalLines": 236,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/testutil/CapturingEmitter.java": {
@@ -8273,6 +11198,197 @@
         "RecordingBackend"
       ],
       "totalLines": 55,
+      "hasStructuralAnalysis": true
+    },
+    "src/test/java/com/lantz/protocol/tools/ClientToolCodecTest.java": {
+      "filePath": "src/test/java/com/lantz/protocol/tools/ClientToolCodecTest.java",
+      "contentHash": "327217ab6bcf7c173b430aa12e8e5b0f0ba46cc2f1546747b3d58f936144c412",
+      "functions": [
+        {
+          "name": "json",
+          "params": [
+            "text"
+          ],
+          "returnType": "JsonNode",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "noTools",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 18
+        },
+        {
+          "name": "anthropicShapes",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 43
+        },
+        {
+          "name": "openAiShapes",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 30
+        },
+        {
+          "name": "ollamaShapes",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "encoders",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 25
+        },
+        {
+          "name": "arguments",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "valueTypes",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 13
+        }
+      ],
+      "classes": [
+        {
+          "name": "ClientToolCodecTest",
+          "methods": [
+            "json",
+            "noTools",
+            "anthropicShapes",
+            "openAiShapes",
+            "ollamaShapes",
+            "encoders",
+            "arguments",
+            "valueTypes"
+          ],
+          "properties": [
+            "MAPPER"
+          ],
+          "exported": false,
+          "lineCount": 175
+        }
+      ],
+      "imports": [
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertAll",
+          "specifiers": [
+            "assertAll"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertEquals",
+          "specifiers": [
+            "assertEquals"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertNotEquals",
+          "specifiers": [
+            "assertNotEquals"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertNull",
+          "specifiers": [
+            "assertNull"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertSame",
+          "specifiers": [
+            "assertSame"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Assertions.assertTrue",
+          "specifiers": [
+            "assertTrue"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.JsonNode",
+          "specifiers": [
+            "JsonNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.ObjectMapper",
+          "specifiers": [
+            "ObjectMapper"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.ArrayNode",
+          "specifiers": [
+            "ArrayNode"
+          ]
+        },
+        {
+          "source": "com.fasterxml.jackson.databind.node.TextNode",
+          "specifiers": [
+            "TextNode"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.Message",
+          "specifiers": [
+            "Message"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ToolCall",
+          "specifiers": [
+            "ToolCall"
+          ]
+        },
+        {
+          "source": "com.lantz.protocol.backend.ToolSpec",
+          "specifiers": [
+            "ToolSpec"
+          ]
+        },
+        {
+          "source": "java.util.Arrays",
+          "specifiers": [
+            "Arrays"
+          ]
+        },
+        {
+          "source": "java.util.List",
+          "specifiers": [
+            "List"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.DisplayName",
+          "specifiers": [
+            "DisplayName"
+          ]
+        },
+        {
+          "source": "org.junit.jupiter.api.Test",
+          "specifiers": [
+            "Test"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 197,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/protocol/utils/FormatAdapterTest.java": {

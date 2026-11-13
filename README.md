@@ -6,9 +6,9 @@ project. Each protocol service decodes its client wire format into a `ChatReques
 supplied by the consuming application answer it, and encodes the answer's `ChatEvent`s back into
 that wire format. The library makes no LLM calls and holds no routing or tool policy.
 
-- **Artifact:** `com.lantz:frontend-protocols:3.0.0`
+- **Artifact:** `com.lantz:frontend-protocols:3.3.1`
 - **Package root:** `com.lantz.protocol`
-- **Java:** 21 (`java-library`)
+- **Java:** 27 (`java-library`)
 
 ## Endpoints (enabled per `wire.enable.{protocol}.controller` properties)
 
@@ -45,7 +45,7 @@ In the `~/git/ai/cluster-build` composite the dependency resolves to this repo's
 standalone build needs `mavenLocal()` (after `./gradlew publishToMavenLocal`) plus:
 
 ```groovy
-implementation 'com.lantz:frontend-protocols:3.0.0'
+implementation 'com.lantz:frontend-protocols:3.3.1'
 ```
 
 Include the package in component scanning (the controllers are `@RestController`s in
