@@ -6,13 +6,13 @@ format into a `ChatRequest`, calls the consuming application's `ChatBackend`, an
 `ChatEvent`s it gets back. The library makes **no LLM calls** and holds **no routing or tool
 policy** (both moved into Ai-router in 3.0).
 
-Artifact coordinates: **`com.lantz:frontend-protocols:3.3.1`** · package root: `com.lantz.protocol`
+Artifact coordinates: **`com.lantz:frontend-protocols:3.3.2-SNAPSHOT`** · package root: `com.lantz.protocol`
 
 ## Build & publish
 
 ```bash
 ./gradlew build                  # compile, spotless, test, PMD, JaCoCo (≥ 95% enforced)
-./gradlew publishToMavenLocal    # install to ~/.m2 — only for building Ai-router on its own
+./gradlew publishAllPublicationsToForgejoRepository   # publish the snapshot by hand (CI does it on master)
 ```
 
 In the cluster use the composite build: `cd ~/git/ai/cluster-build && ./check-all.sh
@@ -194,8 +194,8 @@ src/main/java/com/lantz/protocol/
 
 ## Rebuilding after changes
 
-This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.3.1`). The
+This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.3.2-SNAPSHOT`). The
 composite build (`cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols`) builds both from
 source, and `cd ~/git/ai/cluster-build && ./gradlew :ai-router:bootJar` builds the router jar against
-it. Only a standalone Ai-router build needs the library in `~/.m2` first (`./gradlew
-publishToMavenLocal` here, or `./gradlew publishLibraries` in cluster-build).
+it. A standalone Ai-router build resolves the snapshot that CI publishes to the Forgejo Maven registry
+after a passing push to master.

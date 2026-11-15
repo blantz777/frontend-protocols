@@ -37,7 +37,7 @@ tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'com.lantz'
-version = '3.3.1'
+version = '3.3.2-SNAPSHOT'
 
 java {
 //    toolchain {
@@ -153,6 +153,17 @@ publishing {
         }
     }
     repositories {
-        mavenLocal()
+        maven {
+            // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+            // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
+            name = 'forgejo'
+            url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+            allowInsecureProtocol = true
+            credentials {
+                username = providers.gradleProperty('forgejoMavenUser').orNull
+                password = providers.gradleProperty('forgejoMavenToken').orNull
+            }
+            content { includeGroup 'com.lantz' }
+        }
     }
 }

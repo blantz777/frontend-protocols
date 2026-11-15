@@ -6,7 +6,7 @@ project. Each protocol service decodes its client wire format into a `ChatReques
 supplied by the consuming application answer it, and encodes the answer's `ChatEvent`s back into
 that wire format. The library makes no LLM calls and holds no routing or tool policy.
 
-- **Artifact:** `com.lantz:frontend-protocols:3.3.1`
+- **Artifact:** `com.lantz:frontend-protocols:3.3.2-SNAPSHOT`
 - **Package root:** `com.lantz.protocol`
 - **Java:** 27 (`java-library`)
 
@@ -42,10 +42,14 @@ protocol's stream writer emits its in-band error. In Ai-router, `ClusterService`
 ## Use it
 
 In the `~/git/ai/cluster-build` composite the dependency resolves to this repo's source; a
-standalone build needs `mavenLocal()` (after `./gradlew publishToMavenLocal`) plus:
+standalone build resolves the snapshot from the `ai` organization's Maven registry on Forgejo
+(`http://synology.blantz.net:3000/api/packages/ai/maven`, credentials `forgejoMavenUser` /
+`forgejoMavenToken` in `~/.gradle/gradle.properties`; apps get the repository from build-logic's
+`lantz.app-conventions`), or build it from source. CI publishes the snapshot after a passing push to
+master. Add:
 
 ```groovy
-implementation 'com.lantz:frontend-protocols:3.3.1'
+implementation 'com.lantz:frontend-protocols:3.3.2-SNAPSHOT'
 ```
 
 Include the package in component scanning (the controllers are `@RestController`s in
@@ -65,7 +69,7 @@ controller — do **not** add `@ConditionalOnMissingBean`, which self-suppresses
 
 ```bash
 ./gradlew build                  # compile, spotless, test, PMD, JaCoCo
-./gradlew publishToMavenLocal    # install to ~/.m2 (standalone consumers only)
+./gradlew publishAllPublicationsToForgejoRepository   # publish the snapshot (CI does this on master)
 ```
 
 Within the cluster workspace: `cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols`.
