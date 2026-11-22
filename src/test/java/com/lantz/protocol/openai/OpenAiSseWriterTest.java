@@ -40,6 +40,6 @@ class OpenAiSseWriterTest {
     assertAll(
         () ->
             assertTrue(emitter.sent().contains("\"error\":{\"message\":\"Tool 't' cannot be run")),
-        () -> assertTrue(emitter.sent().endsWith("data:[DONE]\n\n")));
+        () -> assertTrue(emitter.sent().endsWith("data: [DONE]\n\n")));
   }
 }

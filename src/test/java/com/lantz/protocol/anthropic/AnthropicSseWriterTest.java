@@ -46,7 +46,7 @@ class AnthropicSseWriterTest {
   @DisplayName("a keepalive is a ping")
   void keepAlive() throws Exception {
     writer.writeKeepAlive();
-    assertTrue(emitter.sent().startsWith("event:ping\ndata:{\"type\":\"ping\"}"));
+    assertTrue(emitter.sent().startsWith("event:ping\ndata: {\"type\":\"ping\"}"));
   }
 
   @Test
@@ -57,7 +57,7 @@ class AnthropicSseWriterTest {
         emitter
             .sent()
             .contains(
-                "event:error\ndata:{\"type\":\"error\",\"error\":{\"type\":\"api_error\","
+                "event:error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"api_error\","
                     + "\"message\":\"bad\"}}"));
   }
 }

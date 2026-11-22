@@ -1,11 +1,11 @@
 HTTP 200
 Content-Type: text/event-stream
 
-data:{"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+data: {"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
 
-data:{"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"content":"Par"},"finish_reason":null}]}
+data: {"id":"chatcmpl-<id>","object":"chat.completion.chunk","created":<ts>,"model":"auto","choices":[{"index":0,"delta":{"content":"Par"},"finish_reason":null}]}
 
-data:{"error":{"message":"Ollama returned HTTP 500","type":"server_error","param":null,"code":null}}
+data: {"error":{"message":"Ollama returned HTTP 500","type":"server_error","param":null,"code":null}}
 
-data:[DONE]
+data: [DONE]
 

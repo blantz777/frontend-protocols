@@ -26,7 +26,14 @@ jacocoTestCoverageVerification`). Javadoc is expanded to `javadoc/` after every 
 - **Java 27**, library conventions (`java-library`).
 - **`compileOnly` Spring** (context, web, webmvc, boot-autoconfigure), slf4j, jakarta servlet/
   annotation — provided at runtime by the consuming Spring Boot app. Exposed to the test
-  classpath via `testImplementation.extendsFrom compileOnly`.
+  classpath via `testImplementation.extendsFrom compileOnly`. Compiled against Spring Boot 4.2.0 /
+  Spring Framework 7.1.0 and servlet-api 6.1.0 (Tomcat 11). Until every consumer is on Boot 4, main
+  code avoids 6.1-only calls (`GeminiService` uses `setCharacterEncoding(String)`, Ai-router#3).
+- **Jackson 2 in Spring MVC** — the controllers bind `@RequestBody JsonNode` and return
+  `ResponseEntity<ObjectNode>` (Jackson 2), and `GeminiService` injects a Jackson 2 `ObjectMapper`
+  bean. On Boot 4 the consuming app needs `spring-boot-jackson2` and
+  `spring.http.converters.preferred-json-mapper=jackson2` (build-logic README, "Spring Boot 4 and
+  Jackson"); otherwise MVC uses Jackson 3 and there is no Jackson 2 `ObjectMapper` bean.
 - **`api` jackson-databind** — `JsonNode`/`ObjectNode`/`ArrayNode` appear in public signatures.
 - No other runtime dependency. 3.0 dropped `com.lantz:mcpserver` (tools are the backend's).
 
@@ -188,9 +195,11 @@ src/main/java/com/lantz/protocol/
   MockMvc (async SSE/NDJSON completed) over a scripted `ChatBackend`; status, the client-relevant
   headers and the exact body, with ids/timestamps normalized. They were recorded against 2.x and
   guard the wire format: a change to one is a client-visible change. A missing file is recorded
-  and the test fails once; delete a file to re-record it.
+  and the test fails once; delete a file to re-record it. The SSE framing comes from the consuming
+  app's Spring: Spring Framework 7 `SseEmitter` writes `data: ` (with a space; 6.x wrote `data:`)
+  and still `event:`, so the goldens were updated for the Boot 4 move (both forms are valid SSE).
 - Unit tests for the API types, the writers, `Streams`, the advice and each service's decoding,
-  plain JUnit 5 (no reflection); `WiringTest` checks the beans wire from component scanning.
+  plain JUnit (no reflection); `WiringTest` checks the beans wire from component scanning.
 
 ## Rebuilding after changes
 
