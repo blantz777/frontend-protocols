@@ -27,8 +27,9 @@ jacocoTestCoverageVerification`). Javadoc is expanded to `javadoc/` after every 
 - **`compileOnly` Spring** (context, web, webmvc, boot-autoconfigure), slf4j, jakarta servlet/
   annotation — provided at runtime by the consuming Spring Boot app. Exposed to the test
   classpath via `testImplementation.extendsFrom compileOnly`. Compiled against Spring Boot 4.2.0 /
-  Spring Framework 7.1.0 and servlet-api 6.1.0 (Tomcat 11). Until every consumer is on Boot 4, main
-  code avoids 6.1-only calls (`GeminiService` uses `setCharacterEncoding(String)`, Ai-router#3).
+  Spring Framework 7.1.0 and servlet-api 6.1.0 (Tomcat 11). Its consumer (Ai-router) is on Boot 4,
+  so Servlet 6.1 API is fine (`GeminiService` sets `StandardCharsets.UTF_8`); on Tomcat 10.1 it
+  would fail at runtime (Ai-router#3).
 - **Jackson 2 in Spring MVC** — the controllers bind `@RequestBody JsonNode` and return
   `ResponseEntity<ObjectNode>` (Jackson 2), and `GeminiService` injects a Jackson 2 `ObjectMapper`
   bean. On Boot 4 the consuming app needs `spring-boot-jackson2` and

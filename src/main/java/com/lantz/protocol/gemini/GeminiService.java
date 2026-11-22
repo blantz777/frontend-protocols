@@ -8,6 +8,7 @@ import com.lantz.protocol.stream.Streams;
 import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -80,9 +81,6 @@ public class GeminiService {
    * @param httpResp the response used for direct SSE output
    * @throws Exception if writing to the response stream fails
    */
-  // setCharacterEncoding(String), not the Servlet 6.1 Charset overload: apps still on Tomcat 10.1
-  // (Servlet 6.0) would fail with NoSuchMethodError (Ai-router#3).
-  @SuppressWarnings("PMD.UseStandardCharsets")
   public void generateSse(
       final String model,
       final GeminiRequest body,
@@ -107,7 +105,7 @@ public class GeminiService {
     final String json = objectMapper.writeValueAsString(response);
 
     httpResp.setContentType("text/event-stream");
-    httpResp.setCharacterEncoding("UTF-8");
+    httpResp.setCharacterEncoding(StandardCharsets.UTF_8);
     httpResp.setHeader("Cache-Control", "no-cache");
     httpResp.setHeader("X-Accel-Buffering", "no");
 
