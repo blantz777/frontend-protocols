@@ -83,6 +83,14 @@ encode, with one streaming encoder per format (`stream/EventWriter` subclasses:
 `OpenAiSseWriter`, `AnthropicSseWriter`, `NdjsonWriter`; Gemini writes one SSE event) and
 `Streams.sse` / `Streams.ndjson` / `Streams.collect` to run them.
 
+**Non-streamed usage.** `Streams.collect` keeps the final `Done`/`ToolCalls` event's
+`outputTokens` and `inputTokens` in `Streams.Reply`. The non-streamed replies report them:
+- OpenAI `usage.prompt_tokens`, `completion_tokens` and `total_tokens`;
+- Anthropic `usage.input_tokens` and `output_tokens`;
+- Ollama `prompt_eval_count` and `eval_count`, left out when unknown.
+
+A count the backend doesn't send is 0, as before.
+
 **SSE keepalive.** `Streams.sse` ticks every `KEEPALIVE_MS / 3`; once a response has been silent for
 `Streams.KEEPALIVE_MS` (15 s) the writer sends its keepalive (`EventWriter.keepAlive` →
 `writeKeepAlive`): Anthropic `event: ping`, OpenAI chat and completions an SSE comment

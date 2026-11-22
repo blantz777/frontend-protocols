@@ -117,6 +117,8 @@ public class OllamaService {
     if (!request.stream()) {
       final Streams.Reply reply = Streams.collect(backend, request);
       final ObjectNode done = NdjsonWriter.chatDone(mapper, model, reply.text());
+      if (reply.inputTokens() != null) done.put("prompt_eval_count", reply.inputTokens());
+      if (reply.outputTokens() != null) done.put("eval_count", reply.outputTokens());
       if (!reply.toolCalls().isEmpty()) {
         ((ObjectNode) done.get("message"))
             .set("tool_calls", ClientToolCodec.ollamaToolCalls(reply.toolCalls()));

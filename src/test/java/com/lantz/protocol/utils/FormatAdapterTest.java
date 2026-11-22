@@ -182,6 +182,25 @@ class FormatAdapterTest {
     }
   }
 
+  @Test
+  @DisplayName("the token-count wrappers fill usage, 0 for a count not known")
+  void usageWrappers() {
+    final ObjectNode openAi = adapter.wrapOpenAi("x", "m", java.util.List.of(), 5, 20);
+    final ObjectNode openAiNone = adapter.wrapOpenAi("x", "m", java.util.List.of(), null, null);
+    final ObjectNode anthropic = adapter.wrapAnthropic("x", "m", java.util.List.of(), 5, 20);
+    final ObjectNode anthropicNone =
+        adapter.wrapAnthropic("x", "m", java.util.List.of(), null, null);
+    assertAll(
+        () -> assertEquals(20, openAi.path("usage").path("prompt_tokens").asInt()),
+        () -> assertEquals(5, openAi.path("usage").path("completion_tokens").asInt()),
+        () -> assertEquals(25, openAi.path("usage").path("total_tokens").asInt()),
+        () -> assertEquals(0, openAiNone.path("usage").path("total_tokens").asInt()),
+        () -> assertEquals(20, anthropic.path("usage").path("input_tokens").asInt()),
+        () -> assertEquals(5, anthropic.path("usage").path("output_tokens").asInt()),
+        () -> assertEquals(0, anthropicNone.path("usage").path("input_tokens").asInt()),
+        () -> assertEquals(0, anthropicNone.path("usage").path("output_tokens").asInt()));
+  }
+
   // ── wrapOpenAi ────────────────────────────────────────────────────────────
 
   @Nested

@@ -221,6 +221,16 @@ class AnthropicServiceTest {
           service.handleMessages(
               json("{\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"), req);
       assertTrue(result instanceof ResponseEntity<?>);
+      backend.done = new com.lantz.protocol.backend.ChatEvent.Done(6, 50);
+      final Object counted =
+          service.handleMessages(
+              json("{\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi2\"}]}"),
+              req);
+      final com.fasterxml.jackson.databind.JsonNode usage =
+          ((com.fasterxml.jackson.databind.JsonNode) ((ResponseEntity<?>) counted).getBody())
+              .path("usage");
+      assertEquals(50, usage.path("input_tokens").asInt());
+      assertEquals(6, usage.path("output_tokens").asInt());
     }
   }
 

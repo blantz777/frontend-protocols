@@ -13,6 +13,9 @@ public final class RecordingBackend implements ChatBackend {
   /** The requests received, in order. */
   public final List<ChatRequest> requests = new ArrayList<>();
 
+  /** The end event sent after the answer, if any (token counts). */
+  public com.lantz.protocol.backend.ChatEvent.Done done;
+
   private final String answer;
   private List<ModelInfo> models = List.of();
 
@@ -40,6 +43,7 @@ public final class RecordingBackend implements ChatBackend {
   public void chat(final ChatRequest request, final ChatSink sink) {
     requests.add(request);
     sink.text(answer);
+    if (done != null) sink.accept(done);
   }
 
   @Override

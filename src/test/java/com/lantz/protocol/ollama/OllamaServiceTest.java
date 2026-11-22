@@ -79,4 +79,39 @@ class OllamaServiceTest {
                     .path("families")
                     .isArray()));
   }
+
+  @Test
+  @DisplayName("a non-streamed chat carries the backend's token counts when it has them")
+  void nonStreamCounts() throws Exception {
+    final RecordingBackend counting = new RecordingBackend("ok");
+    final OllamaService withCounts =
+        new OllamaService(counting, new FormatAdapter("srv"), new SessionIdExtractor());
+    final String body =
+        "{\"model\":\"m\",\"stream\":false,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}";
+    final String without =
+        new String(
+            (byte[])
+                ((org.springframework.http.ResponseEntity<?>)
+                        withCounts.handleChat(
+                            new ObjectMapper().readTree(body),
+                            new MockHttpServletRequest("POST", "/api/chat"),
+                            new org.springframework.mock.web.MockHttpServletResponse()))
+                    .getBody(),
+            java.nio.charset.StandardCharsets.UTF_8);
+    counting.done = new com.lantz.protocol.backend.ChatEvent.Done(4, 30);
+    final String with =
+        new String(
+            (byte[])
+                ((org.springframework.http.ResponseEntity<?>)
+                        withCounts.handleChat(
+                            new ObjectMapper().readTree(body),
+                            new MockHttpServletRequest("POST", "/api/chat"),
+                            new org.springframework.mock.web.MockHttpServletResponse()))
+                    .getBody(),
+            java.nio.charset.StandardCharsets.UTF_8);
+    assertAll(
+        () -> assertFalse(without.contains("eval_count"), without),
+        () -> assertTrue(with.contains("\"prompt_eval_count\":30"), with),
+        () -> assertTrue(with.contains("\"eval_count\":4"), with));
+  }
 }

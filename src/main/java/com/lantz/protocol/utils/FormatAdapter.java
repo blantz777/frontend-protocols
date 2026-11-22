@@ -119,6 +119,33 @@ public class FormatAdapter {
     return root;
   }
 
+  /**
+   * {@link #wrapOpenAi(String, String, List)} with the backend's token counts in {@code usage}
+   * ({@code 0} for a count it doesn't know).
+   *
+   * @param responseText the text before the calls
+   * @param model the model
+   * @param calls the tool calls
+   * @param outputTokens tokens generated, or {@code null}
+   * @param inputTokens prompt tokens, or {@code null}
+   * @return the completion
+   */
+  public ObjectNode wrapOpenAi(
+      String responseText,
+      String model,
+      List<ToolCall> calls,
+      Integer outputTokens,
+      Integer inputTokens) {
+    final ObjectNode root = wrapOpenAi(responseText, model, calls);
+    final int in = inputTokens == null ? 0 : inputTokens;
+    final int out = outputTokens == null ? 0 : outputTokens;
+    ((ObjectNode) root.get("usage"))
+        .put("prompt_tokens", in)
+        .put("completion_tokens", out)
+        .put("total_tokens", in + out);
+    return root;
+  }
+
   public ObjectNode wrapOpenAi(String responseText, String model) {
     ObjectNode root = mapper.createObjectNode();
     root.put("id", "chatcmpl-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
@@ -172,6 +199,30 @@ public class FormatAdapter {
     if (responseText == null || responseText.isEmpty()) content.removeAll();
     content.addAll(ClientToolCodec.anthropicToolUseBlocks(calls));
     root.put("stop_reason", "tool_use");
+    return root;
+  }
+
+  /**
+   * {@link #wrapAnthropic(String, String, List)} with the backend's token counts in {@code usage}
+   * ({@code 0} for a count it doesn't know).
+   *
+   * @param responseText the text before the calls
+   * @param model the model
+   * @param calls the tool calls
+   * @param outputTokens tokens generated, or {@code null}
+   * @param inputTokens prompt tokens, or {@code null}
+   * @return the message
+   */
+  public ObjectNode wrapAnthropic(
+      String responseText,
+      String model,
+      List<ToolCall> calls,
+      Integer outputTokens,
+      Integer inputTokens) {
+    final ObjectNode root = wrapAnthropic(responseText, model, calls);
+    ((ObjectNode) root.get("usage"))
+        .put("input_tokens", inputTokens == null ? 0 : inputTokens)
+        .put("output_tokens", outputTokens == null ? 0 : outputTokens);
     return root;
   }
 

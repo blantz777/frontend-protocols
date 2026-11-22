@@ -84,7 +84,9 @@ public class OpenAiService {
           request);
     }
     final Streams.Reply reply = Streams.collect(backend, request);
-    return ResponseEntity.ok(adapter.wrapOpenAi(reply.text(), model, reply.toolCalls()));
+    return ResponseEntity.ok(
+        adapter.wrapOpenAi(
+            reply.text(), model, reply.toolCalls(), reply.outputTokens(), reply.inputTokens()));
   }
 
   /**

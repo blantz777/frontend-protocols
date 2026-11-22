@@ -95,4 +95,27 @@ class OpenAiServiceTest {
                 req)
             instanceof SseEmitter);
   }
+
+  @Test
+  @DisplayName("a non-streamed answer reports the backend's token counts in usage")
+  void nonStreamUsage() throws Exception {
+    final String body = "{\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}";
+    final com.fasterxml.jackson.databind.JsonNode zero =
+        (com.fasterxml.jackson.databind.JsonNode)
+            ((org.springframework.http.ResponseEntity<?>)
+                    service.handleChatCompletions(mapper.readTree(body), req))
+                .getBody();
+    assertEquals(0, zero.path("usage").path("total_tokens").asInt());
+    backend.done = new com.lantz.protocol.backend.ChatEvent.Done(7, 40);
+    final com.fasterxml.jackson.databind.JsonNode usage =
+        ((com.fasterxml.jackson.databind.JsonNode)
+                ((org.springframework.http.ResponseEntity<?>)
+                        service.handleChatCompletions(mapper.readTree(body), req))
+                    .getBody())
+            .path("usage");
+    assertAll(
+        () -> assertEquals(40, usage.path("prompt_tokens").asInt()),
+        () -> assertEquals(7, usage.path("completion_tokens").asInt()),
+        () -> assertEquals(47, usage.path("total_tokens").asInt()));
+  }
 }

@@ -186,15 +186,28 @@ public final class Streams {
    * A complete, non-streamed answer.
    *
    * @param text the answer text
-   * @param outputTokens the backend's token count, or {@code null}
+   * @param outputTokens the backend's count of tokens generated, or {@code null}
    * @param toolCalls the model's calls of the client's own tools (native tool calling), never
    *     {@code null}; empty for a plain answer
+   * @param inputTokens the backend's count of prompt tokens, or {@code null}
    */
-  public record Reply(String text, Integer outputTokens, List<ToolCall> toolCalls) {
+  public record Reply(
+      String text, Integer outputTokens, List<ToolCall> toolCalls, Integer inputTokens) {
 
     /** Defensive copy; {@code null} tool calls become empty. */
     public Reply {
       toolCalls = toolCalls == null ? List.of() : List.copyOf(toolCalls); // NOPMD
+    }
+
+    /**
+     * An answer with no prompt token count.
+     *
+     * @param text the answer text
+     * @param outputTokens the backend's token count, or {@code null}
+     * @param toolCalls the model's calls of the client's own tools
+     */
+    public Reply(final String text, final Integer outputTokens, final List<ToolCall> toolCalls) {
+      this(text, outputTokens, toolCalls, null);
     }
 
     /**
@@ -204,7 +217,7 @@ public final class Streams {
      * @param outputTokens the backend's token count, or {@code null}
      */
     public Reply(final String text, final Integer outputTokens) {
-      this(text, outputTokens, List.of());
+      this(text, outputTokens, List.of(), null);
     }
   }
 
@@ -230,7 +243,7 @@ public final class Streams {
    */
   public static Reply collect(final BackendCall call) {
     final StringBuilder text = new StringBuilder();
-    final Integer[] tokens = {null};
+    final Integer[] tokens = {null, null};
     final boolean[] ended = {false};
     final List<ToolCall> calls = new ArrayList<>();
     call.call(
@@ -244,14 +257,16 @@ public final class Streams {
             ended[0] = true;
             calls.addAll(c.calls());
             tokens[0] = c.outputTokens();
+            tokens[1] = c.inputTokens();
           } else if (event instanceof ChatEvent.Error e) {
             throw new ChatException(e.message());
           } else if (event instanceof ChatEvent.Done d) {
             ended[0] = true;
             tokens[0] = d.outputTokens();
+            tokens[1] = d.inputTokens();
           }
           // Progress is not part of the answer.
         });
-    return new Reply(text.toString(), tokens[0], calls);
+    return new Reply(text.toString(), tokens[0], calls, tokens[1]);
   }
 }

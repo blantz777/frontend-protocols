@@ -137,7 +137,12 @@ public class AnthropicService {
     }
     final Streams.Reply reply = Streams.collect(backend, request);
     return ResponseEntity.ok(
-        adapter.wrapAnthropic(reply.text(), request.model(), reply.toolCalls()));
+        adapter.wrapAnthropic(
+            reply.text(),
+            request.model(),
+            reply.toolCalls(),
+            reply.outputTokens(),
+            reply.inputTokens()));
   }
 
   /**

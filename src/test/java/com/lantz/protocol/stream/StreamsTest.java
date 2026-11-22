@@ -67,6 +67,22 @@ class StreamsTest {
   }
 
   @Test
+  @DisplayName("collect keeps the prompt token count of Done and ToolCalls")
+  void collectInputTokens() {
+    assertEquals(
+        9,
+        Streams.collect(backend(s -> s.accept(new ChatEvent.Done(2, 9))), REQUEST).inputTokens());
+    final Streams.Reply calls =
+        Streams.collect(
+            backend(s -> s.accept(new ChatEvent.ToolCalls(java.util.List.of(), 3, 11))), REQUEST);
+    assertAll(
+        () -> assertEquals(11, calls.inputTokens()),
+        () -> assertEquals(3, calls.outputTokens()),
+        () -> assertNull(new Streams.Reply("a", 1).inputTokens()),
+        () -> assertNull(new Streams.Reply("a", 1, java.util.List.of()).inputTokens()));
+  }
+
+  @Test
   @DisplayName("collect without Done has no token count")
   void collectNoDone() {
     assertNull(Streams.collect(backend(s -> s.text("a")), REQUEST).outputTokens());
