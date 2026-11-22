@@ -19,7 +19,9 @@ import java.util.concurrent.locks.ReentrantLock;
  * waits a short while: the call's failure if it failed in that time, else {@code null}. Then {@link
  * #attached} is the {@link BackendCall} a stream writer runs: it sends the held events to the
  * writer, forwards the rest as they come, and returns (or throws) when the call does. A writer
- * whose client is gone stops the call at its next event.
+ * whose client is gone stops the call at its next event; one interrupted while it waits (its
+ * keepalive found the client gone, {@link EventWriter#keepAlive}) interrupts the call's thread too,
+ * so a call still waiting in a node's queue leaves it (Ai-router#19).
  */
 public final class EarlyStart implements ChatSink {
 
@@ -30,6 +32,7 @@ public final class EarlyStart implements ChatSink {
   private boolean finished;
   private boolean cancelled;
   private RuntimeException failure;
+  private Thread runnerThread;
 
   private EarlyStart() {}
 
@@ -48,6 +51,13 @@ public final class EarlyStart implements ChatSink {
 
   private Runnable runner(final BackendCall call) {
     return () -> {
+      lock.lock();
+      try {
+        if (cancelled) return;
+        runnerThread = Thread.currentThread();
+      } finally {
+        lock.unlock();
+      }
       RuntimeException error = null;
       try {
         call.call(this);
@@ -61,6 +71,7 @@ public final class EarlyStart implements ChatSink {
         changed.signalAll();
       } finally {
         lock.unlock();
+        Thread.interrupted(); // a cancel's interrupt ends here, with the call
       }
     };
   }
@@ -107,7 +118,16 @@ public final class EarlyStart implements ChatSink {
       }
       held.clear();
       target = sink;
-      while (!finished) changed.awaitUninterruptibly();
+      while (!finished) {
+        try {
+          changed.await();
+        } catch (InterruptedException e) {
+          // The writer found the client gone: stop the call wherever it is.
+          cancelled = true;
+          if (runnerThread != null) runnerThread.interrupt();
+          throw new ClientDisconnectedException(e);
+        }
+      }
       if (failure != null) throw failure;
     } finally {
       lock.unlock();

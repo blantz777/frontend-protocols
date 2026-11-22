@@ -2,6 +2,7 @@ package com.lantz.protocol.stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -175,6 +176,70 @@ class EarlyStartTest {
     } finally {
       go.countDown();
     }
+  }
+
+  @Test
+  @DisplayName("a writer interrupted while it waits (client gone) interrupts the call's thread")
+  void writerInterruptedCancelsTheCall() throws Exception {
+    final CountDownLatch started = new CountDownLatch(1);
+    final CountDownLatch callInterrupted = new CountDownLatch(1);
+    final EarlyStart call =
+        EarlyStart.start(
+            sink -> {
+              started.countDown();
+              try {
+                Thread.sleep(30_000); // waiting in a node's queue
+              } catch (InterruptedException e) {
+                callInterrupted.countDown();
+                throw new IllegalStateException("cancelled", e);
+              }
+            },
+            executor);
+    assertTrue(started.await(5, TimeUnit.SECONDS));
+    final java.util.concurrent.atomic.AtomicReference<Throwable> thrown =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    final Thread writer =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  try {
+                    call.attached().call(recorder);
+                  } catch (RuntimeException e) {
+                    thrown.set(e);
+                  }
+                });
+    Thread.sleep(100);
+    writer.interrupt();
+    writer.join(5_000);
+
+    assertTrue(callInterrupted.await(5, TimeUnit.SECONDS), "the call's thread was interrupted");
+    assertTrue(thrown.get() instanceof ClientDisconnectedException);
+    assertThrows(ClientDisconnectedException.class, () -> call.accept(new ChatEvent.Text("x")));
+  }
+
+  @Test
+  @DisplayName("a call cancelled before its thread starts never runs")
+  void cancelledBeforeStart() throws Exception {
+    final java.util.concurrent.atomic.AtomicBoolean ran =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    final java.util.List<Runnable> queued = new java.util.ArrayList<>();
+    final EarlyStart call = EarlyStart.start(sink -> ran.set(true), queued::add);
+    final Thread writer =
+        Thread.ofVirtual()
+            .unstarted(
+                () -> {
+                  try {
+                    call.attached().call(recorder);
+                  } catch (ClientDisconnectedException e) {
+                    // expected
+                  }
+                });
+    writer.start();
+    Thread.sleep(50);
+    writer.interrupt();
+    writer.join(5_000);
+    queued.forEach(Runnable::run);
+    assertFalse(ran.get());
   }
 
   @Test

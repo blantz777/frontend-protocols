@@ -25,7 +25,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>{@link #keepAlive} may be called from another thread while the backend works: it writes the
  * format's keepalive ({@link #writeKeepAlive}) when nothing has been written for a while, so a
- * client with an idle timeout keeps waiting through a long prompt. Writes never interleave.
+ * client with an idle timeout keeps waiting through a long prompt. Writes never interleave. A
+ * keepalive that can't be written means the client is gone while the backend is still silent
+ * (waiting in a node's queue, or before its first token): the thread running the call is
+ * interrupted, so a queued request leaves the queue and a call in progress is abandoned instead of
+ * holding a slot for nobody (Ai-router#19).
  */
 public abstract class EventWriter implements ChatSink {
 
@@ -37,6 +41,9 @@ public abstract class EventWriter implements ChatSink {
   private volatile boolean ended;
   private volatile boolean opened;
   private volatile long lastWriteNanos;
+  private volatile Thread caller;
+  private volatile boolean calling;
+  private volatile boolean gone;
   private Integer reportedTokens;
   private Integer reportedInputTokens;
   private int textChars;
@@ -74,17 +81,38 @@ public abstract class EventWriter implements ChatSink {
     } finally {
       lock.unlock();
     }
+    caller = Thread.currentThread();
+    calling = true;
     try {
       call.call(this);
     } catch (ClientDisconnectedException e) {
       log.debug("Client disconnected: {}", e.getCause() == null ? e : e.getCause().toString());
       return;
     } catch (RuntimeException e) {
+      if (gone) {
+        log.debug("Client gone; the call stopped: {}", e.toString());
+        return;
+      }
       log.warn("Chat failed: {}", e.toString(), e);
       finish(true, messageOf(e));
       return;
+    } finally {
+      calling = false;
+      if (gone) {
+        Thread
+            .interrupted(); // the interrupt was for the call, not for whoever runs this thread next
+      }
     }
     finish(false, null);
+  }
+
+  /**
+   * Whether a keepalive found the client gone.
+   *
+   * @return true once it has
+   */
+  public boolean clientGone() {
+    return gone;
   }
 
   private void finish(final boolean failed, final String message) throws IOException {
@@ -116,7 +144,9 @@ public abstract class EventWriter implements ChatSink {
       writeKeepAlive();
       lastWriteNanos = System.nanoTime();
     } catch (IOException | IllegalStateException e) {
-      log.debug("Keepalive failed: {}", e.toString());
+      log.debug("Keepalive failed, client gone: {}", e.toString());
+      gone = true;
+      if (calling) caller.interrupt();
     } finally {
       lock.unlock();
     }

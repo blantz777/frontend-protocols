@@ -290,6 +290,46 @@ class EventWriterTest {
   }
 
   @Test
+  @DisplayName(
+      "a keepalive that finds the client gone interrupts a waiting call; nothing more is written")
+  void keepAliveFindsTheClientGone() throws Exception {
+    final Recorder w = new Recorder();
+    final java.util.concurrent.CountDownLatch waiting = new java.util.concurrent.CountDownLatch(1);
+    final java.util.concurrent.atomic.AtomicBoolean interrupted =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    final Thread beat =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  try {
+                    waiting.await();
+                  } catch (InterruptedException e) {
+                    return;
+                  }
+                  w.failOn = "keepalive";
+                  w.keepAlive(0);
+                });
+    w.run(
+        backend(
+            sink -> {
+              waiting.countDown();
+              try {
+                Thread.sleep(30_000); // a request waiting in a node's queue
+              } catch (InterruptedException e) {
+                interrupted.set(true);
+                throw new IllegalStateException("Interrupted while waiting for a slot", e);
+              }
+            }),
+        REQUEST);
+    beat.join();
+
+    assertTrue(interrupted.get(), "the call was interrupted");
+    assertTrue(w.clientGone());
+    assertEquals(List.of("open", "keepalive"), w.calls, "no error written to a gone client");
+    assertFalse(Thread.currentThread().isInterrupted(), "the interrupt doesn't leak");
+  }
+
+  @Test
   @DisplayName("the default keepalive writes nothing")
   void defaultKeepAlive() throws IOException {
     final List<String> calls = new ArrayList<>();

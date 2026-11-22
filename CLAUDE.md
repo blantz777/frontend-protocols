@@ -91,6 +91,15 @@ Claude Code abandons a silent stream after about three minutes (then resends it 
 share one lock (`ReentrantLock`, not `synchronized`: the writers run on virtual threads), so a
 keepalive never lands inside another event, and none is sent before the opening or after the end.
 
+**A keepalive that fails means the client is gone** (Ai-router#19, 2026-11-22). While the backend
+is silent (waiting in a node's queue, or reading a long prompt) no event is written, so nothing else
+would notice. `EventWriter.keepAlive` then marks the writer gone (`clientGone()`) and interrupts the
+thread running the call: a request waiting in the router's node gate leaves the line, and a blocking
+HTTP call is cancelled. When the call runs on its own thread (`EarlyStart`, Anthropic streams), the
+writer's interrupted wait cancels the call's thread too. The interrupted call's failure is not
+written to the client (it's gone), and the interrupt is cleared when the call ends. NDJSON (Ollama)
+and non-streamed responses have no keepalive, so they still only notice at their next write.
+
 ### Completions and embeddings (3.2)
 
 Two optional SPIs beside `ChatBackend`, injected as `Optional<…>` (no bean → the endpoints answer
