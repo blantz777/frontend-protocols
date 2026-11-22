@@ -153,6 +153,19 @@ class SessionIdExtractorTest {
     }
 
     @Test
+    @DisplayName("keys by the conversation when there is a first message, else the IP")
+    void geminiByConversation() {
+      final org.springframework.mock.web.MockHttpServletRequest r =
+          new org.springframework.mock.web.MockHttpServletRequest();
+      r.setRemoteAddr("10.0.0.5");
+      final String a = extractor.extractGemini(r, "hi");
+      assertTrue(a.matches("gemini:[0-9a-f]{16}"));
+      assertNotEquals(a, extractor.extractGemini(r, "other"));
+      assertEquals("gemini:10.0.0.5", extractor.extractGemini(r, " "));
+      assertNull(extractor.fromConversation(r, "ollama", null));
+    }
+
+    @Test
     @DisplayName("returns gemini: + remoteAddr when X-Session-Id is absent")
     void withoutSessionHeader() {
       when(request.getHeader("X-Session-Id")).thenReturn(null);

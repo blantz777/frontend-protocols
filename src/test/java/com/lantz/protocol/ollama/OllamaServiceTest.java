@@ -49,7 +49,41 @@ class OllamaServiceTest {
                     new ChatTurn("assistant", "a cat")),
                 r.history()),
         () -> assertTrue(r.historyAuthoritative()),
-        () -> assertEquals("ollama:127.0.0.1", r.sessionId()));
+        () ->
+            assertEquals(
+                new com.lantz.protocol.utils.SessionIdExtractor()
+                    .fromConversation(new MockHttpServletRequest(), "ollama", "look"),
+                r.sessionId()));
+  }
+
+  @Test
+  @DisplayName("each conversation from one machine has its own session, history authoritative")
+  void sessionPerConversation() throws Exception {
+    final ChatRequest a =
+        service.decodeChat(
+            mapper.readTree("{\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}"),
+            new MockHttpServletRequest("POST", "/api/chat"));
+    final ChatRequest b =
+        service.decodeChat(
+            mapper.readTree("{\"messages\":[{\"role\":\"user\",\"content\":\"other\"}]}"),
+            new MockHttpServletRequest("POST", "/api/chat"));
+    final MockHttpServletRequest withHeader = new MockHttpServletRequest("POST", "/api/chat");
+    withHeader.addHeader("X-Session-Id", "s1");
+    final ChatRequest c =
+        service.decodeChat(
+            mapper.readTree("{\"messages\":[{\"role\":\"user\",\"content\":\"hello\"}]}"),
+            withHeader);
+    final ChatRequest noUser =
+        service.decodeChat(
+            mapper.readTree("{\"messages\":[{\"role\":\"system\",\"content\":\"x\"}]}"),
+            new MockHttpServletRequest("POST", "/api/chat"));
+    assertAll(
+        () -> assertTrue(a.sessionId().matches("ollama:[0-9a-f]{16}")),
+        () -> assertTrue(!a.sessionId().equals(b.sessionId())),
+        () -> assertTrue(a.historyAuthoritative()),
+        () -> assertEquals("react:s1", c.sessionId()),
+        () -> assertTrue(!c.historyAuthoritative()),
+        () -> assertEquals("ollama:127.0.0.1", noUser.sessionId()));
   }
 
   @Test

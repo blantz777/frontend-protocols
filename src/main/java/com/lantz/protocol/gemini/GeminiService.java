@@ -55,7 +55,7 @@ public class GeminiService {
    */
   public GeminiResponse generate(
       final String model, final GeminiRequest body, final HttpServletRequest httpReq) {
-    final String sessionId = sessionIds.extractGemini(httpReq);
+    final String sessionId = sessionIds.extractGemini(httpReq, firstUserText(body));
     final String prompt = adapter.toPrompt(body);
     log.info(
         "GeminiService: model={} sessionId={} prompt={} chars", model, sessionId, prompt.length());
@@ -87,7 +87,7 @@ public class GeminiService {
       final HttpServletRequest httpReq,
       final HttpServletResponse httpResp)
       throws Exception {
-    final String sessionId = sessionIds.extractGemini(httpReq);
+    final String sessionId = sessionIds.extractGemini(httpReq, firstUserText(body));
     final String prompt = adapter.toPrompt(body, false);
     log.info(
         "GeminiService SSE: model={} sessionId={} prompt={} chars",
@@ -113,5 +113,22 @@ public class GeminiService {
     writer.write("data: " + json + "\n\n");
     writer.flush();
     httpResp.flushBuffer();
+  }
+
+  /** The text of the conversation's first user turn, or {@code null}. */
+  static String firstUserText(final GeminiRequest body) {
+    if (body == null || body.contents() == null) return null;
+    for (final GeminiRequest.GeminiContent c : body.contents()) {
+      if (c != null && !"model".equals(c.role()) && c.parts() != null) {
+        final StringBuilder sb = new StringBuilder();
+        c.parts()
+            .forEach(
+                p -> {
+                  if (p != null && p.text() != null) sb.append(p.text());
+                });
+        if (!sb.isEmpty()) return sb.toString();
+      }
+    }
+    return null;
   }
 }

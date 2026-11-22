@@ -34,7 +34,9 @@ class GeminiGoldenTest {
     assertGolden("gemini/generate", f.mvc(), call("generateContent"));
     assertEquals(List.of("You are a scorer\nRate this"), f.answeredPrompts);
     assertTrue(f.requests.get(0).has(ChatRequest.Flag.AUXILIARY), "scorer calls are auxiliary");
-    assertEquals(List.of("gemini:127.0.0.1"), f.sessions);
+    // Keyed by the conversation's first user message, not the IP alone (Ai-router#18).
+    assertEquals(1, f.sessions.size());
+    assertTrue(f.sessions.get(0).matches("gemini:[0-9a-f]{16}"), f.sessions.get(0));
   }
 
   @Test

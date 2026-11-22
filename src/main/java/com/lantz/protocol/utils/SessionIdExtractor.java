@@ -16,6 +16,11 @@ import org.springframework.stereotype.Component;
 /**
  * Derives a stable session ID from the incoming HTTP request using a per-client strategy.
  *
+ * <p>A client that resends its whole conversation and names no session (OpenAI, Ollama and Gemini
+ * clients) is keyed by its IP plus the conversation's first user message ({@link
+ * #fromConversation}), so two windows on one machine have their own sessions (Ai-router#18); the
+ * bare IP is only the last resort.
+ *
  * <ul>
  *   <li><strong>OpenWebUI</strong> — reads the {@code id} field from the OpenAI request body (set
  *       as the conversation ID before calling this method).
@@ -131,8 +136,22 @@ public class SessionIdExtractor {
    * @return {@code "openai:"} plus 16 hex characters, or {@code null} if there's no message
    */
   public String fromConversation(HttpServletRequest req, String firstUserMessage) {
+    return fromConversation(req, "openai", firstUserMessage);
+  }
+
+  /**
+   * {@link #fromConversation(HttpServletRequest, String)} for another protocol's clients (Ollama,
+   * Gemini), which also resend the whole conversation: Ai-router#18, where every window on a
+   * machine shared one session (and a "yes" in one confirmed a tool call held in another).
+   *
+   * @param req the incoming HTTP request
+   * @param protocol the id's prefix ({@code ollama}, {@code gemini})
+   * @param firstUserMessage the text of the conversation's first user message
+   * @return {@code protocol + ":"} plus 16 hex characters, or {@code null} if there's no message
+   */
+  public String fromConversation(HttpServletRequest req, String protocol, String firstUserMessage) {
     if (firstUserMessage == null || firstUserMessage.isBlank()) return null;
-    return "openai:" + sha256(req.getRemoteAddr() + "\n" + firstUserMessage).substring(0, 16);
+    return protocol + ":" + sha256(req.getRemoteAddr() + "\n" + firstUserMessage).substring(0, 16);
   }
 
   /**
@@ -146,9 +165,22 @@ public class SessionIdExtractor {
    * @return a session identifier string, never {@code null}
    */
   public String extractGemini(HttpServletRequest req) {
+    return extractGemini(req, null);
+  }
+
+  /**
+   * {@link #extractGemini(HttpServletRequest)}, keyed by the conversation when there is no header:
+   * the client's IP plus the conversation's first user message (Ai-router#18).
+   *
+   * @param req the incoming HTTP request
+   * @param firstUserMessage the conversation's first user message, or {@code null}
+   * @return a session identifier string, never {@code null}
+   */
+  public String extractGemini(HttpServletRequest req, String firstUserMessage) {
     String xSession = req.getHeader("X-Session-Id");
     if (xSession != null && !xSession.isBlank()) return xSession;
-    return "gemini:" + req.getRemoteAddr();
+    String derived = fromConversation(req, "gemini", firstUserMessage);
+    return derived != null ? derived : "gemini:" + req.getRemoteAddr();
   }
 
   private String sha256(String input) {

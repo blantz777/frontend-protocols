@@ -274,9 +274,18 @@ public class OllamaService {
    * @return the request
    */
   ChatRequest decodeChat(final JsonNode body, final HttpServletRequest req) {
-    final String sessionId =
-        sessionIdExtractor.extract(req, adapter.extractConversationId(body), null);
     final JsonNode messages = body.path("messages");
+    String sessionId = sessionIdExtractor.extract(req, adapter.extractConversationId(body), null);
+    boolean derived = false;
+    if (sessionId == null || sessionId.startsWith("ollama:")) {
+      // No session from the client: key it by the conversation, not the machine (Ai-router#18).
+      final String fromConversation =
+          sessionIdExtractor.fromConversation(req, "ollama", firstUserMessage(messages));
+      if (fromConversation != null) {
+        sessionId = fromConversation;
+        derived = true;
+      }
+    }
     int current = -1;
     for (int i = messages.size() - 1; i >= 0; i--) {
       if ("user".equals(messages.get(i).path("role").asText(""))) {
@@ -298,11 +307,20 @@ public class OllamaService {
         .model(adapter.extractModel(body))
         .sessionId(sessionId != null ? sessionId : UUID.randomUUID().toString())
         .images(current >= 0 ? images(messages.get(current)) : List.of())
-        .history(history, !history.isEmpty())
+        // A derived session is keyed by the first message, so a new conversation that opens the
+        // same way reuses it: its first turn's empty history clears it (as for OpenAI).
+        .history(history, derived || !history.isEmpty())
         .stream(body.path("stream").asBoolean(false))
         .rawBody(body)
         .clientTools(clientTools.tools(), clientTools.messages())
         .build();
+  }
+
+  private static String firstUserMessage(final JsonNode messages) {
+    for (final JsonNode msg : messages) {
+      if ("user".equals(msg.path("role").asText(""))) return msg.path("content").asText("");
+    }
+    return null;
   }
 
   private static List<String> images(final JsonNode message) {
