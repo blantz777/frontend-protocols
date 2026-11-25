@@ -28,9 +28,9 @@ public final class Streams {
   private static final ExecutorService EXECUTOR = Executors.newVirtualThreadPerTaskExecutor();
 
   /**
-   * How long an SSE response may stay silent before it gets a keepalive. A long prompt can keep a
-   * model from writing its first token for minutes, and clients give up on a silent stream (Claude
-   * Code abandons one after about three minutes and resends it without streaming).
+   * How long an SSE or NDJSON response may stay silent before it gets a keepalive. A long prompt
+   * can keep a model from writing its first token for minutes, and clients give up on a silent
+   * stream (Claude Code abandons one after about three minutes and resends it without streaming).
    */
   public static final long KEEPALIVE_MS = 15_000;
 
@@ -179,7 +179,32 @@ public final class Streams {
    */
   public static StreamingResponseBody ndjson(
       final Function<OutputStream, EventWriter> writers, final BackendCall call) {
-    return out -> writers.apply(out).run(call);
+    return ndjson(KEEPALIVE_MS, writers, call);
+  }
+
+  /**
+   * Streams any backend call's answer as NDJSON, with the format's keepalive whenever the response
+   * has been silent for {@code keepAliveMs}: as for SSE, a keepalive that can't be written means
+   * the client is gone, and the call is interrupted (Ai-router#19).
+   *
+   * @param keepAliveMs the silence before a keepalive; {@code 0} or less sends none
+   * @param writers makes the format's writer for the response stream
+   * @param call the backend call
+   * @return the body to return from the controller
+   */
+  public static StreamingResponseBody ndjson(
+      final long keepAliveMs,
+      final Function<OutputStream, EventWriter> writers,
+      final BackendCall call) {
+    return out -> {
+      final EventWriter writer = writers.apply(out);
+      final ScheduledFuture<?> beat = keepAlive(writer, keepAliveMs);
+      try {
+        writer.run(call);
+      } finally {
+        if (beat != null) beat.cancel(false);
+      }
+    };
   }
 
   /**

@@ -84,6 +84,17 @@ final class NdjsonWriter extends EventWriter {
     line(chunk);
   }
 
+  /**
+   * A {@code "done": false} line with empty content ({@code message.content} or {@code response}):
+   * Ollama sends such lines itself and its clients show nothing for them, so it can probe a silent
+   * response for a client that has gone (Ai-router#19). A blank line can't: the Ollama CLI's parser
+   * rejects it.
+   */
+  @Override
+  protected void writeKeepAlive() throws IOException {
+    writeText("");
+  }
+
   @Override
   protected void writeProgress(final String message) throws IOException {
     if (message != null && !message.isEmpty()) writeText(message);

@@ -35,4 +35,24 @@ class NdjsonWriterTest {
         .accept(new ChatEvent.ToolUse("t", JsonNodeFactory.instance.objectNode()));
     assertEquals("{\"error\":\"Tool 't' cannot be run by this client\"}\n", out.toString());
   }
+
+  @Test
+  @DisplayName(
+      "the keepalive is an empty, not-done line: message content for chat, response for generate")
+  void keepAlive() throws Exception {
+    final NdjsonWriter chat = new NdjsonWriter(out, new ObjectMapper(), "m", false);
+    chat.writeKeepAlive();
+    final ObjectMapper json = new ObjectMapper();
+    final com.fasterxml.jackson.databind.JsonNode line = json.readTree(out.toString().strip());
+    assertAll(
+        () -> assertEquals("", line.path("message").path("content").asText("x")),
+        () -> assertEquals("assistant", line.path("message").path("role").asText()),
+        () -> assertEquals(false, line.path("done").asBoolean(true)));
+    out.reset();
+    new NdjsonWriter(out, json, "m", true).writeKeepAlive();
+    final com.fasterxml.jackson.databind.JsonNode gen = json.readTree(out.toString().strip());
+    assertAll(
+        () -> assertEquals("", gen.path("response").asText("x")),
+        () -> assertEquals(false, gen.path("done").asBoolean(true)));
+  }
 }

@@ -248,4 +248,25 @@ class StreamsTest {
     assertEquals(true, ended.await(5, TimeUnit.SECONDS));
     assertEquals(List.of("open", "hi", "end"), List.copyOf(calls));
   }
+
+  @Test
+  @DisplayName("ndjson sends keepalives while the backend is silent (Ai-router#19), none at 0")
+  void ndjsonKeepAlive() throws Exception {
+    final List<String> calls = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    final CountDownLatch ended = new CountDownLatch(1);
+    Streams.ndjson(30, out -> recorder(calls, ended), sink -> slow(300).chat(REQUEST, sink))
+        .writeTo(new java.io.ByteArrayOutputStream());
+    assertEquals(true, ended.await(5, TimeUnit.SECONDS));
+    Thread.sleep(150);
+    final List<String> seen = List.copyOf(calls);
+    assertEquals(true, seen.indexOf("hi") > 1, "keepalives before the text: " + seen);
+    assertEquals(true, seen.subList(1, seen.indexOf("hi")).stream().allMatch("keepalive"::equals));
+    assertEquals(List.of("hi", "end"), seen.subList(seen.indexOf("hi"), seen.size()));
+
+    final List<String> none = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    final CountDownLatch done = new CountDownLatch(1);
+    Streams.ndjson(0, out -> recorder(none, done), sink -> slow(100).chat(REQUEST, sink))
+        .writeTo(new java.io.ByteArrayOutputStream());
+    assertEquals(List.of("open", "hi", "end"), List.copyOf(none));
+  }
 }

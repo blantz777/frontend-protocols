@@ -94,7 +94,9 @@ A count the backend doesn't send is 0, as before.
 **SSE keepalive.** `Streams.sse` ticks every `KEEPALIVE_MS / 3`; once a response has been silent for
 `Streams.KEEPALIVE_MS` (15 s) the writer sends its keepalive (`EventWriter.keepAlive` →
 `writeKeepAlive`): Anthropic `event: ping`, OpenAI chat and completions an SSE comment
-(`:keepalive`); NDJSON has none. A model reading a long prompt can stay silent for minutes, and
+(`:keepalive`); NDJSON (`Streams.ndjson`, since 2026-11-25) a `"done": false` line with empty
+content (`message.content` or `response`), which Ollama sends itself and its clients show nothing
+for (a blank line would break the Ollama CLI's parser). A model reading a long prompt can stay silent for minutes, and
 Claude Code abandons a silent stream after about three minutes (then resends it unstreamed). Writes
 share one lock (`ReentrantLock`, not `synchronized`: the writers run on virtual threads), so a
 keepalive never lands inside another event, and none is sent before the opening or after the end.
@@ -105,8 +107,9 @@ would notice. `EventWriter.keepAlive` then marks the writer gone (`clientGone()`
 thread running the call: a request waiting in the router's node gate leaves the line, and a blocking
 HTTP call is cancelled. When the call runs on its own thread (`EarlyStart`, Anthropic streams), the
 writer's interrupted wait cancels the call's thread too. The interrupted call's failure is not
-written to the client (it's gone), and the interrupt is cleared when the call ends. NDJSON (Ollama)
-and non-streamed responses have no keepalive, so they still only notice at their next write.
+written to the client (it's gone), and the interrupt is cleared when the call ends. Non-streamed
+responses have no keepalive (nothing can be written before the status is chosen), so they still
+only notice at their next write, bounded by the router's 30-minute limit.
 
 ### Completions and embeddings (3.2)
 
