@@ -111,7 +111,7 @@ public class OpenAiService {
     boolean derived = false;
     if (sessionId == null) {
       sessionId = sessionIdExtractor.fromConversation(req, firstUserMessage(body));
-      derived = sessionId != null;
+      derived = true; // only counts with a session (checked below)
     }
     final List<ChatTurn> history = priorTurns(body);
     final ClientToolCodec.Decoded clientTools = ClientToolCodec.openAi(body);
@@ -136,11 +136,8 @@ public class OpenAiService {
     final List<ChatTurn> turns = new ArrayList<>();
     final JsonNode messages = body.path("messages");
     int current = -1;
-    for (int i = messages.size() - 1; i >= 0; i--) {
-      if ("user".equals(messages.get(i).path("role").asText(""))) {
-        current = i;
-        break;
-      }
+    for (int i = 0; i < messages.size(); i++) {
+      if ("user".equals(messages.get(i).path("role").asText(""))) current = i;
     }
     for (int i = 0; i < current; i++) {
       final JsonNode msg = messages.get(i);
@@ -154,7 +151,7 @@ public class OpenAiService {
   }
 
   /** Returns the text of the conversation's first user message, or {@code null} if none. */
-  private static String firstUserMessage(final JsonNode body) {
+  static String firstUserMessage(final JsonNode body) {
     for (final JsonNode msg : body.path("messages")) {
       if ("user".equals(msg.path("role").asText(""))) return text(msg.path("content"));
     }

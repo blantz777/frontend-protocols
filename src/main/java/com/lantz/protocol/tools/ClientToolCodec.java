@@ -131,9 +131,7 @@ public final class ClientToolCodec {
         final String id = block.path("tool_use_id").asText(null);
         final String result = blocksText(block.path(CONTENT));
         final boolean failed = block.path("is_error").asBoolean(false);
-        out.add(
-            Message.tool(
-                id, id == null ? null : toolNames.get(id), failed ? "Error: " + result : result));
+        out.add(Message.tool(id, toolNames.get(id), failed ? "Error: " + result : result));
       } else if (TEXT.equals(type)) {
         append(text, block.path(TEXT).asText(""));
       } else if ("image".equals(type)
@@ -164,7 +162,7 @@ public final class ClientToolCodec {
       final String role = msg.path(ROLE).asText();
       final JsonNode content = msg.path(CONTENT);
       switch (role) {
-        case "system", "developer" -> messages.add(Message.system(partsText(content)));
+        case "system", "developer" -> messages.add(Message.system(blocksText(content)));
         case "assistant" -> {
           final List<ToolCall> calls = new ArrayList<>();
           for (final JsonNode call : msg.path(TOOL_CALLS)) {
@@ -173,13 +171,13 @@ public final class ClientToolCodec {
             if (id != null) toolNames.put(id, name);
             calls.add(new ToolCall(id, name, parseArguments(call.path(FUNCTION).get(ARGUMENTS))));
           }
-          messages.add(Message.assistant(partsText(content), calls));
+          messages.add(Message.assistant(blocksText(content), calls));
         }
         case "tool" -> {
           final String id = msg.path("tool_call_id").asText(null);
-          messages.add(Message.tool(id, id == null ? null : toolNames.get(id), partsText(content)));
+          messages.add(Message.tool(id, toolNames.get(id), blocksText(content)));
         }
-        default -> messages.add(Message.user(partsText(content), dataImages(content)));
+        default -> messages.add(Message.user(blocksText(content), dataImages(content)));
       }
     }
     return new Decoded(tools, messages);
@@ -334,19 +332,18 @@ public final class ClientToolCodec {
     return schema;
   }
 
-  /** A text value, or the text of Anthropic blocks / OpenAI parts, joined with newlines. */
+  /**
+   * A text value, or the text of Anthropic blocks / OpenAI parts, joined with newlines; {@code ""}
+   * for a missing or null node.
+   */
   private static String blocksText(final JsonNode node) {
     if (node.isTextual()) return node.asText();
     final StringBuilder sb = new StringBuilder();
     for (final JsonNode block : node) {
       if (block.isTextual()) append(sb, block.asText());
-      else if (block.has(TEXT)) append(sb, block.path(TEXT).asText(""));
+      else append(sb, block.path(TEXT).asText(""));
     }
     return sb.toString();
-  }
-
-  private static String partsText(final JsonNode content) {
-    return content.isMissingNode() || content.isNull() ? "" : blocksText(content);
   }
 
   /** The base64 payloads of OpenAI {@code image_url} parts given as {@code data:} URLs. */
@@ -354,8 +351,9 @@ public final class ClientToolCodec {
     final List<String> images = new ArrayList<>();
     for (final JsonNode part : content) {
       final String url = part.path("image_url").path("url").asText("");
-      final int comma = url.indexOf(',');
-      if (url.startsWith("data:") && comma > 0) images.add(url.substring(comma + 1));
+      if (url.startsWith("data:") && url.contains(",")) {
+        images.add(url.substring(url.indexOf(',') + 1));
+      }
     }
     return images;
   }

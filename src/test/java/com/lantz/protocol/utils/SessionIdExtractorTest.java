@@ -312,4 +312,41 @@ class SessionIdExtractorTest {
           () -> assertNull(extractor.claudeCodeSession(request, null)));
     }
   }
+
+  // ── edge cases (mutation testing) ─────────────────────────────────────────
+
+  @Nested
+  @DisplayName("edge cases")
+  class EdgeCases {
+
+    private org.springframework.mock.web.MockHttpServletRequest messages() {
+      return new org.springframework.mock.web.MockHttpServletRequest("POST", "/v1/messages");
+    }
+
+    @Test
+    @DisplayName("Claude Code: each API key has its own session, hashed with the hour")
+    void apiKeysDiffer() throws Exception {
+      final String a = extractor.extract(messages(), null, "sk-a");
+      final String b = extractor.extract(messages(), null, "sk-b");
+      final java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+      final String expected =
+          "claude:"
+              + java.util.HexFormat.of()
+                  .formatHex(
+                      md.digest(
+                          ("sk-a:" + java.time.Instant.now().getEpochSecond() / 3600)
+                              .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                  .substring(0, 16);
+      assertAll(() -> assertNotEquals(a, b), () -> assertEquals(expected, a));
+    }
+
+    @Test
+    @DisplayName("a metadata user_id that is not a JSON object carries no session")
+    void userIdNotAnObject() throws Exception {
+      final com.fasterxml.jackson.databind.node.ObjectNode body =
+          new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+      body.putObject("metadata").put("user_id", " {\"session_id\":\"abc\"}");
+      assertNull(extractor.claudeCodeSession(messages(), body));
+    }
+  }
 }

@@ -221,4 +221,26 @@ class GeminiAdapterTest {
         () ->
             assertEquals("my reply", response.candidates().get(0).content().parts().get(0).text()));
   }
+
+  @Test
+  @DisplayName(
+      "toPrompt: the last user turn even when a model turn follows; blank and null parts drop")
+  void toPromptSkipsModelAndBlanks() {
+    GeminiRequest req =
+        new GeminiRequest(
+            List.of(
+                new GeminiRequest.GeminiContent(
+                    "user",
+                    java.util.Arrays.asList(
+                        new GeminiRequest.GeminiContent.Part("hello"),
+                        new GeminiRequest.GeminiContent.Part(null),
+                        new GeminiRequest.GeminiContent.Part("  "),
+                        new GeminiRequest.GeminiContent.Part(
+                            "<session_context>cwd</session_context>\n"))),
+                new GeminiRequest.GeminiContent(
+                    "model", List.of(new GeminiRequest.GeminiContent.Part("model reply")))),
+            null,
+            null);
+    assertEquals("hello", adapter.toPrompt(req));
+  }
 }

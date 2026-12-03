@@ -55,8 +55,7 @@ public class AnthropicUtils {
             .replaceAll("(?s)<local-command-caveat>.*?</local-command-caveat>", "");
 
     // <command-args> and <session> wrap real user text — strip tags, keep content
-    Matcher cmdArgs = Pattern.compile("(?s)<command-args>(.*?)</command-args>").matcher(cleaned);
-    if (cmdArgs.find()) cleaned = cmdArgs.replaceAll("$1");
+    cleaned = cleaned.replaceAll("(?s)<command-args>(.*?)</command-args>", "$1");
 
     Matcher session = Pattern.compile("(?s)<session>(.*?)</session>").matcher(cleaned);
     if (session.find()) cleaned = session.group(1);
@@ -112,7 +111,7 @@ public class AnthropicUtils {
    * @return bare tool name, or {@code null} if not an MCP slash-command message
    */
   public String extractSlashCommandTool(String rawPrompt) {
-    if (rawPrompt == null || rawPrompt.isBlank()) return null;
+    if (rawPrompt == null) return null; // a blank prompt matches none of the patterns
 
     Matcher m =
         Pattern.compile("(?i)<command-(?:name|message)>\\s*/?mcp__[^_<]+__([^<\\s]+)")
@@ -137,7 +136,7 @@ public class AnthropicUtils {
    * @return the argument content, or {@code null} if absent or blank
    */
   public String extractSlashCommandArgs(String rawPrompt) {
-    if (rawPrompt == null || rawPrompt.isBlank()) return null;
+    if (rawPrompt == null) return null; // a blank prompt matches none of the patterns
     Matcher m = Pattern.compile("(?s)<command-args>(.*?)</command-args>").matcher(rawPrompt);
     if (!m.find()) return null;
     String content = m.group(1).strip();
@@ -158,7 +157,7 @@ public class AnthropicUtils {
    * @return the inline argument, or {@code null} if no slash-command line is found
    */
   public String extractInlineSlashCommandArgs(String rawPrompt) {
-    if (rawPrompt == null || rawPrompt.isBlank()) return null;
+    if (rawPrompt == null) return null; // a blank prompt matches none of the patterns
     Matcher m = Pattern.compile("(?m)^/?mcp__[^_\\s]+__\\S+\\s+(.+)$").matcher(rawPrompt);
     if (!m.find()) return null;
     String args = m.group(1).strip();

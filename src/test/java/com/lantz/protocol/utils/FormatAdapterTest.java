@@ -303,4 +303,93 @@ class FormatAdapterTest {
       assertEquals(0, result.path("data").size());
     }
   }
+
+  // ── edge cases (mutation testing) ─────────────────────────────────────────
+
+  @Nested
+  @DisplayName("edge cases")
+  class EdgeCases {
+
+    private final com.lantz.protocol.backend.ToolCall call =
+        new com.lantz.protocol.backend.ToolCall("c1", "f", mapper.createObjectNode());
+
+    @Test
+    @DisplayName("the last user message with text wins; non-text blocks and odd shapes give none")
+    void lastUserContent() throws Exception {
+      assertAll(
+          () ->
+              assertEquals(
+                  "",
+                  adapter.extractPrompt(
+                      mapper.readTree("{\"messages\":{\"a\":1}}"), FormatAdapter.Format.OPENAI)),
+          () ->
+              assertEquals(
+                  "earlier",
+                  adapter.extractPrompt(
+                      mapper.readTree(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":\"earlier\"},"
+                              + "{\"role\":\"user\",\"content\":{\"type\":\"text\",\"text\":\"x\"}}]}"),
+                      FormatAdapter.Format.OPENAI),
+                  "a content object is skipped"),
+          () ->
+              assertEquals(
+                  "a",
+                  adapter.extractPrompt(
+                      mapper.readTree(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":["
+                              + "{\"type\":\"text\",\"text\":\"a\"},{\"type\":\"thinking\",\"text\":\"t\"}]}]}"),
+                      FormatAdapter.Format.ANTHROPIC)));
+    }
+
+    @Test
+    @DisplayName("with tool calls, the content is null only when there is no text")
+    void openAiCallsContent() {
+      assertAll(
+          () ->
+              assertTrue(
+                  adapter
+                      .wrapOpenAi(null, "m", List.of(call))
+                      .at("/choices/0/message/content")
+                      .isNull()),
+          () ->
+              assertTrue(
+                  adapter
+                      .wrapOpenAi("", "m", List.of(call))
+                      .at("/choices/0/message/content")
+                      .isNull()),
+          () ->
+              assertEquals(
+                  "pre",
+                  adapter
+                      .wrapOpenAi("pre", "m", List.of(call))
+                      .at("/choices/0/message/content")
+                      .asText()));
+    }
+
+    @Test
+    @DisplayName("with tool calls, the text block is kept only when there is text")
+    void anthropicCallsContent() {
+      assertAll(
+          () ->
+              assertEquals(
+                  "tool_use",
+                  adapter.wrapAnthropic(null, "m", List.of(call)).at("/content/0/type").asText()),
+          () ->
+              assertEquals(
+                  "tool_use",
+                  adapter.wrapAnthropic("", "m", List.of(call)).at("/content/0/type").asText()),
+          () ->
+              assertEquals(
+                  "pre",
+                  adapter.wrapAnthropic("pre", "m", List.of(call)).at("/content/0/text").asText()));
+    }
+
+    @Test
+    @DisplayName("created is the current time in seconds")
+    void createdSeconds() {
+      final long now = System.currentTimeMillis() / 1000;
+      final long created = adapter.wrapOpenAi("x", "m").path("created").asLong();
+      assertTrue(Math.abs(created - now) < 60, "created " + created + " vs " + now);
+    }
+  }
 }

@@ -21,6 +21,10 @@ frontend-protocols` (this library + Ai-router, from source).
 JaCoCo enforces **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (`check.dependsOn
 jacocoTestCoverageVerification`). Javadoc is expanded to `javadoc/` after every build.
 
+PIT mutation score (`./gradlew pitest`, STRONGER): **99.0%** (1,046/1,057, 2026-12-02). The 11
+survivors are equivalent or unobservable (keepalive-ticker cancellation, the tool-id map's expiry
+sweep, nanosecond boundaries, `""` vs `null` for a session id that is then blank-checked).
+
 ## Dependencies
 
 - **Java 27**, library conventions (`java-library`).

@@ -371,4 +371,74 @@ class EventWriterTest {
         REQUEST);
     assertEquals(List.of("open", "x", "end"), calls);
   }
+
+  @Test
+  @DisplayName("a finished answer leaves the client not gone and the writer unlocked")
+  void finishedState() throws Exception {
+    w.run(backend(s -> s.text("a")), REQUEST);
+    final Thread late = Thread.ofVirtual().start(() -> w.accept(new ChatEvent.Text("late")));
+    assertAll(
+        () -> assertFalse(w.clientGone()),
+        () -> assertTrue(late.join(java.time.Duration.ofSeconds(5)), "a later event isn't blocked"),
+        () -> assertEquals(List.of("open", "text:a", "end:0:true"), w.calls));
+  }
+
+  @Test
+  @DisplayName("keepAlive waits for the full silence, measured from the last write")
+  void keepAliveSilence() throws IOException {
+    w.run(
+        backend(
+            s -> {
+              w.keepAlive(java.util.concurrent.TimeUnit.SECONDS.toNanos(1));
+              s.text("a");
+            }),
+        REQUEST);
+    assertEquals(List.of("open", "text:a", "end:0:true"), w.calls);
+  }
+
+  @Test
+  @DisplayName("the call's own interrupt is left alone when the client is still there")
+  void ownInterruptKept() throws IOException {
+    w.run(
+        backend(
+            s -> {
+              s.text("a");
+              Thread.currentThread().interrupt();
+            }),
+        REQUEST);
+    assertTrue(Thread.interrupted(), "the call's interrupt is still set");
+  }
+
+  @Test
+  @DisplayName("the keepalive's interrupt is cleared once the call stops, even if the call kept it")
+  void keepAliveInterruptCleared() throws Exception {
+    final Recorder w = new Recorder();
+    final java.util.concurrent.CountDownLatch waiting = new java.util.concurrent.CountDownLatch(1);
+    final Thread beat =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  try {
+                    waiting.await();
+                  } catch (InterruptedException e) {
+                    return;
+                  }
+                  w.failOn = "keepalive";
+                  w.keepAlive(0);
+                });
+    w.run(
+        backend(
+            sink -> {
+              waiting.countDown();
+              final long deadline = System.nanoTime() + 5_000_000_000L;
+              while (!Thread.currentThread().isInterrupted() && System.nanoTime() < deadline) {
+                Thread.onSpinWait();
+              }
+              throw new IllegalStateException("stopped");
+            }),
+        REQUEST);
+    beat.join();
+    assertTrue(w.clientGone());
+    assertFalse(Thread.interrupted(), "the interrupt doesn't leak");
+  }
 }

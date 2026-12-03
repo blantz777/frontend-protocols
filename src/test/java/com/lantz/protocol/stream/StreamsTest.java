@@ -269,4 +269,43 @@ class StreamsTest {
         .writeTo(new java.io.ByteArrayOutputStream());
     assertEquals(List.of("open", "hi", "end"), List.copyOf(none));
   }
+
+  @Test
+  @DisplayName("a Reply without tool calls has an empty list")
+  void replyNullCalls() {
+    assertEquals(List.of(), new Streams.Reply("t", null, null, null).toolCalls());
+  }
+
+  @Test
+  @DisplayName("keepalives come about every interval, not every three intervals")
+  void keepAliveRate() throws Exception {
+    final List<String> calls = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    final CountDownLatch ended = new CountDownLatch(1);
+    Streams.ndjson(60, out -> recorder(calls, ended), sink -> slow(700).chat(REQUEST, sink))
+        .writeTo(new java.io.ByteArrayOutputStream());
+    assertEquals(true, ended.await(5, TimeUnit.SECONDS));
+    final long beats = List.copyOf(calls).stream().filter("keepalive"::equals).count();
+    assertEquals(true, beats >= 5, "keepalives in 700 ms at 60 ms: " + beats);
+  }
+
+  @Test
+  @DisplayName("sse with no keepalive interval still completes the emitter")
+  void sseNoKeepAliveCompletes() throws Exception {
+    final List<String> calls = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    final CountDownLatch ended = new CountDownLatch(1);
+    final SseEmitter emitter =
+        Streams.sse(5_000, 0, e -> recorder(calls, ended), sink -> sink.text("hi"));
+    assertEquals(true, ended.await(5, TimeUnit.SECONDS));
+    final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    boolean completed = false;
+    while (!completed && System.nanoTime() < deadline) {
+      try {
+        emitter.send("x");
+        Thread.sleep(10);
+      } catch (IllegalStateException e) {
+        completed = true; // "already completed"
+      }
+    }
+    assertEquals(true, completed, "the emitter was completed");
+  }
 }

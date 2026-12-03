@@ -2,6 +2,7 @@ package com.lantz.protocol.gemini;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lantz.protocol.gemini.GeminiRequest.GeminiContent;
 import com.lantz.protocol.gemini.GeminiRequest.GeminiContent.Part;
@@ -29,5 +30,38 @@ class GeminiFirstUserTextTest {
             null,
             null);
     assertEquals("Rate this", GeminiService.firstUserText(body));
+  }
+
+  @Test
+  @DisplayName("no user text anywhere: null")
+  void noUserText() {
+    assertNull(
+        GeminiService.firstUserText(
+            new GeminiRequest(
+                List.of(new GeminiContent("model", List.of(new Part("answer")))), null, null)));
+  }
+
+  @Test
+  @DisplayName("the SSE reply is flushed to the client")
+  void sseFlushed() throws Exception {
+    final jakarta.servlet.http.HttpServletResponse res =
+        org.mockito.Mockito.mock(jakarta.servlet.http.HttpServletResponse.class);
+    final java.io.StringWriter text = new java.io.StringWriter();
+    final java.io.PrintWriter writer = org.mockito.Mockito.spy(new java.io.PrintWriter(text));
+    org.mockito.Mockito.when(res.getWriter()).thenReturn(writer);
+    new GeminiService(
+            new com.lantz.protocol.testutil.RecordingBackend("hi"),
+            new GeminiAdapter(),
+            new com.lantz.protocol.utils.SessionIdExtractor(),
+            new com.fasterxml.jackson.databind.ObjectMapper())
+        .generateSse(
+            "m",
+            new GeminiRequest(
+                List.of(new GeminiContent("user", List.of(new Part("q")))), null, null),
+            new org.springframework.mock.web.MockHttpServletRequest(),
+            res);
+    org.mockito.Mockito.verify(writer).flush();
+    org.mockito.Mockito.verify(res).flushBuffer();
+    assertTrue(text.toString().startsWith("data: "), text.toString());
   }
 }

@@ -60,7 +60,7 @@ public class GeminiAdapter {
             last ->
                 last.parts().stream()
                     .map(GeminiRequest.GeminiContent.Part::text)
-                    .filter(t -> t != null && !t.isBlank())
+                    .filter(t -> t != null)
                     .map(t -> SESSION_CONTEXT.matcher(t).replaceAll(""))
                     .filter(t -> !t.isBlank())
                     .forEach(parts::add));

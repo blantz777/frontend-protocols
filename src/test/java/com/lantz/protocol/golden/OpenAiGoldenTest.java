@@ -1,13 +1,16 @@
 package com.lantz.protocol.golden;
 
 import static com.lantz.protocol.golden.Transcript.assertGolden;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lantz.protocol.backend.ChatTurn;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -169,5 +172,25 @@ class OpenAiGoldenTest {
   @Test
   void modelList() {
     assertGolden("openai/models", f.mvc(), get("/v1/models"));
+  }
+
+  @Test
+  @DisplayName("a stream without a model shows the backend's default")
+  void streamDefaultModel() {
+    f.fast("Hi");
+    final String missing =
+        Transcript.of(
+            f.mvc(),
+            chat("{\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"a\"}]}"));
+    final String blank =
+        Transcript.of(
+            f.mvc(),
+            chat(
+                "{\"model\":\" \",\"stream\":true,"
+                    + "\"messages\":[{\"role\":\"user\",\"content\":\"b\"}]}"));
+    assertAll(
+        () ->
+            assertTrue(missing.contains("\"model\":\"" + GoldenFixture.FAST_MODEL + "\""), missing),
+        () -> assertTrue(blank.contains("\"model\":\"" + GoldenFixture.FAST_MODEL + "\""), blank));
   }
 }

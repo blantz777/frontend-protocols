@@ -118,4 +118,34 @@ class OpenAiServiceTest {
         () -> assertEquals(7, usage.path("completion_tokens").asInt()),
         () -> assertEquals(47, usage.path("total_tokens").asInt()));
   }
+
+  @Test
+  @DisplayName("no session at all: the history is not authoritative")
+  void noSessionNoAuthority() throws Exception {
+    final ChatRequest r =
+        decode(
+            "{\"messages\":[{\"role\":\"assistant\",\"content\":\"hi\"},"
+                + "{\"role\":\"user\",\"content\":\"\"}]}");
+    assertAll(
+        () -> assertNull(r.sessionId()),
+        () -> assertEquals(List.of(new ChatTurn("assistant", "hi")), r.history()),
+        () -> assertFalse(r.historyAuthoritative()));
+  }
+
+  @Test
+  @DisplayName("the first user message, or null without one")
+  void firstUserMessage() throws Exception {
+    assertAll(
+        () ->
+            assertNull(
+                OpenAiService.firstUserMessage(
+                    mapper.readTree("{\"messages\":[{\"role\":\"system\",\"content\":\"s\"}]}"))),
+        () ->
+            assertEquals(
+                "a",
+                OpenAiService.firstUserMessage(
+                    mapper.readTree(
+                        "{\"messages\":[{\"role\":\"user\",\"content\":\"a\"},"
+                            + "{\"role\":\"user\",\"content\":\"b\"}]}"))));
+  }
 }

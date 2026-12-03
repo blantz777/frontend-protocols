@@ -258,4 +258,37 @@ class EarlyStartTest {
       Thread.currentThread().interrupt();
     }
   }
+
+  @Test
+  @DisplayName("held events are handed over once: attaching again replays nothing")
+  void heldOnce() {
+    final EarlyStart call = EarlyStart.start(sink -> sink.text("a"), executor);
+    assertNull(call.earlyFailure(5_000));
+    call.attached().call(recorder);
+    call.attached().call(recorder);
+    assertEquals(List.of(new ChatEvent.Text("a")), List.copyOf(received));
+  }
+
+  @Test
+  @DisplayName("a writer interrupted before the call's thread starts gets a disconnect")
+  void interruptedBeforeStart() throws Exception {
+    final java.util.List<Runnable> queued = new java.util.ArrayList<>();
+    final EarlyStart call = EarlyStart.start(sink -> sink.text("x"), queued::add);
+    final java.util.concurrent.atomic.AtomicReference<Throwable> thrown =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    final Thread writer =
+        Thread.ofVirtual()
+            .start(
+                () -> {
+                  try {
+                    call.attached().call(recorder);
+                  } catch (RuntimeException e) {
+                    thrown.set(e);
+                  }
+                });
+    Thread.sleep(50);
+    writer.interrupt();
+    writer.join(5_000);
+    assertTrue(thrown.get() instanceof ClientDisconnectedException, String.valueOf(thrown.get()));
+  }
 }

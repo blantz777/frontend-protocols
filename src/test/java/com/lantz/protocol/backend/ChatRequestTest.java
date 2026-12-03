@@ -108,4 +108,45 @@ class ChatRequestTest {
   void chatException() {
     assertEquals("m", new ChatException("m").getMessage());
   }
+
+  @Test
+  @DisplayName("client tools: none offered by default; the value records default their nulls")
+  void valueDefaults() {
+    final com.fasterxml.jackson.databind.node.ObjectNode schema =
+        JsonNodeFactory.instance.objectNode();
+    final ToolSpec spec = new ToolSpec("t", "desc", schema);
+    final CompletionRequest completion =
+        new CompletionRequest(Protocol.OLLAMA, null, null, null, null, null, null, true, false);
+    assertAll(
+        () -> assertFalse(ChatRequest.builder(Protocol.OPENAI, "p").build().hasClientTools()),
+        () ->
+            assertTrue(
+                ChatRequest.builder(Protocol.OPENAI, "p")
+                    .clientTools(List.of(spec), List.of())
+                    .build()
+                    .hasClientTools()),
+        () -> assertEquals("desc", spec.description()),
+        () -> assertEquals("", new ToolSpec("t", null, schema).description()),
+        () -> assertEquals("", completion.model()),
+        () -> assertEquals("", completion.prompt()),
+        () -> assertEquals(List.of(), completion.stop()),
+        () ->
+            assertEquals(
+                "m",
+                new CompletionRequest(
+                        Protocol.OLLAMA, "m", "p", null, null, null, null, true, false)
+                    .model()),
+        () ->
+            assertEquals(
+                "p",
+                new CompletionRequest(
+                        Protocol.OLLAMA, "m", "p", null, null, null, null, true, false)
+                    .prompt()),
+        () ->
+            assertEquals(
+                List.of("x"),
+                new CompletionRequest(
+                        Protocol.OLLAMA, "m", "p", null, null, null, List.of("x"), true, false)
+                    .stop()));
+  }
 }

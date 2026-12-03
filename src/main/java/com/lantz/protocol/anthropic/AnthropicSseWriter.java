@@ -143,7 +143,7 @@ final class AnthropicSseWriter extends EventWriter {
 
   @Override
   protected void writeEnd() throws IOException {
-    if (!hasText()) openTextBlock();
+    openTextBlock(); // no-op when text was written; else the empty block clients expect
     closeTextBlock();
     messageEnd("end_turn", outputTokens());
   }

@@ -60,4 +60,37 @@ class AnthropicSseWriterTest {
                 "event:error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"api_error\","
                     + "\"message\":\"bad\"}}"));
   }
+
+  @Test
+  @DisplayName("each client tool call is its own block, numbered in turn; an error without text")
+  void toolCallsAndBareError() throws Exception {
+    writer.accept(
+        new ChatEvent.ToolCalls(
+            java.util.List.of(
+                new com.lantz.protocol.backend.ToolCall(
+                    null, "a", JsonNodeFactory.instance.objectNode()),
+                new com.lantz.protocol.backend.ToolCall(
+                    null, "b", JsonNodeFactory.instance.objectNode())),
+            null,
+            null));
+    final String sent = emitter.sent();
+    final CapturingEmitter errors = new CapturingEmitter();
+    new AnthropicSseWriter(errors, new ObjectMapper(), "m", name -> "toolu_1").writeError(null);
+    assertAll(
+        () ->
+            assertTrue(
+                sent.contains("{\"type\":\"content_block_start\",\"index\":1,\"content_block\":"),
+                sent),
+        () -> assertTrue(sent.contains("\"name\":\"b\""), sent),
+        () -> assertTrue(errors.sent().contains("api_error"), errors.sent()));
+  }
+
+  @Test
+  @DisplayName("an answer without text still has its (empty) text block")
+  void emptyAnswer() {
+    writer.accept(new ChatEvent.Done(0, null));
+    assertTrue(
+        emitter.sent().contains("\"content_block\":{\"type\":\"text\",\"text\":\"\"}"),
+        emitter.sent());
+  }
 }

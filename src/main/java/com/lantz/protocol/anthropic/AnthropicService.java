@@ -186,9 +186,7 @@ public class AnthropicService {
               extractCalledToolName(body), toolResult, extractMostRecentUserQuestion(body)));
     }
     final ClientToolCodec.Decoded clientTools = ClientToolCodec.anthropic(body);
-    if (!clientTools.tools().isEmpty()) {
-      builder.clientTools(clientTools.tools(), clientTools.messages());
-    }
+    builder.clientTools(clientTools.tools(), clientTools.messages());
     // output_config also carries settings such as {"effort":"high"} on every Claude Code request;
     // only a format (a JSON schema, e.g. the title request) makes it structured output.
     if (body.path("output_config").has("format")) builder.flag(ChatRequest.Flag.STRUCTURED_OUTPUT);
@@ -368,16 +366,17 @@ public class AnthropicService {
     return null;
   }
 
+  /** The id of the last message's first {@code tool_result} (there is one: it is a tool result). */
   private static String extractToolUseId(final JsonNode body) {
     final JsonNode messages = body.path("messages");
-    if (messages.isEmpty()) return null;
+    String id = "";
     for (final JsonNode block : messages.get(messages.size() - 1).path("content")) {
       if ("tool_result".equals(block.path("type").asText())) {
-        final String id = block.path("tool_use_id").asText("");
-        return id.isBlank() ? null : id;
+        id = block.path("tool_use_id").asText("");
+        break;
       }
     }
-    return null;
+    return id.isBlank() ? null : id;
   }
 
   /** The most recent user message that isn't only tool results, as Claude Code's user typed it. */
@@ -390,15 +389,9 @@ public class AnthropicService {
       if (content.isTextual()) {
         final String question = userText(content.asText());
         if (question != null) return question;
+        continue;
       }
-      boolean allToolResults = true;
-      for (final JsonNode block : content) {
-        if (!"tool_result".equals(block.path("type").asText())) {
-          allToolResults = false;
-          break;
-        }
-      }
-      if (allToolResults) continue;
+      // Blocks: a message of only tool results has no text block, so it is passed over.
       for (final JsonNode block : content) {
         if ("text".equals(block.path("type").asText())) {
           final String question = userText(block.path("text").asText(""));

@@ -95,8 +95,7 @@ final class OpenAiSseWriter extends EventWriter {
   private ObjectNode chunk(final ObjectNode delta, final String finishReason) {
     final ObjectNode choice = mapper.createObjectNode().put("index", 0);
     choice.set("delta", delta);
-    if (finishReason != null) choice.put("finish_reason", finishReason);
-    else choice.putNull("finish_reason");
+    choice.put("finish_reason", finishReason); // null → JSON null mid-stream
 
     final ObjectNode chunk =
         mapper

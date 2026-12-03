@@ -140,8 +140,7 @@ public class OpenAiCompletionsService {
       final String finishReason) {
     final ObjectNode choice = mapper.createObjectNode().put("text", text).put("index", 0);
     choice.putNull("logprobs");
-    if (finishReason != null) choice.put("finish_reason", finishReason);
-    else choice.putNull("finish_reason");
+    choice.put("finish_reason", finishReason); // null → JSON null mid-stream
     final ObjectNode root =
         mapper
             .createObjectNode()

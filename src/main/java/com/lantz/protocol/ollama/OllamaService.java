@@ -316,7 +316,8 @@ public class OllamaService {
         .build();
   }
 
-  private static String firstUserMessage(final JsonNode messages) {
+  /** The text of the conversation's first user message, or {@code null} if none. */
+  static String firstUserMessage(final JsonNode messages) {
     for (final JsonNode msg : messages) {
       if ("user".equals(msg.path("role").asText(""))) return msg.path("content").asText("");
     }

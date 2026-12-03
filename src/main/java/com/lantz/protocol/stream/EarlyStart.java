@@ -89,7 +89,7 @@ public final class EarlyStart implements ChatSink {
       while (!finished && held.isEmpty() && nanos > 0) {
         nanos = changed.awaitNanos(nanos);
       }
-      return finished && held.isEmpty() ? failure : null;
+      return held.isEmpty() ? failure : null; // failure is set only once finished
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       return null;

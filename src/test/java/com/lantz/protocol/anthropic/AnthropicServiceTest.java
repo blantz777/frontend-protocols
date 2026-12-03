@@ -280,4 +280,158 @@ class AnthropicServiceTest {
         () -> assertEquals("auto", AnthropicService.stripClaudePrefix("auto")),
         () -> assertNull(AnthropicService.stripClaudePrefix(null)));
   }
+
+  @Nested
+  @DisplayName("decode edge cases")
+  class DecodeEdges {
+
+    private final String toolTail =
+        ",{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"x\"}]},"
+            + "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"r\"}]}]}";
+
+    @Test
+    @DisplayName("Claude Code's own session id wins over the API-key session")
+    void claudeCodeSession() throws Exception {
+      req.addHeader("X-Claude-Code-Session-Id", "abc-session");
+      final JsonNode body = json("{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}");
+      assertAll(
+          () ->
+              assertEquals(
+                  new SessionIdExtractor().claudeCodeSession(req, body),
+                  service.decode(body, req).sessionId()),
+          () -> assertNull(service.decode(body, req).toolResult(), "not a tool result"));
+    }
+
+    @Test
+    @DisplayName("slash commands: only without a tool result; <command-args> before an inline line")
+    void slashCommands() throws Exception {
+      assertAll(
+          () ->
+              assertNull(
+                  decode(
+                          """
+                          {"messages":[{"role":"user","content":[
+                            {"type":"tool_result","tool_use_id":"t","content":"r"},
+                            {"type":"text","text":"<command-name>/mcp__srv__web_search</command-name>"}]}]}""")
+                      .slashTool()),
+          () ->
+              assertEquals(
+                  "x hello",
+                  decode(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":"
+                              + "\"<command-args>x</command-args> hello\"}]}")
+                      .prompt(),
+                  "no slash command: the stripped prompt"),
+          () ->
+              assertEquals(
+                  "A",
+                  decode(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":"
+                              + "\"<command-name>/mcp__srv__t</command-name><command-args>A</command-args>"
+                              + "\\n/mcp__srv__t B\"}]}")
+                      .prompt()));
+    }
+
+    @Test
+    @DisplayName("the called tool: the first message can be it, and a bare __ prefix is dropped")
+    void calledTool() throws Exception {
+      assertEquals(
+          "x",
+          decode(
+                  """
+                  {"messages":[
+                    {"role":"assistant","content":[{"type":"tool_use","name":"__x"}]},
+                    {"role":"user","content":[{"type":"tool_result","content":"r"}]}]}""")
+              .toolResult()
+              .toolName());
+    }
+
+    @Test
+    @DisplayName("the question skips blank user turns and non-text blocks; command args alone")
+    void questions() throws Exception {
+      assertAll(
+          () ->
+              assertEquals(
+                  "Q",
+                  decode(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":\"Q\"},"
+                              + "{\"role\":\"user\",\"content\":\"<system-reminder>x</system-reminder>\"}"
+                              + toolTail)
+                      .toolResult()
+                      .question()),
+          () ->
+              assertEquals(
+                  "Q",
+                  decode(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":["
+                              + "{\"type\":\"image\",\"text\":\"alt\"},{\"type\":\"text\",\"text\":\"Q\"}]}"
+                              + toolTail)
+                      .toolResult()
+                      .question()),
+          () ->
+              assertEquals(
+                  "Tampa",
+                  decode(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":"
+                              + "\"<command-args>Tampa</command-args> extra\"}"
+                              + toolTail)
+                      .toolResult()
+                      .question()));
+    }
+  }
+
+  @Nested
+  @DisplayName("duplicate edge cases")
+  class DuplicateEdges {
+
+    @Test
+    @DisplayName("a tool_result block without content is not a tool result, so never a duplicate")
+    void contentlessResult() throws Exception {
+      final String body =
+          "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t9\"}]}]}";
+      service.handleMessages(json(body), req);
+      service.handleMessages(json(body), req);
+      assertEquals(2, backend.requests.size());
+    }
+
+    @Test
+    @DisplayName("the tool_result's id is found after a text block")
+    void idAfterText() throws Exception {
+      final String body =
+          "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"note\"},"
+              + "{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"r\"}]}]}";
+      service.handleMessages(json(body), req);
+      service.handleMessages(json(body), req);
+      assertEquals(1, backend.requests.size());
+    }
+  }
+
+  @Test
+  @DisplayName("count_tokens counts only block lists' text strings")
+  void countTokensShapes() throws Exception {
+    assertEquals(
+        2,
+        service
+            .countTokens(
+                json(
+                    """
+                    {"system":"abcdabcd",
+                     "messages":[{"content":{"text":"abcdabcd"}},
+                                 {"content":[{"type":"text","text":12345678}]}]}"""))
+            .getBody()
+            .path("input_tokens")
+            .asInt());
+  }
+
+  @Test
+  @DisplayName("a request off the Claude Code path without any session gets a fresh one")
+  void freshSession() throws Exception {
+    assertTrue(
+        service
+                .decode(
+                    json("{\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}"),
+                    new MockHttpServletRequest("POST", "/other"))
+                .sessionId()
+            != null);
+  }
 }

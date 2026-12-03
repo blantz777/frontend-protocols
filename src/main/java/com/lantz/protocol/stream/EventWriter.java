@@ -138,7 +138,7 @@ public abstract class EventWriter implements ChatSink {
    * @param idleNanos how long the response must have been silent
    */
   public final void keepAlive(final long idleNanos) {
-    if (!opened || ended || !lock.tryLock()) return;
+    if (!opened || !lock.tryLock()) return;
     try {
       if (ended || System.nanoTime() - lastWriteNanos < idleNanos) return;
       writeKeepAlive();

@@ -193,4 +193,62 @@ class ClientToolCodecTest {
         () -> assertTrue(nulls.images().isEmpty()),
         () -> assertTrue(nulls.toolCalls().isEmpty()));
   }
+
+  @Test
+  @DisplayName("Anthropic blocks: text joins, other blocks drop, id-less calls stay nameless")
+  void anthropicBlockShapes() throws Exception {
+    final ClientToolCodec.Decoded d =
+        ClientToolCodec.anthropic(
+            json(
+                """
+                {"tools":[{"name":"t","input_schema":{"type":"object"}}],
+                 "messages":[
+                  {"role":"assistant","content":[{"type":"text","text":"a"},
+                    {"type":"thinking","thinking":"hmm"},{"type":"text","text":"b"},
+                    {"type":"tool_use","name":"x","input":{"k":1}}]},
+                  {"role":"user","content":[{"type":"tool_result","content":"r"}]},
+                  {"role":"user","content":[{"type":"image","source":{"type":"base64","data":"d"}}]},
+                  {"role":"user","content":[{"type":"text","text":"q"},
+                    {"type":"document","source":{"type":"base64","data":"pdf"}}]}]}"""));
+    assertEquals(
+        List.of(
+            Message.assistant("a\nb", List.of(new ToolCall(null, "x", json("{\"k\":1}")))),
+            Message.tool(null, null, "r"),
+            Message.user("", List.of("d")),
+            Message.user("q", List.of())),
+        d.messages());
+  }
+
+  @Test
+  @DisplayName("OpenAI: function schemas are kept, data: URL images only, id-less results nameless")
+  void openAiPartShapes() throws Exception {
+    final ClientToolCodec.Decoded d =
+        ClientToolCodec.openAi(
+            json(
+                """
+                {"tools":[{"type":"function","function":{"name":"f","description":"d",
+                   "parameters":{"type":"object","properties":{"a":{"type":"string"}}}}}],
+                 "messages":[
+                  {"role":"assistant","content":null,"tool_calls":[{"function":{"name":"f","arguments":"{}"}}]},
+                  {"role":"tool","content":"r"},
+                  {"role":"user","content":[{"type":"text","text":"see"},
+                    {"type":"image_url","image_url":{"url":"http://x/a,b"}},
+                    {"type":"image_url","image_url":{"url":"data:nocomma"}},
+                    {"type":"image_url","image_url":{"url":"data:image/png;base64,AAA"}}]}]}"""));
+    assertAll(
+        () ->
+            assertEquals(
+                new ToolSpec(
+                    "f",
+                    "d",
+                    json("{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"}}}")),
+                d.tools().get(0)),
+        () ->
+            assertEquals(
+                List.of(
+                    Message.assistant("", List.of(new ToolCall(null, "f", json("{}")))),
+                    Message.tool(null, null, "r"),
+                    Message.user("see", List.of("AAA"))),
+                d.messages()));
+  }
 }

@@ -113,4 +113,38 @@ class ErrorAdviceTest {
             .failed(failure, new ServletWebRequest(new MockHttpServletRequest()));
     assertEquals(500, r.getStatusCode().value());
   }
+
+  @Test
+  @DisplayName(
+      "a status exception without a reason reports its message; no response is not committed")
+  void statusWithoutReasonAndNoResponse() throws Exception {
+    final OpenAiErrorAdvice advice = new OpenAiErrorAdvice();
+    final ResponseEntity<Object> notFound =
+        advice.handleException(
+            new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND),
+            request);
+    final ResponseEntity<Object> bare =
+        advice.failed(failure, new ServletWebRequest(new MockHttpServletRequest()));
+    assertAll(
+        () -> assertEquals(404, notFound.getStatusCode().value()),
+        () ->
+            assertEquals(
+                "404 NOT_FOUND",
+                ((com.fasterxml.jackson.databind.JsonNode) notFound.getBody())
+                    .at("/error/message")
+                    .asText()),
+        () -> assertEquals(500, bare.getStatusCode().value()));
+  }
+
+  @Test
+  @DisplayName("a request that is not a servlet request still gets the error body")
+  void nonServletRequest() {
+    final ResponseEntity<Object> r =
+        new OpenAiErrorAdvice()
+            .failed(
+                failure,
+                org.mockito.Mockito.mock(org.springframework.web.context.request.WebRequest.class));
+    assertEquals(500, r.getStatusCode().value());
+  }
 }

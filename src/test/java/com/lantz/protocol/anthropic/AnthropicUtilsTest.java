@@ -385,4 +385,61 @@ class AnthropicUtilsTest {
       assertNull(utils.extractInlineSlashCommandArgs("/mcp__private-cluster__generate_image    "));
     }
   }
+
+  // ── edge cases (mutation testing) ─────────────────────────────────────────
+
+  @Nested
+  @DisplayName("edge cases")
+  class EdgeCases {
+
+    private com.fasterxml.jackson.databind.JsonNode json(final String s) throws Exception {
+      return mapper.readTree(s);
+    }
+
+    @Test
+    @DisplayName("tool results: only a user message's tool_result blocks, only their text items")
+    void toolResultShapes() throws Exception {
+      assertAll(
+          () -> assertNull(utils.extractToolResultText(json("{\"messages\":{\"a\":{}}}"))),
+          () ->
+              assertNull(
+                  utils.extractToolResultText(
+                      json(
+                          "{\"messages\":[{\"role\":\"assistant\",\"content\":"
+                              + "[{\"type\":\"tool_result\",\"content\":\"r\"}]}]}")),
+                  "an assistant message"),
+          () ->
+              assertNull(
+                  utils.extractToolResultText(
+                      json(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":"
+                              + "{\"x\":{\"type\":\"tool_result\",\"content\":\"r\"}}}]}")),
+                  "content that is not a block list"),
+          () ->
+              assertNull(
+                  utils.extractToolResultText(
+                      json(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":"
+                              + "[{\"type\":\"text\",\"text\":\"hi\",\"content\":\"x\"}]}]}")),
+                  "a text block"),
+          () ->
+              assertEquals(
+                  "ab",
+                  utils.extractToolResultText(
+                      json(
+                          "{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\","
+                              + "\"content\":[{\"type\":\"text\",\"text\":\"a\"},"
+                              + "{\"type\":\"image\",\"text\":\"alt\"},"
+                              + "{\"type\":\"text\",\"text\":\"b\"}]}]}]}"))));
+    }
+
+    @Test
+    @DisplayName("slash-command parsing treats null as no command")
+    void nullPrompts() {
+      assertAll(
+          () -> assertNull(utils.extractSlashCommandTool(null)),
+          () -> assertNull(utils.extractSlashCommandArgs(null)),
+          () -> assertNull(utils.extractInlineSlashCommandArgs(null)));
+    }
+  }
 }

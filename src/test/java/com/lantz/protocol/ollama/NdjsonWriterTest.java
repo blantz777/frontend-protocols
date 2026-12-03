@@ -55,4 +55,12 @@ class NdjsonWriterTest {
         () -> assertEquals("", gen.path("response").asText("x")),
         () -> assertEquals(false, gen.path("done").asBoolean(true)));
   }
+
+  @Test
+  @DisplayName("every line is flushed to the client at once")
+  void flushed() {
+    final java.io.BufferedOutputStream buffered = new java.io.BufferedOutputStream(out, 8192);
+    new NdjsonWriter(buffered, new ObjectMapper(), "m", false).accept(new ChatEvent.Text("hi"));
+    assertTrue(out.toString().contains("\"content\":\"hi\""), out.toString());
+  }
 }

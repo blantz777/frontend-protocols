@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -147,5 +148,115 @@ class OllamaServiceTest {
         () -> assertFalse(without.contains("eval_count"), without),
         () -> assertTrue(with.contains("\"prompt_eval_count\":30"), with),
         () -> assertTrue(with.contains("\"eval_count\":4"), with));
+  }
+
+  @Test
+  @DisplayName("the prompt's images come from the last user message, even when it is the first")
+  void imagesOfLastUser() throws Exception {
+    final ChatRequest only =
+        service.decodeChat(
+            mapper.readTree(
+                "{\"messages\":[{\"role\":\"user\",\"content\":\"look\",\"images\":[\"i0\"]}]}"),
+            new MockHttpServletRequest("POST", "/api/chat"));
+    final ChatRequest answered =
+        service.decodeChat(
+            mapper.readTree(
+                "{\"messages\":[{\"role\":\"user\",\"content\":\"look\",\"images\":[\"i1\"]},"
+                    + "{\"role\":\"assistant\",\"content\":\"a cat\"}]}"),
+            new MockHttpServletRequest("POST", "/api/chat"));
+    assertAll(
+        () -> assertEquals(List.of("i0"), only.images()),
+        () -> assertEquals(List.of("i1"), answered.images()),
+        () -> assertEquals(List.of(), answered.history()));
+  }
+
+  @Test
+  @DisplayName("with the client's own session, earlier messages make the history authoritative")
+  void headerSessionWithHistory() throws Exception {
+    final MockHttpServletRequest withHeader = new MockHttpServletRequest("POST", "/api/chat");
+    withHeader.addHeader("X-Session-Id", "s1");
+    final ChatRequest r =
+        service.decodeChat(
+            mapper.readTree(
+                "{\"messages\":[{\"role\":\"user\",\"content\":\"a\"},"
+                    + "{\"role\":\"assistant\",\"content\":\"b\"},"
+                    + "{\"role\":\"user\",\"content\":\"c\"}]}"),
+            withHeader);
+    assertTrue(r.historyAuthoritative());
+  }
+
+  @Test
+  @DisplayName("the first user message, or null without one")
+  void firstUserMessage() throws Exception {
+    assertAll(
+        () ->
+            assertNull(
+                OllamaService.firstUserMessage(
+                    mapper.readTree("[{\"role\":\"system\",\"content\":\"s\"}]"))),
+        () ->
+            assertEquals(
+                "a",
+                OllamaService.firstUserMessage(
+                    mapper.readTree("[{\"role\":\"user\",\"content\":\"a\"}]"))));
+  }
+
+  @Test
+  @DisplayName("with a completion backend, only suffix or raw requests go to it")
+  void generateRouting() throws Exception {
+    final List<com.lantz.protocol.backend.CompletionRequest> completed =
+        new java.util.ArrayList<>();
+    final OllamaService withCompletions =
+        new OllamaService(
+            new RecordingBackend("chat"),
+            java.util.Optional.of(
+                (request, sink) -> {
+                  completed.add(request);
+                  sink.text("completion");
+                }),
+            java.util.Optional.empty(),
+            new FormatAdapter("srv"),
+            new SessionIdExtractor());
+    final java.util.function.Function<String, String> generate =
+        body -> {
+          try {
+            return ((org.springframework.http.ResponseEntity<?>)
+                    withCompletions.handleGenerate(
+                        mapper.readTree(body),
+                        new org.springframework.mock.web.MockHttpServletResponse()))
+                .getBody()
+                .toString();
+          } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+          }
+        };
+    assertAll(
+        () ->
+            assertTrue(
+                generate.apply("{\"prompt\":\"p\",\"stream\":false}").contains("\"chat\""),
+                "a plain prompt chats"),
+        () ->
+            assertTrue(
+                generate
+                    .apply("{\"prompt\":\"p\",\"raw\":true,\"stream\":false}")
+                    .contains("\"completion\""),
+                "raw completes"),
+        () ->
+            assertTrue(
+                generate
+                    .apply("{\"prompt\":\"p\",\"suffix\":\"s\",\"stream\":false}")
+                    .contains("\"completion\""),
+                "a suffix completes"),
+        () -> assertEquals("s", completed.get(completed.size() - 1).suffix()));
+  }
+
+  @Test
+  @DisplayName("without a completion backend a raw generate request chats")
+  void rawWithoutCompletions() throws Exception {
+    final Object r =
+        service.handleGenerate(
+            mapper.readTree("{\"prompt\":\"p\",\"raw\":true,\"stream\":false}"),
+            new org.springframework.mock.web.MockHttpServletResponse());
+    assertTrue(
+        ((org.springframework.http.ResponseEntity<?>) r).getBody().toString().contains("\"ok\""));
   }
 }

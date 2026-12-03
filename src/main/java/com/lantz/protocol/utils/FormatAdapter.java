@@ -74,8 +74,7 @@ public class FormatAdapter {
    * @return the conversation ID, or {@code null} if absent
    */
   public String extractConversationId(JsonNode body) {
-    JsonNode id = body.path("id");
-    return id.isMissingNode() ? null : id.asText(null);
+    return body.path("id").asText(null);
   }
 
   /**
@@ -85,8 +84,7 @@ public class FormatAdapter {
    * @return the model name string, or {@code null} if absent
    */
   public String extractModel(JsonNode body) {
-    JsonNode model = body.path("model");
-    return model.isMissingNode() ? null : model.asText(null);
+    return body.path("model").asText(null);
   }
 
   // ── Outbound wrapping ─────────────────────────────────────────────────────
@@ -279,7 +277,7 @@ public class FormatAdapter {
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   private String extractLastUserContent(JsonNode messages) {
-    if (!messages.isArray() || messages.isEmpty()) return "";
+    if (!messages.isArray()) return "";
     for (int i = messages.size() - 1; i >= 0; i--) {
       JsonNode msg = messages.get(i);
       if ("user".equals(msg.path("role").asText(""))) {
