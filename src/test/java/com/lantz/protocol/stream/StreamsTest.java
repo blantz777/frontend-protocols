@@ -15,6 +15,7 @@ import com.lantz.protocol.backend.ModelInfo;
 import com.lantz.protocol.backend.Protocol;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -141,7 +142,7 @@ class StreamsTest {
 
                   @Override
                   protected void writeText(final String text) throws IOException {
-                    o.write(text.getBytes());
+                    o.write(text.getBytes(StandardCharsets.UTF_8));
                   }
 
                   @Override
@@ -165,7 +166,7 @@ class StreamsTest {
             backend(s -> s.text("hi")),
             REQUEST)
         .writeTo(out);
-    assertEquals("hi.", out.toString());
+    assertEquals("hi.", out.toString(StandardCharsets.UTF_8));
   }
 
   @Test

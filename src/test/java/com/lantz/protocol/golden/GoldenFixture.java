@@ -226,7 +226,7 @@ final class GoldenFixture {
 
         @Override
         public String defaultModel() {
-          return FAST_MODEL;
+          return fastModel != null ? fastModel : FAST_MODEL;
         }
 
         @Override

@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.protocol.backend.ChatEvent;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,8 +25,9 @@ class NdjsonWriterTest {
     writer.accept(new ChatEvent.Progress(null));
     writer.accept(new ChatEvent.Progress("Reviewing"));
     assertAll(
-        () -> assertEquals(1, out.toString().split("\n").length),
-        () -> assertTrue(out.toString().contains("\"content\":\"Reviewing\"")));
+        () -> assertEquals(1, out.toString(StandardCharsets.UTF_8).split("\n").length),
+        () ->
+            assertTrue(out.toString(StandardCharsets.UTF_8).contains("\"content\":\"Reviewing\"")));
   }
 
   @Test
@@ -33,7 +35,9 @@ class NdjsonWriterTest {
   void toolUse() {
     new NdjsonWriter(out, new ObjectMapper(), "m", true)
         .accept(new ChatEvent.ToolUse("t", JsonNodeFactory.instance.objectNode()));
-    assertEquals("{\"error\":\"Tool 't' cannot be run by this client\"}\n", out.toString());
+    assertEquals(
+        "{\"error\":\"Tool 't' cannot be run by this client\"}\n",
+        out.toString(StandardCharsets.UTF_8));
   }
 
   @Test
@@ -43,14 +47,16 @@ class NdjsonWriterTest {
     final NdjsonWriter chat = new NdjsonWriter(out, new ObjectMapper(), "m", false);
     chat.writeKeepAlive();
     final ObjectMapper json = new ObjectMapper();
-    final com.fasterxml.jackson.databind.JsonNode line = json.readTree(out.toString().strip());
+    final com.fasterxml.jackson.databind.JsonNode line =
+        json.readTree(out.toString(StandardCharsets.UTF_8).strip());
     assertAll(
         () -> assertEquals("", line.path("message").path("content").asText("x")),
         () -> assertEquals("assistant", line.path("message").path("role").asText()),
         () -> assertEquals(false, line.path("done").asBoolean(true)));
     out.reset();
     new NdjsonWriter(out, json, "m", true).writeKeepAlive();
-    final com.fasterxml.jackson.databind.JsonNode gen = json.readTree(out.toString().strip());
+    final com.fasterxml.jackson.databind.JsonNode gen =
+        json.readTree(out.toString(StandardCharsets.UTF_8).strip());
     assertAll(
         () -> assertEquals("", gen.path("response").asText("x")),
         () -> assertEquals(false, gen.path("done").asBoolean(true)));
@@ -61,6 +67,8 @@ class NdjsonWriterTest {
   void flushed() {
     final java.io.BufferedOutputStream buffered = new java.io.BufferedOutputStream(out, 8192);
     new NdjsonWriter(buffered, new ObjectMapper(), "m", false).accept(new ChatEvent.Text("hi"));
-    assertTrue(out.toString().contains("\"content\":\"hi\""), out.toString());
+    assertTrue(
+        out.toString(StandardCharsets.UTF_8).contains("\"content\":\"hi\""),
+        out.toString(StandardCharsets.UTF_8));
   }
 }
