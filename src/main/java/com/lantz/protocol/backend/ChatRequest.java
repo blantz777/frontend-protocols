@@ -77,7 +77,7 @@ public record ChatRequest(
    * @param text the result text
    * @param question the user question that led to the tool call, or {@code null}
    */
-  public record ToolResult(String toolName, String text, String question) {}
+  public record ToolResult(@Nullable String toolName, String text, @Nullable String question) {}
 
   /** Defensive copies; {@code null} collections become empty. */
   public ChatRequest {

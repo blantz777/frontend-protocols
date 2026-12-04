@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -48,7 +49,8 @@ public class SessionIdExtractor {
    * @param apiKey the raw {@code Authorization} header value, or {@code null}
    * @return a stable session identifier string, or {@code null} for Continue.dev clients
    */
-  public String extract(HttpServletRequest req, String conversationId, String apiKey) {
+  public @Nullable String extract(
+      HttpServletRequest req, @Nullable String conversationId, @Nullable String apiKey) {
     // React / RN apps send an explicit session header
     String xSessionId = req.getHeader("X-Session-Id");
     if (xSessionId != null && !xSessionId.isBlank()) {
@@ -96,7 +98,7 @@ public class SessionIdExtractor {
    * @param body the Anthropic request body
    * @return {@code "claude:"} plus 16 hex characters, or {@code null} when there is no session
    */
-  public String claudeCodeSession(HttpServletRequest req, JsonNode body) {
+  public @Nullable String claudeCodeSession(HttpServletRequest req, @Nullable JsonNode body) {
     String session = req.getHeader("X-Claude-Code-Session-Id");
     if (session == null || session.isBlank()) {
       String userId = body == null ? "" : body.path("metadata").path("user_id").asText("");
@@ -111,7 +113,7 @@ public class SessionIdExtractor {
   private static final Pattern CLAUDE_SESSION = Pattern.compile("session_([0-9a-fA-F-]{8,})");
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
-  private static String jsonSessionId(String userId) {
+  private static @Nullable String jsonSessionId(String userId) {
     if (!userId.startsWith("{")) return null;
     try {
       return MAPPER.readTree(userId).path("session_id").asText(null);
@@ -135,7 +137,8 @@ public class SessionIdExtractor {
    * @param firstUserMessage the text of the conversation's first user message
    * @return {@code "openai:"} plus 16 hex characters, or {@code null} if there's no message
    */
-  public String fromConversation(HttpServletRequest req, String firstUserMessage) {
+  public @Nullable String fromConversation(
+      HttpServletRequest req, @Nullable String firstUserMessage) {
     return fromConversation(req, "openai", firstUserMessage);
   }
 
@@ -149,7 +152,8 @@ public class SessionIdExtractor {
    * @param firstUserMessage the text of the conversation's first user message
    * @return {@code protocol + ":"} plus 16 hex characters, or {@code null} if there's no message
    */
-  public String fromConversation(HttpServletRequest req, String protocol, String firstUserMessage) {
+  public @Nullable String fromConversation(
+      HttpServletRequest req, String protocol, @Nullable String firstUserMessage) {
     if (firstUserMessage == null || firstUserMessage.isBlank()) return null;
     return protocol + ":" + sha256(req.getRemoteAddr() + "\n" + firstUserMessage).substring(0, 16);
   }
@@ -176,7 +180,7 @@ public class SessionIdExtractor {
    * @param firstUserMessage the conversation's first user message, or {@code null}
    * @return a session identifier string, never {@code null}
    */
-  public String extractGemini(HttpServletRequest req, String firstUserMessage) {
+  public String extractGemini(HttpServletRequest req, @Nullable String firstUserMessage) {
     String xSession = req.getHeader("X-Session-Id");
     if (xSession != null && !xSession.isBlank()) return xSession;
     String derived = fromConversation(req, "gemini", firstUserMessage);

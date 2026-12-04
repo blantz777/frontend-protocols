@@ -9,6 +9,7 @@ import com.lantz.protocol.utils.SessionIdExtractor;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -116,7 +117,7 @@ public class GeminiService {
   }
 
   /** The text of the conversation's first user turn, or {@code null}. */
-  static String firstUserText(final GeminiRequest body) {
+  static @Nullable String firstUserText(final GeminiRequest body) {
     if (body == null || body.contents() == null) return null;
     for (final GeminiRequest.GeminiContent c : body.contents()) {
       if (c != null && !"model".equals(c.role()) && c.parts() != null) {

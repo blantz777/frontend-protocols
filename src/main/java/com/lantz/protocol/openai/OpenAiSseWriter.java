@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -84,7 +85,8 @@ final class OpenAiSseWriter extends EventWriter {
     emitter.send(SseEmitter.event().data("[DONE]"));
   }
 
-  private void chunk(final String role, final String content, final String finishReason)
+  private void chunk(
+      final @Nullable String role, final String content, final @Nullable String finishReason)
       throws IOException {
     final ObjectNode delta = mapper.createObjectNode();
     if (role != null) delta.put("role", role);
@@ -92,7 +94,7 @@ final class OpenAiSseWriter extends EventWriter {
     send(chunk(delta, finishReason));
   }
 
-  private ObjectNode chunk(final ObjectNode delta, final String finishReason) {
+  private ObjectNode chunk(final ObjectNode delta, final @Nullable String finishReason) {
     final ObjectNode choice = mapper.createObjectNode().put("index", 0);
     choice.set("delta", delta);
     choice.put("finish_reason", finishReason); // null → JSON null mid-stream

@@ -15,6 +15,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
@@ -114,7 +115,8 @@ public final class Streams {
         });
   }
 
-  private static ScheduledFuture<?> keepAlive(final EventWriter writer, final long keepAliveMs) {
+  private static @Nullable ScheduledFuture<?> keepAlive(
+      final EventWriter writer, final long keepAliveMs) {
     if (keepAliveMs <= 0) return null;
     final long idle = TimeUnit.MILLISECONDS.toNanos(keepAliveMs);
     final long tick = Math.max(1, keepAliveMs / 3);
@@ -217,7 +219,10 @@ public final class Streams {
    * @param inputTokens the backend's count of prompt tokens, or {@code null}
    */
   public record Reply(
-      String text, Integer outputTokens, List<ToolCall> toolCalls, Integer inputTokens) {
+      String text,
+      @Nullable Integer outputTokens,
+      List<ToolCall> toolCalls,
+      @Nullable Integer inputTokens) {
 
     /** Defensive copy; {@code null} tool calls become empty. */
     public Reply {
@@ -231,7 +236,8 @@ public final class Streams {
      * @param outputTokens the backend's token count, or {@code null}
      * @param toolCalls the model's calls of the client's own tools
      */
-    public Reply(final String text, final Integer outputTokens, final List<ToolCall> toolCalls) {
+    public Reply(
+        final String text, final @Nullable Integer outputTokens, final List<ToolCall> toolCalls) {
       this(text, outputTokens, toolCalls, null);
     }
 
@@ -241,7 +247,7 @@ public final class Streams {
      * @param text the answer text
      * @param outputTokens the backend's token count, or {@code null}
      */
-    public Reply(final String text, final Integer outputTokens) {
+    public Reply(final String text, final @Nullable Integer outputTokens) {
       this(text, outputTokens, List.of(), null);
     }
   }

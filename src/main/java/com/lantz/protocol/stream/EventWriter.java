@@ -9,6 +9,7 @@ import com.lantz.protocol.backend.ToolCall;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,11 +42,11 @@ public abstract class EventWriter implements ChatSink {
   private volatile boolean ended;
   private volatile boolean opened;
   private volatile long lastWriteNanos;
-  private volatile Thread caller;
+  private volatile @Nullable Thread caller;
   private volatile boolean calling;
   private volatile boolean gone;
-  private Integer reportedTokens;
-  private Integer reportedInputTokens;
+  private @Nullable Integer reportedTokens;
+  private @Nullable Integer reportedInputTokens;
   private int textChars;
   private int textEvents;
 
@@ -94,7 +95,7 @@ public abstract class EventWriter implements ChatSink {
         return;
       }
       log.warn("Chat failed: {}", e.toString(), e);
-      finish(true, messageOf(e));
+      finish(messageOf(e));
       return;
     } finally {
       calling = false;
@@ -103,7 +104,7 @@ public abstract class EventWriter implements ChatSink {
             .interrupted(); // the interrupt was for the call, not for whoever runs this thread next
       }
     }
-    finish(false, null);
+    finish(null);
   }
 
   /**
@@ -115,13 +116,14 @@ public abstract class EventWriter implements ChatSink {
     return gone;
   }
 
-  private void finish(final boolean failed, final String message) throws IOException {
+  /** Ends the response: with {@code error} as its error event, or normally when it is null. */
+  private void finish(final @Nullable String error) throws IOException {
     lock.lock();
     try {
       if (ended) return;
       ended = true;
-      if (failed) {
-        writeError(message);
+      if (error != null) {
+        writeError(error);
       } else {
         writeEnd();
       }
@@ -146,7 +148,8 @@ public abstract class EventWriter implements ChatSink {
     } catch (IOException | IllegalStateException e) {
       log.debug("Keepalive failed, client gone: {}", e.toString());
       gone = true;
-      if (calling) caller.interrupt();
+      final Thread running = caller;
+      if (calling && running != null) running.interrupt();
     } finally {
       lock.unlock();
     }
@@ -215,7 +218,7 @@ public abstract class EventWriter implements ChatSink {
    *
    * @return the input token count, or {@code null}
    */
-  protected Integer inputTokens() {
+  protected @Nullable Integer inputTokens() {
     return reportedInputTokens;
   }
 

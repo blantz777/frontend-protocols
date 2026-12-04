@@ -1,6 +1,7 @@
 package com.lantz.protocol.backend;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A text-completion request: code autocomplete (fill-in-the-middle when {@code suffix} is given) or
@@ -22,9 +23,9 @@ public record CompletionRequest(
     Protocol protocol,
     String model,
     String prompt,
-    String suffix,
-    Integer maxTokens,
-    Double temperature,
+    @Nullable String suffix,
+    @Nullable Integer maxTokens,
+    @Nullable Double temperature,
     List<String> stop,
     boolean stream,
     boolean raw) {

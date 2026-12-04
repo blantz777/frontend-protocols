@@ -100,7 +100,7 @@ public final class ClientToolCodec {
 
   private static Message anthropicAssistant(
       final JsonNode content, final Map<String, String> toolNames) {
-    if (content.isTextual()) return Message.assistant(content.asText(), null);
+    if (content.isTextual()) return Message.assistant(content.asText(), List.of());
     final StringBuilder text = new StringBuilder();
     final List<ToolCall> calls = new ArrayList<>();
     for (final JsonNode block : content) {
@@ -120,7 +120,7 @@ public final class ClientToolCodec {
   private static void anthropicUser(
       final JsonNode content, final Map<String, String> toolNames, final List<Message> out) {
     if (content.isTextual()) {
-      out.add(Message.user(content.asText(), null));
+      out.add(Message.user(content.asText(), List.of()));
       return;
     }
     final StringBuilder text = new StringBuilder();

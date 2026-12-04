@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.protocol.backend.PromptTooLongException;
 import com.lantz.protocol.stream.EventWriter;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -54,7 +55,8 @@ public abstract class ProtocolErrorAdvice extends ResponseEntityExceptionHandler
    * @return 400 with the protocol's error body, or {@code null} when the response is committed
    */
   @ExceptionHandler(PromptTooLongException.class)
-  public ResponseEntity<Object> tooLong(final PromptTooLongException e, final WebRequest request) {
+  public @Nullable ResponseEntity<Object> tooLong(
+      final PromptTooLongException e, final WebRequest request) {
     log.info("Prompt too long: {}", e.getMessage());
     return handleExceptionInternal(e, null, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
   }
@@ -67,16 +69,16 @@ public abstract class ProtocolErrorAdvice extends ResponseEntityExceptionHandler
    * @return 500 with the protocol's error body, or {@code null} when the response is committed
    */
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<Object> failed(final Exception e, final WebRequest request) {
+  public @Nullable ResponseEntity<Object> failed(final Exception e, final WebRequest request) {
     log.warn("Request failed: {}", e.toString(), e);
     return handleExceptionInternal(
         e, null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR, request);
   }
 
   @Override
-  protected ResponseEntity<Object> handleExceptionInternal(
+  protected @Nullable ResponseEntity<Object> handleExceptionInternal(
       final Exception ex,
-      final Object body,
+      final @Nullable Object body,
       final HttpHeaders headers,
       final HttpStatusCode statusCode,
       final WebRequest request) {

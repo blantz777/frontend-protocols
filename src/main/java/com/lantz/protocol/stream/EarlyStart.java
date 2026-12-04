@@ -9,6 +9,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Starts a backend call before the response is chosen, so a call that fails at once (a prompt
@@ -28,11 +29,11 @@ public final class EarlyStart implements ChatSink {
   private final ReentrantLock lock = new ReentrantLock();
   private final Condition changed = lock.newCondition();
   private final List<ChatEvent> held = new ArrayList<>();
-  private ChatSink target;
+  private @Nullable ChatSink target;
   private boolean finished;
   private boolean cancelled;
-  private RuntimeException failure;
-  private Thread runnerThread;
+  private @Nullable RuntimeException failure;
+  private @Nullable Thread runnerThread;
 
   private EarlyStart() {}
 
@@ -82,7 +83,7 @@ public final class EarlyStart implements ChatSink {
    * @param waitMs the longest wait
    * @return the call's failure when it failed before sending anything, else {@code null}
    */
-  public RuntimeException earlyFailure(final long waitMs) {
+  public @Nullable RuntimeException earlyFailure(final long waitMs) {
     long nanos = TimeUnit.MILLISECONDS.toNanos(waitMs);
     lock.lock();
     try {

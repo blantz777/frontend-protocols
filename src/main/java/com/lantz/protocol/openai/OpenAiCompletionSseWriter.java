@@ -8,6 +8,7 @@ import com.lantz.protocol.stream.EventWriter;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -22,7 +23,7 @@ final class OpenAiCompletionSseWriter extends EventWriter {
   private final SseEmitter emitter;
   private final ObjectMapper mapper;
   private final String model;
-  private final Integer maxTokens;
+  private final @Nullable Integer maxTokens;
   private final String id = OpenAiCompletionsService.completionId();
   private final long created = Instant.now().getEpochSecond();
 
@@ -30,7 +31,7 @@ final class OpenAiCompletionSseWriter extends EventWriter {
       final SseEmitter emitter,
       final ObjectMapper mapper,
       final String model,
-      final Integer maxTokens) {
+      final @Nullable Integer maxTokens) {
     super();
     this.emitter = emitter;
     this.mapper = mapper;

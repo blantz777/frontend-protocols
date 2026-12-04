@@ -11,6 +11,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Writes an answer as Ollama NDJSON: one {@code "done": false} line per piece (a {@code message}
@@ -22,7 +23,7 @@ final class NdjsonWriter extends EventWriter {
 
   private final OutputStream out;
   private final ObjectMapper mapper;
-  private final String model;
+  private final @Nullable String model;
   private final boolean generate;
 
   /**
@@ -37,7 +38,7 @@ final class NdjsonWriter extends EventWriter {
   NdjsonWriter(
       final OutputStream out,
       final ObjectMapper mapper,
-      final String model,
+      final @Nullable String model,
       final boolean generate) {
     super();
     this.out = out;
@@ -54,7 +55,8 @@ final class NdjsonWriter extends EventWriter {
    * @param content the answer ({@code ""} for the streaming trailer)
    * @return the line's JSON
    */
-  static ObjectNode chatDone(final ObjectMapper mapper, final String model, final String content) {
+  static ObjectNode chatDone(
+      final ObjectMapper mapper, final @Nullable String model, final String content) {
     final ObjectNode done =
         mapper
             .createObjectNode()

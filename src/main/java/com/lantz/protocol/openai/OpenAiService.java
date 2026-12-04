@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -151,7 +152,7 @@ public class OpenAiService {
   }
 
   /** Returns the text of the conversation's first user message, or {@code null} if none. */
-  static String firstUserMessage(final JsonNode body) {
+  static @Nullable String firstUserMessage(final JsonNode body) {
     for (final JsonNode msg : body.path("messages")) {
       if ("user".equals(msg.path("role").asText(""))) return text(msg.path("content"));
     }

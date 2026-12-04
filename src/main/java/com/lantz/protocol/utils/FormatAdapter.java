@@ -9,6 +9,7 @@ import com.lantz.protocol.backend.ToolCall;
 import com.lantz.protocol.tools.ClientToolCodec;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -106,7 +107,7 @@ public class FormatAdapter {
    * @param calls the tool calls
    * @return the completion
    */
-  public ObjectNode wrapOpenAi(String responseText, String model, List<ToolCall> calls) {
+  public ObjectNode wrapOpenAi(String responseText, @Nullable String model, List<ToolCall> calls) {
     final ObjectNode root = wrapOpenAi(responseText, model);
     if (calls.isEmpty()) return root;
     final ObjectNode choice = (ObjectNode) root.get("choices").get(0);
@@ -130,10 +131,10 @@ public class FormatAdapter {
    */
   public ObjectNode wrapOpenAi(
       String responseText,
-      String model,
+      @Nullable String model,
       List<ToolCall> calls,
-      Integer outputTokens,
-      Integer inputTokens) {
+      @Nullable Integer outputTokens,
+      @Nullable Integer inputTokens) {
     final ObjectNode root = wrapOpenAi(responseText, model, calls);
     final int in = inputTokens == null ? 0 : inputTokens;
     final int out = outputTokens == null ? 0 : outputTokens;
@@ -144,7 +145,7 @@ public class FormatAdapter {
     return root;
   }
 
-  public ObjectNode wrapOpenAi(String responseText, String model) {
+  public ObjectNode wrapOpenAi(String responseText, @Nullable String model) {
     ObjectNode root = mapper.createObjectNode();
     root.put("id", "chatcmpl-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
     root.put("object", "chat.completion");
@@ -190,7 +191,8 @@ public class FormatAdapter {
    * @param calls the tool calls
    * @return the message
    */
-  public ObjectNode wrapAnthropic(String responseText, String model, List<ToolCall> calls) {
+  public ObjectNode wrapAnthropic(
+      String responseText, @Nullable String model, List<ToolCall> calls) {
     final ObjectNode root = wrapAnthropic(responseText, model);
     if (calls.isEmpty()) return root;
     final ArrayNode content = (ArrayNode) root.get("content");
@@ -213,10 +215,10 @@ public class FormatAdapter {
    */
   public ObjectNode wrapAnthropic(
       String responseText,
-      String model,
+      @Nullable String model,
       List<ToolCall> calls,
-      Integer outputTokens,
-      Integer inputTokens) {
+      @Nullable Integer outputTokens,
+      @Nullable Integer inputTokens) {
     final ObjectNode root = wrapAnthropic(responseText, model, calls);
     ((ObjectNode) root.get("usage"))
         .put("input_tokens", inputTokens == null ? 0 : inputTokens)
@@ -224,7 +226,7 @@ public class FormatAdapter {
     return root;
   }
 
-  public ObjectNode wrapAnthropic(String responseText, String model) {
+  public ObjectNode wrapAnthropic(String responseText, @Nullable String model) {
     ObjectNode root = mapper.createObjectNode();
     root.put("id", "msg_" + UUID.randomUUID().toString().replace("-", "").substring(0, 24));
     root.put("type", "message");

@@ -18,6 +18,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -137,7 +138,7 @@ public class OpenAiCompletionsService {
       final long created,
       final String model,
       final String text,
-      final String finishReason) {
+      final @Nullable String finishReason) {
     final ObjectNode choice = mapper.createObjectNode().put("text", text).put("index", 0);
     choice.putNull("logprobs");
     choice.put("finish_reason", finishReason); // null → JSON null mid-stream
@@ -159,7 +160,7 @@ public class OpenAiCompletionsService {
    * @param maxTokens the budget, or {@code null}
    * @return the finish reason
    */
-  static String finishReason(final int outputTokens, final Integer maxTokens) {
+  static String finishReason(final int outputTokens, final @Nullable Integer maxTokens) {
     return maxTokens != null && outputTokens >= maxTokens ? "length" : "stop";
   }
 

@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -206,7 +207,7 @@ public class AnthropicService {
   private static boolean isSideRequest(
       final JsonNode body,
       final boolean stream,
-      final String toolResult,
+      final @Nullable String toolResult,
       final ClientToolCodec.Decoded clientTools) {
     if (stream || toolResult != null || !clientTools.tools().isEmpty()) return false;
     final JsonNode system = body.path("system");
@@ -214,7 +215,7 @@ public class AnthropicService {
   }
 
   private AnthropicSseWriter writer(
-      final SseEmitter emitter, final String display, final String sessionId) {
+      final SseEmitter emitter, final String display, final @Nullable String sessionId) {
     return new AnthropicSseWriter(emitter, mapper, display, name -> toolUseId(sessionId, name));
   }
 
@@ -222,7 +223,7 @@ public class AnthropicService {
    * The id for a {@code tool_use} block: the one already sent for this session and tool within the
    * window (a parallel duplicate request), else a new one.
    */
-  private String toolUseId(final String sessionId, final String toolName) {
+  private String toolUseId(final @Nullable String sessionId, final String toolName) {
     final long now = clock.getAsLong();
     final String key = sessionId + ":" + toolName;
     final Seen pending = recent.get(key);
@@ -238,7 +239,7 @@ public class AnthropicService {
   }
 
   /** Whether this {@code tool_result} id was already answered within the window. */
-  private boolean isDuplicateToolResult(final JsonNode body, final String sessionId) {
+  private boolean isDuplicateToolResult(final JsonNode body, final @Nullable String sessionId) {
     final String toolUseId = extractToolUseId(body);
     if (toolUseId == null) return false;
     final String key = sessionId + ":result:" + toolUseId;
@@ -343,14 +344,14 @@ public class AnthropicService {
     return isRealClaude ? model : stem;
   }
 
-  private String display(final String model) {
+  private String display(final @Nullable String model) {
     return model != null && !model.isBlank() ? model : backend.defaultModel();
   }
 
   // ── tool_result parsing ───────────────────────────────────────────────────
 
   /** The bare name of the tool the assistant last called ({@code mcp__server__} removed). */
-  private static String extractCalledToolName(final JsonNode body) {
+  private static @Nullable String extractCalledToolName(final JsonNode body) {
     final JsonNode messages = body.path("messages");
     for (int i = messages.size() - 1; i >= 0; i--) {
       final JsonNode msg = messages.get(i);
@@ -367,7 +368,7 @@ public class AnthropicService {
   }
 
   /** The id of the last message's first {@code tool_result} (there is one: it is a tool result). */
-  private static String extractToolUseId(final JsonNode body) {
+  private static @Nullable String extractToolUseId(final JsonNode body) {
     final JsonNode messages = body.path("messages");
     String id = "";
     for (final JsonNode block : messages.get(messages.size() - 1).path("content")) {
@@ -380,7 +381,7 @@ public class AnthropicService {
   }
 
   /** The most recent user message that isn't only tool results, as Claude Code's user typed it. */
-  private String extractMostRecentUserQuestion(final JsonNode body) {
+  private @Nullable String extractMostRecentUserQuestion(final JsonNode body) {
     final JsonNode messages = body.path("messages");
     for (int i = messages.size() - 1; i >= 0; i--) {
       final JsonNode msg = messages.get(i);
@@ -402,7 +403,7 @@ public class AnthropicService {
     return null;
   }
 
-  private String userText(final String raw) {
+  private @Nullable String userText(final String raw) {
     final String cmdArgs = utils.extractSlashCommandArgs(raw);
     if (cmdArgs != null) return cmdArgs;
     final String stripped = utils.stripSystemReminders(raw);

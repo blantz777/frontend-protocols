@@ -35,10 +35,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class SharedController {
 
   /** Present when {@code wire.enable.anthropic.controller=true}. */
-  private final AnthropicService anthropicService;
+  private final @Nullable AnthropicService anthropicService;
 
   /** Present when {@code wire.enable.openai.controller=true}. */
-  private final OpenAiService openAiService;
+  private final @Nullable OpenAiService openAiService;
 
   /**
    * Creates a {@code SharedController}.

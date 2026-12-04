@@ -3,6 +3,7 @@ package com.lantz.protocol.anthropic;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -42,7 +43,7 @@ public class AnthropicUtils {
    * @param prompt the raw user prompt (may be {@code null})
    * @return the sanitised prompt with all meta-injection blocks removed; never {@code null}
    */
-  public String stripSystemReminders(String prompt) {
+  public String stripSystemReminders(@Nullable String prompt) {
     if (prompt == null) return "";
 
     String cleaned =
@@ -72,7 +73,7 @@ public class AnthropicUtils {
    * @param body the parsed Anthropic request body
    * @return the tool result text, or {@code null} if the last message is not a tool result
    */
-  public String extractToolResultText(JsonNode body) {
+  public @Nullable String extractToolResultText(JsonNode body) {
     JsonNode messages = body.path("messages");
     if (!messages.isArray() || messages.isEmpty()) return null;
     JsonNode lastMsg = messages.get(messages.size() - 1);
@@ -110,7 +111,7 @@ public class AnthropicUtils {
    * @param rawPrompt unstripped prompt text
    * @return bare tool name, or {@code null} if not an MCP slash-command message
    */
-  public String extractSlashCommandTool(String rawPrompt) {
+  public @Nullable String extractSlashCommandTool(String rawPrompt) {
     if (rawPrompt == null) return null; // a blank prompt matches none of the patterns
 
     Matcher m =
@@ -135,7 +136,7 @@ public class AnthropicUtils {
    * @param rawPrompt unstripped prompt text
    * @return the argument content, or {@code null} if absent or blank
    */
-  public String extractSlashCommandArgs(String rawPrompt) {
+  public @Nullable String extractSlashCommandArgs(String rawPrompt) {
     if (rawPrompt == null) return null; // a blank prompt matches none of the patterns
     Matcher m = Pattern.compile("(?s)<command-args>(.*?)</command-args>").matcher(rawPrompt);
     if (!m.find()) return null;
@@ -156,7 +157,7 @@ public class AnthropicUtils {
    * @param rawPrompt unstripped prompt text
    * @return the inline argument, or {@code null} if no slash-command line is found
    */
-  public String extractInlineSlashCommandArgs(String rawPrompt) {
+  public @Nullable String extractInlineSlashCommandArgs(String rawPrompt) {
     if (rawPrompt == null) return null; // a blank prompt matches none of the patterns
     Matcher m = Pattern.compile("(?m)^/?mcp__[^_\\s]+__\\S+\\s+(.+)$").matcher(rawPrompt);
     if (!m.find()) return null;
