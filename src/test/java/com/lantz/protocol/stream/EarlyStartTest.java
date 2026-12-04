@@ -146,11 +146,16 @@ class EarlyStartTest {
   @DisplayName("a gone client stops the call: forwarded events")
   void goneWhileForwarding() {
     final AtomicInteger sent = new AtomicInteger();
+    // The producer waits until the client has seen its first event: unchecked, it could buffer all
+    // 1,000 before the client attaches (a busy machine), and nothing would be left to stop.
+    final CountDownLatch seen = new CountDownLatch(1);
     final EarlyStart call =
         EarlyStart.start(
             sink -> {
-              await(new CountDownLatch(0));
-              for (int i = 0; i < 1_000; i++) {
+              sink.text("x");
+              sent.incrementAndGet();
+              await(seen);
+              for (int i = 1; i < 1_000; i++) {
                 sink.text("x");
                 sent.incrementAndGet();
               }
@@ -158,6 +163,7 @@ class EarlyStartTest {
             executor);
     final ChatSink gone =
         event -> {
+          seen.countDown();
           throw new ClientDisconnectedException(null);
         };
     assertThrows(ClientDisconnectedException.class, () -> call.attached().call(gone));
