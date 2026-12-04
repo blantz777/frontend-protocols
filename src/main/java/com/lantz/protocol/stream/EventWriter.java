@@ -8,6 +8,7 @@ import com.lantz.protocol.backend.ClientDisconnectedException;
 import com.lantz.protocol.backend.ToolCall;
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.locks.ReentrantLock;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -148,8 +149,7 @@ public abstract class EventWriter implements ChatSink {
     } catch (IOException | IllegalStateException e) {
       log.debug("Keepalive failed, client gone: {}", e.toString());
       gone = true;
-      final Thread running = caller;
-      if (calling && running != null) running.interrupt();
+      if (calling) Objects.requireNonNull(caller, "set while calling").interrupt();
     } finally {
       lock.unlock();
     }
