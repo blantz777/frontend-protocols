@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One chat request, decoded from any wire format into the shape a {@link ChatBackend} answers.
@@ -35,17 +36,17 @@ import java.util.Set;
  */
 public record ChatRequest(
     Protocol protocol,
-    String model,
-    String sessionId,
+    @Nullable String model,
+    @Nullable String sessionId,
     String prompt,
     List<String> images,
     List<ChatTurn> history,
     boolean historyAuthoritative,
     boolean stream,
-    JsonNode rawBody,
+    @Nullable JsonNode rawBody,
     Set<Flag> flags,
-    String slashTool,
-    ToolResult toolResult,
+    @Nullable String slashTool,
+    @Nullable ToolResult toolResult,
     List<ToolSpec> tools,
     List<Message> messages) {
 
@@ -122,18 +123,18 @@ public record ChatRequest(
   public static final class Builder {
     private final Protocol protocol;
     private final String prompt;
-    private String model;
-    private String sessionId;
-    private List<String> images;
-    private List<ChatTurn> history;
+    private @Nullable String model;
+    private @Nullable String sessionId;
+    private List<String> images = List.of();
+    private List<ChatTurn> history = List.of();
     private boolean historyAuthoritative;
     private boolean stream;
-    private JsonNode rawBody;
+    private @Nullable JsonNode rawBody;
     private final Set<Flag> flags = EnumSet.noneOf(Flag.class);
-    private String slashTool;
-    private ToolResult toolResult;
-    private List<ToolSpec> tools;
-    private List<Message> messages;
+    private @Nullable String slashTool;
+    private @Nullable ToolResult toolResult;
+    private List<ToolSpec> tools = List.of();
+    private List<Message> messages = List.of();
 
     private Builder(final Protocol protocol, final String prompt) {
       this.protocol = protocol;
@@ -146,7 +147,7 @@ public record ChatRequest(
      * @param value the model, or {@code null}
      * @return this builder
      */
-    public Builder model(final String value) {
+    public Builder model(final @Nullable String value) {
       this.model = value;
       return this;
     }
@@ -157,7 +158,7 @@ public record ChatRequest(
      * @param value the session id, or {@code null}
      * @return this builder
      */
-    public Builder sessionId(final String value) {
+    public Builder sessionId(final @Nullable String value) {
       this.sessionId = value;
       return this;
     }
@@ -203,7 +204,7 @@ public record ChatRequest(
      * @param value the body
      * @return this builder
      */
-    public Builder rawBody(final JsonNode value) {
+    public Builder rawBody(final @Nullable JsonNode value) {
       this.rawBody = value;
       return this;
     }
@@ -225,7 +226,7 @@ public record ChatRequest(
      * @param value the bare tool name, or {@code null}
      * @return this builder
      */
-    public Builder slashTool(final String value) {
+    public Builder slashTool(final @Nullable String value) {
       this.slashTool = value;
       return this;
     }
@@ -236,7 +237,7 @@ public record ChatRequest(
      * @param value the result, or {@code null}
      * @return this builder
      */
-    public Builder toolResult(final ToolResult value) {
+    public Builder toolResult(final @Nullable ToolResult value) {
       this.toolResult = value;
       return this;
     }

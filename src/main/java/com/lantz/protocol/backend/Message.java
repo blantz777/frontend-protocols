@@ -1,6 +1,7 @@
 package com.lantz.protocol.backend;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One message of the full conversation a tool-using client sends ({@link ChatRequest#messages()}):
@@ -19,8 +20,8 @@ public record Message(
     String text,
     List<String> images,
     List<ToolCall> toolCalls,
-    String toolCallId,
-    String toolName) {
+    @Nullable String toolCallId,
+    @Nullable String toolName) {
 
   /** Who wrote a message. */
   public enum Role {
@@ -48,7 +49,7 @@ public record Message(
    * @return the message
    */
   public static Message system(final String text) {
-    return new Message(Role.SYSTEM, text, null, null, null, null);
+    return new Message(Role.SYSTEM, text, List.of(), List.of(), null, null);
   }
 
   /**
@@ -59,7 +60,7 @@ public record Message(
    * @return the message
    */
   public static Message user(final String text, final List<String> images) {
-    return new Message(Role.USER, text, images, null, null, null);
+    return new Message(Role.USER, text, images, List.of(), null, null);
   }
 
   /**
@@ -70,7 +71,7 @@ public record Message(
    * @return the message
    */
   public static Message assistant(final String text, final List<ToolCall> toolCalls) {
-    return new Message(Role.ASSISTANT, text, null, toolCalls, null, null);
+    return new Message(Role.ASSISTANT, text, List.of(), toolCalls, null, null);
   }
 
   /**
@@ -81,7 +82,8 @@ public record Message(
    * @param text the result
    * @return the message
    */
-  public static Message tool(final String toolCallId, final String toolName, final String text) {
-    return new Message(Role.TOOL, text, null, null, toolCallId, toolName);
+  public static Message tool(
+      final String toolCallId, final @Nullable String toolName, final String text) {
+    return new Message(Role.TOOL, text, List.of(), List.of(), toolCallId, toolName);
   }
 }

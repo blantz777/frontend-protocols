@@ -2,6 +2,7 @@ package com.lantz.protocol.backend;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** What a {@link ChatBackend} hands its {@link ChatSink} while answering, in order. */
 public sealed interface ChatEvent
@@ -49,7 +50,8 @@ public sealed interface ChatEvent
    *     a protocol that reports usage (Anthropic {@code input_tokens}) passes it on, so an agent
    *     client sees how full its context window is
    */
-  record ToolCalls(List<ToolCall> calls, Integer outputTokens, Integer inputTokens)
+  record ToolCalls(
+      List<ToolCall> calls, @Nullable Integer outputTokens, @Nullable Integer inputTokens)
       implements ChatEvent {
 
     /** Defensive copy. */
@@ -63,7 +65,7 @@ public sealed interface ChatEvent
      * @param calls the calls, in order; never empty
      * @param outputTokens the tokens generated, or {@code null}
      */
-    public ToolCalls(final List<ToolCall> calls, final Integer outputTokens) {
+    public ToolCalls(final List<ToolCall> calls, final @Nullable Integer outputTokens) {
       this(calls, outputTokens, null);
     }
   }
@@ -81,14 +83,14 @@ public sealed interface ChatEvent
    * @param outputTokens the tokens generated, or {@code null} to let the protocol estimate them
    * @param inputTokens the prompt's tokens as the model counted them, or {@code null} when unknown
    */
-  record Done(Integer outputTokens, Integer inputTokens) implements ChatEvent {
+  record Done(@Nullable Integer outputTokens, @Nullable Integer inputTokens) implements ChatEvent {
 
     /**
      * Complete, with no prompt token count.
      *
      * @param outputTokens the tokens generated, or {@code null}
      */
-    public Done(final Integer outputTokens) {
+    public Done(final @Nullable Integer outputTokens) {
       this(outputTokens, null);
     }
   }
