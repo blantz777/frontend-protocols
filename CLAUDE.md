@@ -233,3 +233,11 @@ composite build (`cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols
 source, and `cd ~/git/ai/cluster-build && ./gradlew :ai-router:bootJar` builds the router jar against
 it. A standalone Ai-router build resolves the snapshot that CI publishes to the Forgejo Maven registry
 after a passing push to master.
+
+## Licence headers
+
+Every new file carries the licence notice (cluster-build#55; the rule is in `~/git/ai/CLAUDE.md`,
+"Licence headers on every new file"). Java: Spotless adds it on compile. Shell, Python, JavaScript
+and TypeScript: add `# SPDX-License-Identifier: LGPL-3.0-or-later` and
+`# Copyright (C) 2026 Brian Lantz` (`//` in JS/TS) after any `#!` line, or run
+`python3 ../cluster-build/ops/lint/licence_headers.py apply .`. CI's lint fails a push without them.
