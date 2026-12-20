@@ -325,4 +325,47 @@ class StreamsTest {
     }
     assertEquals(true, completed, "the emitter was completed");
   }
+
+  @Test
+  @DisplayName("the keepalive stops when the call ends, even if the answer was never closed")
+  void keepAliveStopsWithTheCall() throws Exception {
+    final List<String> sseCalls =
+        java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    Streams.sse(
+        5_000,
+        20,
+        e -> recorder(sseCalls, new CountDownLatch(1)),
+        sink -> {
+          awaitBeat(sseCalls);
+          throw new com.lantz.protocol.backend.ClientDisconnectedException(null);
+        });
+    assertSilentAfterCall(sseCalls);
+
+    final List<String> ndCalls =
+        java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    Streams.ndjson(
+            20,
+            out -> recorder(ndCalls, new CountDownLatch(1)),
+            sink -> {
+              awaitBeat(ndCalls);
+              throw new com.lantz.protocol.backend.ClientDisconnectedException(null);
+            })
+        .writeTo(new java.io.ByteArrayOutputStream());
+    assertSilentAfterCall(ndCalls);
+  }
+
+  private static void awaitBeat(final List<String> calls) {
+    final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (!calls.contains("keepalive") && System.nanoTime() < deadline) {
+      Thread.onSpinWait();
+    }
+  }
+
+  private static void assertSilentAfterCall(final List<String> calls) throws InterruptedException {
+    Thread.sleep(100);
+    final int before = List.copyOf(calls).size();
+    Thread.sleep(300);
+    assertEquals(before, List.copyOf(calls).size(), "no keepalive after the call ended");
+    assertEquals(true, calls.contains("keepalive"), "a keepalive was sent while it ran");
+  }
 }

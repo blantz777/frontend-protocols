@@ -363,6 +363,21 @@ class AnthropicServiceTest {
     }
 
     @Test
+    @DisplayName("the called tool comes from the assistant, not a tool_use block in a user turn")
+    void calledToolIgnoresUserTurns() throws Exception {
+      assertEquals(
+          "a",
+          decode(
+                  """
+                  {"messages":[
+                    {"role":"assistant","content":[{"type":"tool_use","name":"a"}]},
+                    {"role":"user","content":[{"type":"tool_use","name":"b"},
+                      {"type":"tool_result","content":"r"}]}]}""")
+              .toolResult()
+              .toolName());
+    }
+
+    @Test
     @DisplayName("the question skips blank user turns and non-text blocks; command args alone")
     void questions() throws Exception {
       assertAll(

@@ -457,4 +457,18 @@ class EventWriterTest {
     assertTrue(w.clientGone());
     assertFalse(Thread.interrupted(), "the interrupt doesn't leak");
   }
+
+  @Test
+  @DisplayName("a failed keepalive after the call stopped marks the client gone, interrupts nobody")
+  void keepAliveAfterCallStopped() throws Exception {
+    final Recorder w = new Recorder();
+    w.run(
+        sink -> {
+          throw new ClientDisconnectedException(null);
+        });
+    w.failOn = "keepalive";
+    w.keepAlive(0);
+    assertTrue(w.clientGone());
+    assertFalse(Thread.currentThread().isInterrupted(), "no call was running to interrupt");
+  }
 }
