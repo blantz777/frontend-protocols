@@ -45,7 +45,7 @@ In the `~/git/ai/cluster-build` composite the dependency resolves to this repo's
 standalone build resolves the snapshot from the `ai` organization's Maven registry on Forgejo
 (`http://synology.blantz.net:3000/api/packages/ai/maven`, credentials `forgejoMavenUser` /
 `forgejoMavenToken` in `~/.gradle/gradle.properties`; apps get the repository from build-logic's
-`lantz.app-conventions`), or build it from source. CI publishes the snapshot after a passing push to
+`net.blantz.app-conventions`), or build it from source. CI publishes the snapshot after a passing push to
 master. Add:
 
 ```groovy
