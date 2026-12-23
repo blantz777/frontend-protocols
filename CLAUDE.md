@@ -6,7 +6,7 @@ format into a `ChatRequest`, calls the consuming application's `ChatBackend`, an
 `ChatEvent`s it gets back. The library makes **no LLM calls** and holds **no routing or tool
 policy** (both moved into Ai-router in 3.0).
 
-Artifact coordinates: **`com.lantz:frontend-protocols:3.3.2-SNAPSHOT`** · package root: `com.lantz.protocol`
+Artifact coordinates: **`net.blantz:frontend-protocols:3.3.2-SNAPSHOT`** · package root: `net.blantz.protocol`
 
 ## Build & publish
 
@@ -40,7 +40,7 @@ sweep, nanosecond boundaries, `""` vs `null` for a session id that is then blank
   `spring.http.converters.preferred-json-mapper=jackson2` (build-logic README, "Spring Boot 4 and
   Jackson"); otherwise MVC uses Jackson 3 and there is no Jackson 2 `ObjectMapper` bean.
 - **`api` jackson-databind** — `JsonNode`/`ObjectNode`/`ArrayNode` appear in public signatures.
-- No other runtime dependency. 3.0 dropped `com.lantz:mcpserver` (tools are the backend's).
+- No other runtime dependency. 3.0 dropped `net.blantz:mcpserver` (tools are the backend's).
 
 ## The seam: `backend/ChatBackend` (implement it in the consuming app)
 
@@ -173,11 +173,11 @@ router's memory) and lives in Ai-router's `SpecialistCoalescer`.
 
 ## Wiring into a consuming app
 
-The protocol classes are `@RestController`/`@Service`/`@Component` in `com.lantz.protocol.*`.
+The protocol classes are `@RestController`/`@Service`/`@Component` in `net.blantz.protocol.*`.
 The consumer must include that package in component scanning:
 
 ```java
-@SpringBootApplication(scanBasePackages = {"com.lantz.myapp", "com.lantz.protocol"})
+@SpringBootApplication(scanBasePackages = {"net.blantz.myapp", "net.blantz.protocol"})
 ```
 
 Controllers (and their error advice) are gated by
@@ -194,7 +194,7 @@ override it should exclude this class from its component scan and supply its own
 ## Source layout
 
 ```
-src/main/java/com/lantz/protocol/
+src/main/java/net/blantz/protocol/
 ├── SharedController.java        GET /v1/models (format chosen by header)
 ├── backend/                     THE seam: ChatBackend, ChatRequest, ChatTurn, ChatEvent, ChatSink,
 │                                ModelInfo, Protocol, ChatException, PromptTooLongException, ClientDisconnectedException,
@@ -228,7 +228,7 @@ src/main/java/com/lantz/protocol/
 
 ## Rebuilding after changes
 
-This library is a dependency of **Ai-router** (`com.lantz:frontend-protocols:3.3.2-SNAPSHOT`). The
+This library is a dependency of **Ai-router** (`net.blantz:frontend-protocols:3.3.2-SNAPSHOT`). The
 composite build (`cd ~/git/ai/cluster-build && ./check-all.sh frontend-protocols`) builds both from
 source, and `cd ~/git/ai/cluster-build && ./gradlew :ai-router:bootJar` builds the router jar against
 it. A standalone Ai-router build resolves the snapshot that CI publishes to the Forgejo Maven registry

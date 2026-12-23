@@ -2,9 +2,9 @@
 
 *How to connect clients and test all four wire formats the router accepts.*
 
-The `com.lantz.protocol` package supports four inbound wire formats. Each has its own
+The `net.blantz.protocol` package supports four inbound wire formats. Each has its own
 controller and service, but every service decodes its wire format into a `ChatRequest` and
-hands it to the same `ChatBackend` (`com.lantz.protocol.backend`; in Ai-router,
+hands it to the same `ChatBackend` (`net.blantz.protocol.backend`; in Ai-router,
 `ClusterService`), so all four share the router's agents, session memory, and MCP tooling.
 
 | Protocol | Controller | Base path | Primary clients |

@@ -58,7 +58,7 @@ tasks.withType(JavaCompile).configureEach {
             disable('NullAway')
         } else {
             error('NullAway')
-            option('NullAway:AnnotatedPackages', 'com.lantz')
+            option('NullAway:AnnotatedPackages', 'net.blantz')
         }
     }
 }
@@ -99,7 +99,7 @@ pmd {
 tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
-group = 'com.lantz'
+group = 'net.blantz'
 version = '3.3.2-SNAPSHOT'
 
 java {
@@ -202,7 +202,7 @@ clean.doLast { delete layout.projectDirectory.dir('javadoc') }
 publishing {
     publications {
         maven(MavenPublication) {
-            groupId    = 'com.lantz'
+            groupId    = 'net.blantz'
             artifactId = 'frontend-protocols'
             from components.java
 
@@ -215,7 +215,7 @@ publishing {
     }
     repositories {
         maven {
-            // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+            // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
             // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
             name = 'forgejo'
             url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
@@ -224,7 +224,7 @@ publishing {
                 username = providers.gradleProperty('forgejoMavenUser').orNull
                 password = providers.gradleProperty('forgejoMavenToken').orNull
             }
-            content { includeGroup 'com.lantz' }
+            content { includeGroup 'net.blantz' }
         }
     }
 }
@@ -236,7 +236,7 @@ publishing {
 pitest {
     pitestVersion = '1.30.2'
     junit5PluginVersion = '1.2.3'
-    targetClasses = ['com.lantz.*']
+    targetClasses = ['net.blantz.*']
     excludedTestClasses = ['*LiveTest']
     threads = 4
     mutators = ['STRONGER']

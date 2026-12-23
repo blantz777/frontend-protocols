@@ -6,8 +6,8 @@ project. Each protocol service decodes its client wire format into a `ChatReques
 supplied by the consuming application answer it, and encodes the answer's `ChatEvent`s back into
 that wire format. The library makes no LLM calls and holds no routing or tool policy.
 
-- **Artifact:** `com.lantz:frontend-protocols:3.3.2-SNAPSHOT`
-- **Package root:** `com.lantz.protocol`
+- **Artifact:** `net.blantz:frontend-protocols:3.3.2-SNAPSHOT`
+- **Package root:** `net.blantz.protocol`
 - **Java:** 27 (`java-library`)
 
 ## Endpoints (enabled per `wire.enable.{protocol}.controller` properties)
@@ -49,14 +49,14 @@ standalone build resolves the snapshot from the `ai` organization's Maven regist
 master. Add:
 
 ```groovy
-implementation 'com.lantz:frontend-protocols:3.3.2-SNAPSHOT'
+implementation 'net.blantz:frontend-protocols:3.3.2-SNAPSHOT'
 ```
 
 Include the package in component scanning (the controllers are `@RestController`s in
-`com.lantz.protocol`):
+`net.blantz.protocol`):
 
 ```java
-@SpringBootApplication(scanBasePackages = {"com.lantz.myapp", "com.lantz.protocol"})
+@SpringBootApplication(scanBasePackages = {"net.blantz.myapp", "net.blantz.protocol"})
 ```
 
 `SharedController` (`GET /v1/models`) registers whenever the Anthropic or OpenAI controller is
@@ -82,7 +82,7 @@ wired into `check`), plus Spotless (google-java-format) and PMD.
 - `compileOnly` Spring (context, web, webmvc, boot-autoconfigure), slf4j, jakarta servlet/annotation
   — provided by the consuming Spring Boot app; exposed to tests via `testImplementation.extendsFrom compileOnly`.
 - `api` `jackson-databind` (appears in public signatures). No other runtime dependency (3.0
-  dropped `com.lantz:mcpserver`: tools are the backend's business).
+  dropped `net.blantz:mcpserver`: tools are the backend's business).
 
 See [CLAUDE.md](CLAUDE.md) for the full source layout, testing approach, and rebuild workflow.
 
